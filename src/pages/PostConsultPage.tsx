@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Download, Eye, Printer, Save, Video } from 'lucide-react';
+import { DictationControls } from '../components/clinical/DictationControls';
 import { CreateAppointmentModal } from '../components/appointments/CreateAppointmentModal';
 import { VisitPatientBriefing } from '../components/appointments/VisitChartSnapshot';
 import { Toast, PostConsultSkeleton } from '../components/ui';
@@ -1818,6 +1819,14 @@ const doctor = user?.role === 'doctor' ? user : null;
                   placeholder="Chief complaint, findings, assessment, plan…"
                   className="mt-2 w-full rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-3.5 py-3 text-sm leading-relaxed text-[#344256] outline-none transition focus:border-anixi-green focus:ring-2 focus:ring-anixi-green/20"
                 />
+                <DictationControls
+                  className="mt-2"
+                  value={noteValue}
+                  onChange={setNoteValue}
+                  mode="note"
+                  patientId={appointment?.patientId}
+                  appointmentId={appointment?.id}
+                />
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
@@ -2245,6 +2254,14 @@ const doctor = user?.role === 'doctor' ? user : null;
                   placeholder="e.g. Medication, dosage, instructions…"
                   className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
+                <DictationControls
+                  className="mt-2"
+                  value={prescriptionDraft}
+                  onChange={setPrescriptionDraft}
+                  mode="prescription"
+                  patientId={appointment?.patientId}
+                  appointmentId={appointment?.id}
+                />
               </div>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -2428,6 +2445,14 @@ const doctor = user?.role === 'doctor' ? user : null;
                 rows={7}
                 className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Chief complaint, findings, assessment, plan…"
+              />
+              <DictationControls
+                className="mt-2"
+                value={noteValue}
+                onChange={setNoteValue}
+                mode="note"
+                patientId={appointment?.patientId}
+                appointmentId={appointment?.id}
               />
             </div>
             <div className="flex gap-3 px-6 py-4 pt-2">
