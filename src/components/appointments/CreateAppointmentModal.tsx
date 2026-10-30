@@ -33,6 +33,8 @@ import {
   formatBookingDate,
   formatHoursSummary,
   formatSlotTime,
+  BOOKING_LENGTH_CHOICES,
+  bookingEndAt,
   hoursForDoctorOnWeekday,
   localTodayKey,
   slotDurationMinutes,
@@ -106,6 +108,8 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
   const [selectedSlot, setSelectedSlot] = useState<AvailableSlot | null>(null);
   const [overrideMode, setOverrideMode] = useState(false);
   const [overrideTime, setOverrideTime] = useState('');
+  /** Length for this booking only; null keeps the visit type's length. */
+  const [lengthOverride, setLengthOverride] = useState<number | null>(null);
 
   const [formData, setFormData] = useState({
     patientId: prefillIsManual ? '' : (prefillPatientId ?? ''),
@@ -242,6 +246,7 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
     if (!isOpen) return;
     setBookingMode(isClinicAdmin || !prefillIsManual ? 'anixi' : 'manual');
     setSelectedConsultType(consultTypeDefault ?? 'initial');
+    setLengthOverride(null);
     setSelectedDate(prefillDate && prefillDate >= localTodayKey() ? prefillDate : localTodayKey());
     setError(null);
     if (prefillIsManual && !isClinicAdmin) {
@@ -371,12 +376,16 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
           startAt = parseDateKey(selectedDate);
           startAt.setHours(hours, minutes, 0, 0);
         }
-        endAt = new Date(startAt.getTime() + (consultMeta?.durationMinutes || 30) * 60_000);
+        endAt = bookingEndAt(
+          startAt,
+          new Date(startAt.getTime() + (consultMeta?.durationMinutes || 30) * 60_000),
+          lengthOverride,
+        );
         overrideApplied = true;
         conflictMeta = { reason: 'Manual override by practitioner' };
       } else {
         startAt = selectedSlot!.startAt;
-        endAt = selectedSlot!.endAt;
+        endAt = bookingEndAt(startAt, selectedSlot!.endAt, lengthOverride);
 
         if (practiceId) {
           const validation = await validateSlot(
@@ -493,9 +502,9 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
     : selectedSlot
       ? formatSlotTime(selectedSlot.startAt, selectedSlot.timeZone ?? practiceTimeZone)
       : null;
-  const summaryDuration = selectedSlot
-    ? slotDurationMinutes(selectedSlot)
-    : consultMeta?.durationMinutes;
+  const summaryDuration =
+    lengthOverride ??
+    (selectedSlot ? slotDurationMinutes(selectedSlot) : consultMeta?.durationMinutes);
 
   return (
     <div
@@ -597,6 +606,33 @@ export const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
                     </select>
                   </div>
                 )}
+
+                <div>
+                  <label
+                    htmlFor="booking-length"
+                    className="mb-1.5 block text-sm font-medium text-[#344256]"
+                  >
+                    Length
+                  </label>
+                  <select
+                    id="booking-length"
+                    value={lengthOverride ?? ''}
+                    onChange={(event) =>
+                      setLengthOverride(event.target.value ? Number(event.target.value) : null)
+                    }
+                    className={fieldClass}
+                  >
+                    <option value="">
+                      Standard for this visit type
+                      {selectedSlot ? ` (${slotDurationMinutes(selectedSlot)} min)` : ''}
+                    </option>
+                    {BOOKING_LENGTH_CHOICES.map((mins) => (
+                      <option key={mins} value={mins}>
+                        {mins} min
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 {isPatientLocked && (
                   <div>
