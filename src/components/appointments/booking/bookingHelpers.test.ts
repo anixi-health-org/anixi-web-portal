@@ -1,5 +1,7 @@
 import {
+  BOOKING_LENGTH_CHOICES,
   addDaysToKey,
+  bookingEndAt,
   diagnoseEmptySlots,
   filterUpcomingSlots,
   firstDoctorWithHours,
@@ -89,5 +91,22 @@ describe('bookingHelpers', () => {
         rawCount: 0,
       }),
     ).toBe('full');
+  });
+});
+
+describe('bookingEndAt', () => {
+  const start = new Date('2026-11-02T08:00:00Z');
+  const slotEnd = new Date('2026-11-02T08:20:00Z');
+
+  it('keeps the slot end when no length is chosen', () => {
+    expect(bookingEndAt(start, slotEnd, null)).toBe(slotEnd);
+  });
+
+  it('uses the chosen length for this booking', () => {
+    expect(bookingEndAt(start, slotEnd, 90).toISOString()).toBe('2026-11-02T09:30:00.000Z');
+  });
+
+  it('offers a 90 minute choice', () => {
+    expect(BOOKING_LENGTH_CHOICES).toContain(90);
   });
 });

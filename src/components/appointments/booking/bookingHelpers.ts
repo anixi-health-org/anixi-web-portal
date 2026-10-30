@@ -58,6 +58,15 @@ export const formatSlotTime = (date: Date, timeZone?: string): string =>
 export const slotDurationMinutes = (slot: AvailableSlot): number =>
   Math.max(1, Math.round((slot.endAt.getTime() - slot.startAt.getTime()) / 60_000));
 
+/** Lengths reception can pick for one booking, overriding the visit type's default. */
+export const BOOKING_LENGTH_CHOICES = [15, 20, 30, 45, 60, 90] as const;
+
+/** End of a booking: the chosen length when set, else the slot or visit type default. */
+export const bookingEndAt = (startAt: Date, defaultEndAt: Date, lengthMinutes?: number | null): Date =>
+  lengthMinutes && lengthMinutes > 0
+    ? new Date(startAt.getTime() + lengthMinutes * 60_000)
+    : defaultEndAt;
+
 export const hoursForDoctorOnWeekday = (
   blocks: BookableBlock[],
   doctorId: string,

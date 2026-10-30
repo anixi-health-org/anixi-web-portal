@@ -13,7 +13,7 @@ import {
   type ClinicTimingChange,
 } from '../../lib/consultTypeSettings';
 
-const DURATIONS = [15, 20, 30, 45, 60];
+const DURATIONS = [15, 20, 30, 45, 60, 90];
 const BUFFERS = [0, 5, 10, 15];
 
 type VisitMode = 'clinic' | 'video';
