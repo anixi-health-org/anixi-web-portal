@@ -325,7 +325,15 @@ export const PatientProfile: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-1 gap-4 rounded-lg bg-[#f8fafc] px-4 py-3 text-sm sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 rounded-lg bg-[#f8fafc] px-4 py-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[#8FA0B6]">File no.</p>
+                <p className="mt-0.5 font-medium text-[#0E2340]">{patient.fileNumber || '-'}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[#8FA0B6]">ID / passport</p>
+                <p className="mt-0.5 font-medium text-[#0E2340]">{patient.idNumber || '-'}</p>
+              </div>
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-[#8FA0B6]">Phone</p>
                 <p className="mt-0.5 font-medium text-[#0E2340]">{patient.phoneNumber || '-'}</p>
@@ -333,7 +341,7 @@ export const PatientProfile: React.FC = () => {
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-[#8FA0B6]">Email</p>
                 <p className="mt-0.5 truncate font-medium text-[#0E2340]">
-                  {patientContactLabel(patient.email) || '—'}
+                  {patientContactLabel(patient.email) || '-'}
                 </p>
               </div>
               <div>
