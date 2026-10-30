@@ -10,6 +10,7 @@ import {
   djangoCreateInvoice,
   djangoGetInvoice,
   djangoListInvoices,
+  djangoListInvoicesStrict,
   djangoPatchInvoice,
   isDjangoApiEnabled,
 } from './djangoApiService';
@@ -286,6 +287,17 @@ export const getInvoicesForPractice = async (
   }
 
   return [];
+};
+
+/** Invoices for dashboard widgets. Throws when billing is not visible to this user. */
+export const listInvoicesForDashboard = async (
+  doctorId: string,
+  practiceId?: string,
+): Promise<Invoice[]> => {
+  const rows = await djangoListInvoicesStrict(practiceId);
+  return rows
+    .map((row) => mapDjangoInvoice(row, String(row.doctorId ?? doctorId)))
+    .sort((a, b) => new Date(b.issuedAt).getTime() - new Date(a.issuedAt).getTime());
 };
 
 export const createPracticeInvoice = async (input: {

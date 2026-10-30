@@ -1214,6 +1214,33 @@ export async function djangoListRosterMetrics(daysBack = 30): Promise<{
   }
 }
 
+export type DjangoBpControl = {
+  daysBack: number;
+  threshold: { systolic: number; diastolic: number };
+  patientCount: number;
+  patientsWithReadings: number;
+  controlledCount: number;
+  uncontrolledCount: number;
+  uncontrolled: Array<{
+    patientId: string;
+    displayName: string;
+    systolic: number;
+    diastolic: number;
+    recordedAt: string | null;
+  }>;
+};
+
+/** Latest recorded BP per visible patient, split by the <140/90 control target. */
+export async function djangoGetBpControl(daysBack = 90): Promise<DjangoBpControl> {
+  if (!enabled()) throw new Error('Django API not configured');
+  const headers = await authHeaders();
+  const res = await fetch(
+    `${API_BASE}/api/v1/clinical/bp-control/?daysBack=${encodeURIComponent(String(daysBack))}`,
+    { headers },
+  );
+  return djangoJson<DjangoBpControl>(res);
+}
+
 export type DjangoPanelPatient = {
   patientId: string;
   displayName?: string;
@@ -1400,6 +1427,15 @@ export async function djangoListInvoices(practiceId?: string) {
     console.warn('djangoListInvoices failed:', error);
     return [];
   }
+}
+
+/** Like djangoListInvoices, but surfaces 403s so callers never show a refused list as zero. */
+export async function djangoListInvoicesStrict(practiceId?: string) {
+  if (!enabled()) throw new Error('Django API not configured');
+  const headers = await authHeaders();
+  const qs = practiceId ? `?practiceId=${encodeURIComponent(practiceId)}` : '';
+  const res = await fetch(`${API_BASE}/api/v1/billing/invoices/${qs}`, { headers });
+  return (await djangoJson<Array<Record<string, unknown>>>(res)) ?? [];
 }
 
 export async function djangoCreateInvoice(payload: Record<string, unknown>) {
