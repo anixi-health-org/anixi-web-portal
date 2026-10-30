@@ -598,6 +598,25 @@ async function djangoJson<T>(res: Response): Promise<T> {
   return data;
 }
 
+/**
+ * Authenticated JSON call for feature services (prescriptions, forms, nursing, ...).
+ * Unwraps the `{ success, data, error }` envelope and throws on errors.
+ */
+export async function djangoRequest<T>(
+  path: string,
+  init: { method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
+  if (!enabled() || !API_BASE) throw new Error('Django API not configured');
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: init.method ?? 'GET',
+    headers,
+    signal: init.signal,
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  return djangoJson<T>(res);
+}
+
 export async function djangoUploadDocument(
   file: Blob,
   purpose: 'doctor-profile' | 'practice-logo' | 'medical-file' | 'appointment-document' | 'doctor-credential',
