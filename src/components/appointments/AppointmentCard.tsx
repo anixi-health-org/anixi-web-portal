@@ -4,6 +4,7 @@ import { convertTimestamp } from '../../utils/dateFormatter';
 import { formatAppointmentTypeLabel, isWhatsAppComingSoon } from '../../utils/teleconsult';
 import { formatAppointmentStatusLabel } from '../../services/appointmentCanonical';
 import { patientContactLabel } from '../../utils/patientContact';
+import { careProgrammeLabel } from '../../lib/careProgrammes';
 
 interface AppointmentCardProps {
   appointment: Appointment;
@@ -93,6 +94,18 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
         <p className="mt-0.5 truncate text-xs text-[#94a3b8]">
           {patientContactLabel(appointment.patientEmail) || 'No email'}
         </p>
+        {appointment.careProgrammes?.length ? (
+          <p className="mt-1 flex flex-wrap gap-1">
+            {appointment.careProgrammes.map((id) => (
+              <span
+                key={id}
+                className="rounded-full bg-[#427160]/10 px-2 py-0.5 text-[10px] font-semibold text-[#427160]"
+              >
+                {careProgrammeLabel(id)}
+              </span>
+            ))}
+          </p>
+        ) : null}
       </div>
 
       {showDoctor && (

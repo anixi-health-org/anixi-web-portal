@@ -769,6 +769,8 @@ export interface Appointment {
     requestedByRole?: 'patient' | 'doctor' | 'delegate' | 'caregiver';
     /** Front-desk arrival workflow */
     arrivalStatus?: 'expected' | 'checked_in' | 'with_doctor' | 'completed';
+    /** Chronic programmes from the patient's conditions at booking (e.g. hypertension, hiv). */
+    careProgrammes?: string[];
     checkedInAt?: Date;
     checkedInBy?: string;
     /** Assigned consult room (practice rooms[]) */
