@@ -1260,6 +1260,26 @@ export async function djangoListPatientPanel() {
   return (await djangoJson<DjangoPanelPatient[]>(res)) ?? [];
 }
 
+/** Panel patient matched by name, contact, file number, MRN, National ID or passport. */
+export type DjangoPatientSearchResult = {
+  patientId: string;
+  displayName: string;
+  email: string;
+  idNumber: string;
+  fileNumber: string;
+  mrn: string;
+};
+
+export async function djangoSearchPatientPanel(query: string, signal?: AbortSignal) {
+  if (!enabled() || !API_BASE) return [];
+  const headers = await authHeaders();
+  const res = await fetch(
+    `${API_BASE}/api/v1/patients/panel/search/?q=${encodeURIComponent(query)}`,
+    { headers, signal },
+  );
+  return (await djangoJson<DjangoPatientSearchResult[]>(res)) ?? [];
+}
+
 export async function djangoRemoveFromPanel(patientId: string) {
   if (!enabled()) throw new Error('Django API not configured');
   const headers = await authHeaders();

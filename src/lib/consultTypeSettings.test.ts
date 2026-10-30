@@ -1,4 +1,5 @@
 import {
+  clinicTimingUpdates,
   consultTypesFromVisitModes,
   defaultConsultTypeSettings,
   enabledConsultTypes,
@@ -182,5 +183,35 @@ describe('generateRawSlots with appointment types', () => {
     const setting = resolveConsultTypeSetting(settings, 'follow-up');
     expect(setting?.durationMinutes).toBe(20);
     expect(setting?.bufferMinutes).toBe(5);
+  });
+});
+
+describe('clinicTimingUpdates', () => {
+  const settings = defaultConsultTypeSettings(['initial', 'follow-up']);
+
+  it('changes only the new patient length', () => {
+    const updates = clinicTimingUpdates(settings, { type: 'initial', durationMinutes: 60 });
+    expect(updates).toHaveLength(1);
+    expect(updates[0]).toMatchObject({ type: 'initial', durationMinutes: 60, bufferMinutes: 10 });
+  });
+
+  it('keeps follow-ups short when new patient visits are long', () => {
+    const updates = clinicTimingUpdates(settings, { type: 'follow-up', durationMinutes: 15 });
+    expect(updates).toEqual([
+      expect.objectContaining({ type: 'follow-up', durationMinutes: 15, bufferMinutes: 5 }),
+    ]);
+  });
+
+  it('applies the break to both visit types without touching their lengths', () => {
+    const updates = clinicTimingUpdates(settings, { bufferMinutes: 0 });
+    expect(updates.map((s) => [s.type, s.durationMinutes, s.bufferMinutes])).toEqual([
+      ['initial', 45, 0],
+      ['follow-up', 20, 0],
+    ]);
+  });
+
+  it('does not mutate the settings it was given', () => {
+    clinicTimingUpdates(settings, { type: 'initial', durationMinutes: 90, bufferMinutes: 15 });
+    expect(settings.find((s) => s.type === 'initial')?.durationMinutes).toBe(45);
   });
 });

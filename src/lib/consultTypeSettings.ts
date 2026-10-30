@@ -192,3 +192,33 @@ export function enabledConsultTypes(
     .filter((s) => s.enabled)
     .map((s) => s.type);
 }
+
+export type ClinicTimingChange = {
+  /** Which clinic visit length to change; the other keeps its own. */
+  type?: 'initial' | 'follow-up';
+  durationMinutes?: number;
+  /** Break between patients, shared by new patient and follow-up visits. */
+  bufferMinutes?: number;
+};
+
+/** Settings to save when a practice changes one clinic visit length or the shared break. */
+export function clinicTimingUpdates(
+  settings: ConsultTypeSetting[],
+  changes: ClinicTimingChange,
+): ConsultTypeSetting[] {
+  const updates: ConsultTypeSetting[] = [];
+  for (const type of ['initial', 'follow-up'] as const) {
+    const setting = settings.find((s) => s.type === type);
+    if (!setting) continue;
+    const changesDuration = changes.type === type && changes.durationMinutes != null;
+    if (!changesDuration && changes.bufferMinutes == null) continue;
+    updates.push({
+      ...setting,
+      durationMinutes: changesDuration
+        ? (changes.durationMinutes as number)
+        : setting.durationMinutes,
+      bufferMinutes: changes.bufferMinutes ?? setting.bufferMinutes,
+    });
+  }
+  return updates;
+}

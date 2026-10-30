@@ -606,6 +606,10 @@ export interface Patient extends User {
     activationCode?: string;
     /** Name as printed on UniCharts PDF (surname first) */
     unichartChartName?: string;
+    /** National ID or passport number */
+    idNumber?: string;
+    /** Clinic file number (UniCharts chart number, else MRN) */
+    fileNumber?: string;
     /** From patient medical profile (mobile app), read-only for doctors */
     bloodGroup?: string;
     /** From patient medical profile (mobile app), read-only for doctors */
