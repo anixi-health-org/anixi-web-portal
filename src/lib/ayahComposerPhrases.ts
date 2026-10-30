@@ -28,8 +28,8 @@ export const DASHBOARD_LANDING_PHRASES = [
 
 export const DASHBOARD_DOCK_PHRASES = [
   'e.g. Add a follow-up tracker next to my schedule…',
-  'Show all my appointments on one board',
-  'Add a caseload overview widget',
-  'Make the schedule widget wider',
-  'Reset my dashboard and start fresh',
+  'Show patients with uncontrolled BP',
+  'Revenue and invoices this month',
+  'Move the schedule to the top',
+  'Rename this board to Monday clinic',
 ];

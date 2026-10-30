@@ -35,13 +35,13 @@ describe('classifyDashboardIntent', () => {
 });
 
 describe('appointments preset', () => {
-  it('includes today and upcoming schedule widgets', () => {
+  it('includes today and later-day schedule widgets side by side', () => {
     const preset = inferDashboardLayout('Create a dashboard for all my appointments');
     expect(preset?.title).toBe('Appointments');
     const widgets = prepareDashboardWidgets(preset?.widgets ?? []);
     const bindings = widgets.map((widget) => widget.dataBinding);
     expect(bindings).toContain('today_appointments');
-    expect(bindings).toContain('upcoming_appointments');
+    expect(bindings).toContain('later_appointments');
     const schedules = widgets.filter((widget) => widget.type === 'schedule');
     expect(schedules).toHaveLength(2);
     expect(schedules.every((widget) => widget.span === 6)).toBe(true);
