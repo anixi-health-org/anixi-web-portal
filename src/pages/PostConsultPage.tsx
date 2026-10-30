@@ -1499,7 +1499,7 @@ const doctor = user?.role === 'doctor' ? user : null;
         return;
       }
       const whatsappLink = whatsAppVideoCallLink(phoneNumber);
-      window.open(whatsappLink, '_blank');
+      window.open(whatsappLink, '_blank', 'noopener,noreferrer');
       return;
     }
 
