@@ -7,6 +7,7 @@ import {
   Cog6ToothIcon,
   DocumentTextIcon,
   HomeIcon,
+  IdentificationIcon,
   LifebuoyIcon,
   QueueListIcon,
   SparklesIcon,
@@ -93,6 +94,13 @@ const mainNav: NavItem[] = [
     href: '/clinic/team',
     icon: UserGroupIcon,
     requires: 'manageMembers',
+  },
+  // Access per role is enforced by the nursing API; the page shows only permitted tabs.
+  {
+    section: 'care',
+    name: 'Agency nurses',
+    href: '/clinic/nursing',
+    icon: IdentificationIcon,
   },
   {
     section: 'business',

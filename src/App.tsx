@@ -65,6 +65,7 @@ import ClinicAdminQueuePage from './pages/clinic/ClinicAdminQueuePage';
 import ClinicAdminRoomsPage from './pages/clinic/ClinicAdminRoomsPage';
 import ClinicAdminReportsPage from './pages/clinic/ClinicAdminReportsPage';
 import ClinicAdminAuditLogPage from './pages/clinic/ClinicAdminAuditLogPage';
+import NursingAgenciesPage from './pages/NursingAgenciesPage';
 import ContentLibraryPage from './pages/ContentLibraryPage';
 import { ContentPermissionRoute } from './components/ContentPermissionRoute';
 import EmployerDashboardPage from './pages/employer/EmployerDashboardPage';
@@ -83,6 +84,8 @@ import AdherenceDailyPage from './pages/AdherenceDailyPage';
 import VitalsHistoryPage from './pages/VitalsHistoryPage';
 import { PatientMedicalVaultPage } from './pages/PatientMedicalVaultPage';
 import WearableDataPage from './pages/WearableDataPage';
+import { PatientPrescriptionsPage } from './pages/PatientPrescriptionsPage';
+import { PatientFormsPage } from './pages/PatientFormsPage';
 import PostConsultPage from './pages/PostConsultPage';
 import InvoicesPage from './pages/InvoicesPage';
 import InvoiceCreate from './pages/InvoiceCreate';
@@ -271,6 +274,7 @@ function App() {
               }
             />
             <Route path="reports" element={<ClinicAdminReportsPage />} />
+            <Route path="nursing" element={<NursingAgenciesPage />} />
             <Route
               path="audit"
               element={
@@ -348,6 +352,8 @@ function App() {
                     <Route path="/patient-profile/:patientId/vitals-history" element={<VitalsHistoryPage />} />
                     <Route path="/patient-profile/:patientId/medical-records" element={<PatientMedicalVaultPage />} />
                     <Route path="/patient-profile/:patientId/wearable" element={<WearableDataPage />} />
+                    <Route path="/patient-profile/:patientId/prescriptions" element={<PatientPrescriptionsPage />} />
+                    <Route path="/patient-profile/:patientId/forms" element={<PatientFormsPage />} />
                     <Route path="/patients" element={<Patients />} />
                     <Route path="/appointments" element={<AppointmentsPage />} />
                     <Route path="/appointments/:appointmentId" element={<AppointmentSummary />} />
