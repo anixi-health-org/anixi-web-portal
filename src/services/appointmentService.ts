@@ -1,3 +1,4 @@
+import { normalizeCareProgrammes } from '../lib/careProgrammes';
 import { Appointment, AppointmentDocument, PostConsultAction, PostConsultActionType } from '../types';
 import { convertTimestamp } from '../utils/dateFormatter';
 import {
@@ -261,6 +262,7 @@ const mapAppointmentFields = (
     durationMinutes,
     requestedByRole: data.requestedByRole || undefined,
     arrivalStatus: data.arrivalStatus || 'expected',
+    careProgrammes: normalizeCareProgrammes(data.careProgrammes),
     checkedInAt: convertTimestamp(data.checkedInAt) || undefined,
     checkedInBy: typeof data.checkedInBy === 'string' ? data.checkedInBy : undefined,
     roomId: data.roomId || undefined,
