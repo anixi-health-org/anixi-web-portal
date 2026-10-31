@@ -42,12 +42,31 @@ export function usesClinicAdminPortal(session: PracticeSession | null): boolean 
   return false;
 }
 
-/** Owner, administrator, and practice manager can switch clinic ops ↔ clinical workspace. */
+/** Roles that practise clinically at a practice. */
+const CLINICAL_MEMBER_ROLES: PracticeRole[] = ['doctor', 'nurse', 'clinical_associate', 'allied_health', 'locum'];
+
+/**
+ * Whether this membership practises clinically. Clinic admins, front desk and billing do
+ * not, unless the clinic marked them as a clinician (an owner who also sees patients).
+ * Mirrors member_is_clinician in anixi-backend apps/patients/services/practice_access.py.
+ */
+export function isPracticeClinician(session: PracticeSession | null): boolean {
+  const member = session?.member;
+  if (!member) return false;
+  if (member.isClinician === true) return true;
+  if (memberHasRole(member, ...CLINICAL_MEMBER_ROLES)) return true;
+  return !isManagedOrgType(session?.practice?.orgType) && memberHasRole(member, 'owner', 'practice_manager');
+}
+
+/**
+ * Clinic admins who also see patients switch between clinic ops and the clinical workspace.
+ * Admins who are not clinicians stay in clinic ops: the clinical workspace holds patient charts.
+ */
 export function canSwitchWorkspaces(session: PracticeSession | null): boolean {
   if (!session || !isManagedOrgType(session.practice?.orgType)) return false;
   const member = session.member;
   if (!member) return false;
-  return memberHasRole(member, 'owner', 'administrator', 'practice_manager');
+  return memberHasRole(member, 'owner', 'administrator', 'practice_manager') && isPracticeClinician(session);
 }
 
 export type ClinicEmployedHints = {

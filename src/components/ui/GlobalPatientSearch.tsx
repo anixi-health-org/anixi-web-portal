@@ -100,7 +100,7 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
       {(open || isExpanded) && (
         <div
           className={clsx(
-            'flex items-center gap-2 rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] px-3 py-2',
+            'flex min-w-0 items-center gap-2 overflow-hidden rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] px-3 py-2',
             isExpanded ? 'h-10 w-full' : 'w-56 sm:w-72 shadow-sm'
           )}
         >
@@ -111,7 +111,7 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Name, file no., ID or passport"
             aria-label="Search patients by name, file number, ID or passport"
-            className="flex-1 bg-transparent text-sm text-[#344256] placeholder-[#65758b] outline-none"
+            className="min-w-0 flex-1 truncate bg-transparent text-sm text-[#344256] placeholder-[#65758b] outline-none"
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
                 if (!isExpanded) setOpen(false);
