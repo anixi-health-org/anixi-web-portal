@@ -619,7 +619,13 @@ export async function djangoRequest<T>(
 
 export async function djangoUploadDocument(
   file: Blob,
-  purpose: 'doctor-profile' | 'practice-logo' | 'medical-file' | 'appointment-document' | 'doctor-credential',
+  purpose:
+    | 'doctor-profile'
+    | 'practice-logo'
+    | 'doctor-logo'
+    | 'medical-file'
+    | 'appointment-document'
+    | 'doctor-credential',
   filename: string,
 ): Promise<{ storageKey: string; url: string; mimeType: string; sizeBytes: number; recordId?: string }> {
   if (!enabled()) throw new Error('Django API not configured');

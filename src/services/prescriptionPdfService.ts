@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import { buildInvoiceLetterhead, type DoctorLetterheadData } from '../lib/invoiceLetterhead';
 import { renderSaClinicPrescriptionPdf } from '../lib/saClinicDocumentPdf';
 import type { Doctor, Practice } from '../types';
-import { fetchPracticeLogoDataUrl } from './invoicePdfService';
+import { resolveDocumentLetterhead } from './letterheadService';
 
 export type BuildPrescriptionPdfParams = {
   doctor: Doctor | null;
@@ -26,17 +26,16 @@ function fileSafePatient(name: string): string {
 export async function buildPrescriptionPdfDocument(
   params: BuildPrescriptionPdfParams,
 ): Promise<{ doc: jsPDF; fileName: string; letterhead: DoctorLetterheadData }> {
-  const letterhead = buildInvoiceLetterhead({
-    doctor: params.doctor ?? undefined,
-    practice: params.practice ?? undefined,
+  const { letterhead, logoDataUrl } = await resolveDocumentLetterhead({
+    doctorId: params.doctor?.id,
+    practiceId: params.practice?.id,
     treatingClinicianName: params.doctor?.displayName,
+    fallback: buildInvoiceLetterhead({
+      doctor: params.doctor ?? undefined,
+      practice: params.practice ?? undefined,
+      treatingClinicianName: params.doctor?.displayName,
+    }),
   });
-
-  const logoDataUrl = await fetchPracticeLogoDataUrl(
-    letterhead.brandingSource === 'practice' ? undefined : params.doctor?.id,
-    letterhead.logoUrl,
-    { skipDoctorLogoStore: letterhead.brandingSource === 'practice' },
-  );
 
   const doc = new jsPDF({
     orientation: 'portrait',
