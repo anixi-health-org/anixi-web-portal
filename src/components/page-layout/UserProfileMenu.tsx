@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRightOnRectangleIcon,
   ChevronDownIcon,
@@ -18,6 +18,7 @@ import {
   memberUsesDoctorHonorific,
   practiceMemberHeaderLabel,
   practiceMemberSubtitle,
+  workspaceRoleSubtitle,
 } from '../../lib/practiceMemberDisplay';
 
 interface UserProfileMenuProps {
@@ -47,7 +48,15 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
       user.accountKind === 'clinic_admin' &&
       user.role === 'doctor');
   const isMarketPartner = joinIntent === 'market_partner' && user?.role === 'staff';
-  const roleSubtitle = practiceMemberSubtitle(roles);
+  const location = useLocation();
+  const workspace =
+    location.pathname === '/clinic' || location.pathname.startsWith('/clinic/') ? 'clinic' : 'clinical';
+  const practiceName = practiceSession?.practice?.tradingName || practiceSession?.practice?.name;
+  // The role for the workspace on screen, with the practice, so two roles never blur together.
+  const roleSubtitle =
+    workspaceRoleSubtitle(roles, workspace, practiceName, {
+      isClinician: practiceSession?.member?.isClinician === true,
+    }) ?? practiceMemberSubtitle(roles);
   const displayName =
     user?.displayName ||
     (isCaregiver ? 'Caregiver' : roleSubtitle || (isClinicAdmin ? 'Admin' : 'Team member'));
