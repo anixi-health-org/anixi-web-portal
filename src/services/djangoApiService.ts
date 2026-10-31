@@ -623,6 +623,7 @@ export async function djangoUploadDocument(
     | 'doctor-profile'
     | 'practice-logo'
     | 'doctor-logo'
+    | 'community-post'
     | 'medical-file'
     | 'appointment-document'
     | 'doctor-credential',
