@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import { buildInvoiceLetterhead, type DoctorLetterheadData } from '../lib/invoiceLetterhead';
 import { renderSaClinicPrescriptionPdf } from '../lib/saClinicDocumentPdf';
 import type { Doctor, Practice } from '../types';
+import { loadPdfLogo } from './invoicePdfService';
 import { resolveDocumentLetterhead } from './letterheadService';
 
 export type BuildPrescriptionPdfParams = {
@@ -37,42 +38,19 @@ export async function buildPrescriptionPdfDocument(
     }),
   });
 
-  const doc = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4',
-    compress: true,
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+  renderSaClinicPrescriptionPdf(doc, {
+    letterhead,
+    logo: await loadPdfLogo(logoDataUrl),
+    patientName: params.patientName,
+    dateLabel: params.appointmentDateLabel,
+    prescriberName: params.doctor?.displayName || 'Clinician',
+    content: params.content,
+    icd10Code: params.icd10Code,
+    nappiCode: params.nappiCode,
+    medicalAidName: params.medicalAidName,
+    medicalAidNumber: params.medicalAidNumber,
   });
-
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 18;
-  const contentWidth = pageWidth - margin * 2;
-
-  if (logoDataUrl) {
-    try {
-      const format = logoDataUrl.includes('image/png') ? 'PNG' : 'JPEG';
-      doc.addImage(logoDataUrl, format, margin, margin, 40, 22);
-    } catch {
-      // letterhead text still renders
-    }
-  }
-
-  renderSaClinicPrescriptionPdf(
-    doc,
-    {
-      letterhead: { ...letterhead, logoDataUrl },
-      patientName: params.patientName,
-      appointmentDateLabel: params.appointmentDateLabel,
-      prescriberName: params.doctor?.displayName || 'Clinician',
-      content: params.content,
-      icd10Code: params.icd10Code,
-      nappiCode: params.nappiCode,
-      medicalAidName: params.medicalAidName,
-      medicalAidNumber: params.medicalAidNumber,
-    },
-    { margin: logoDataUrl ? margin + 26 : margin, pageWidth, pageHeight, contentWidth },
-  );
 
   const fileName = `prescription-${fileSafePatient(params.patientName || 'patient')}-${new Date().toISOString().split('T')[0]}.pdf`;
   return { doc, fileName, letterhead };

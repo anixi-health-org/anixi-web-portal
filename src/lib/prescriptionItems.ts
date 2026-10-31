@@ -146,6 +146,14 @@ export function formatPrescriptionItemLine(item: PrescriptionItem): string {
   return line.trim();
 }
 
+/** One medicine as the prescription PDF prints it: bold name and strength, then directions. */
+export function prescriptionItemPdfLine(item: PrescriptionItem): { name: string; detail: string } {
+  const name = [item.name, item.strength].map((s) => s.trim()).filter(Boolean).join(' ');
+  const full = formatPrescriptionItemLine(item);
+  const detail = full.startsWith(`${name}:`) ? full.slice(name.length + 1).trim() : full === `${name}.` ? '' : full;
+  return { name, detail };
+}
+
 /** Body text for the PDF: numbered medicines, then optional clinician notes. */
 export function formatPrescriptionBody(items: readonly PrescriptionItem[], notes?: string): string {
   const lines = normalizePrescriptionItems(items).map(

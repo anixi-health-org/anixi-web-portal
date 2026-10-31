@@ -28,6 +28,9 @@ export interface DoctorLetterheadData {
   brandingSource?: 'practice' | 'doctor';
   /** Resolved by the API for the treating doctor; PDF code must not re-brand it. */
   resolved?: boolean;
+  website?: string;
+  /** Short line printed at the bottom of every document. */
+  documentFooter?: string;
 }
 
 /** Letterhead as returned by GET /api/v1/practices/letterhead/. */
@@ -45,6 +48,10 @@ export type ApiLetterhead = {
   email?: string;
   practiceNumberBhf?: string;
   vatNumber?: string;
+  website?: string;
+  documentFooter?: string;
+  /** The logo as a PNG data URL, read by the server so the browser never fetches S3. */
+  logoDataUrl?: string | null;
 };
 
 const blankToUndefined = (value?: string | null) => (value && value.trim() ? value.trim() : undefined);
@@ -63,6 +70,9 @@ export function letterheadFromApi(row: ApiLetterhead, treatingClinicianName?: st
     officeAddress: blankToUndefined(row.officeAddress),
     logoUrl: blankToUndefined(row.logoUrl),
     practiceName: blankToUndefined(row.practiceName),
+    website: blankToUndefined(row.website),
+    documentFooter: blankToUndefined(row.documentFooter),
+    logoDataUrl: blankToUndefined(row.logoDataUrl),
     brandingSource: row.source,
     resolved: true,
   };
