@@ -1872,9 +1872,13 @@ export async function djangoBulkPatientAppInvites(
     appDownloadUrl?: string;
     whatsappTemplate?: string | null;
     whatsappSendMode?: string | null;
+    willQueue?: boolean;
+    queued?: boolean;
+    batches?: number;
     sentWhatsapp?: number;
     sentEmail?: number;
     failed?: number;
+    skipped?: number;
     results?: Array<{
       patientId: string;
       displayName?: string;
