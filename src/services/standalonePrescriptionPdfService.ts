@@ -1,9 +1,10 @@
 import jsPDF from 'jspdf';
 import { buildInvoiceLetterhead } from '../lib/invoiceLetterhead';
-import { formatPrescriptionBody } from '../lib/prescriptionItems';
+import { normalizePrescriptionItems, prescriptionItemPdfLine } from '../lib/prescriptionItems';
 import { renderSaClinicPrescriptionPdf } from '../lib/saClinicDocumentPdf';
 import type { Doctor, Practice } from '../types';
 import type { StandalonePrescription } from './prescriptionService';
+import { loadPdfLogo } from './invoicePdfService';
 import { resolveDocumentLetterhead } from './letterheadService';
 
 /**
@@ -55,39 +56,20 @@ export async function buildStandalonePrescriptionPdf(
   });
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 18;
-
-  if (logoDataUrl) {
-    try {
-      const format = logoDataUrl.includes('image/png') ? 'PNG' : 'JPEG';
-      doc.addImage(logoDataUrl, format, margin, margin, 40, 22);
-    } catch {
-      // letterhead text still renders
-    }
-  }
-
-  renderSaClinicPrescriptionPdf(
-    doc,
-    {
-      letterhead: { ...letterhead, logoDataUrl },
-      patientName: params.patientName,
-      appointmentDateLabel: dateLabel(prescription.issuedAt),
-      prescriberName,
-      content: formatPrescriptionBody(prescription.items, prescription.notes),
-      icd10Code: prescription.icd10Codes.join(', ') || undefined,
-      nappiCode: prescription.nappiCodes.join(', ') || undefined,
-      medicalAidName: params.medicalAidName,
-      medicalAidNumber: params.medicalAidNumber,
-    },
-    {
-      margin: logoDataUrl ? margin + 26 : margin,
-      pageWidth,
-      pageHeight,
-      contentWidth: pageWidth - margin * 2,
-    },
-  );
+  renderSaClinicPrescriptionPdf(doc, {
+    letterhead,
+    logo: await loadPdfLogo(logoDataUrl),
+    patientName: params.patientName,
+    dateLabel: dateLabel(prescription.issuedAt),
+    reference: prescription.id.slice(0, 8).toUpperCase(),
+    prescriberName,
+    items: normalizePrescriptionItems(prescription.items).map(prescriptionItemPdfLine),
+    notes: prescription.notes,
+    icd10Code: prescription.icd10Codes.join(', ') || undefined,
+    nappiCode: prescription.nappiCodes.join(', ') || undefined,
+    medicalAidName: params.medicalAidName,
+    medicalAidNumber: params.medicalAidNumber,
+  });
 
   const day = (prescription.issuedAt || new Date().toISOString()).split('T')[0];
   const fileName = `prescription-${fileSafe(params.patientName || 'patient')}-${day}.pdf`;

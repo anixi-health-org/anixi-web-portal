@@ -109,3 +109,20 @@ describe('letterheadFromApi', () => {
     expect(letterhead.displayName).toBe('Clinician');
   });
 });
+
+describe('letterheadFromApi logo and footer', () => {
+  it('keeps the embedded logo, website and footer line', () => {
+    const letterhead = letterheadFromApi({
+      source: 'practice',
+      doctorId: 'doc-1',
+      logoDataUrl: 'data:image/png;base64,AAAA',
+      website: 'garda.test',
+      documentFooter: 'Thank you',
+    });
+    expect([letterhead.logoDataUrl, letterhead.website, letterhead.documentFooter]).toEqual([
+      'data:image/png;base64,AAAA',
+      'garda.test',
+      'Thank you',
+    ]);
+  });
+});

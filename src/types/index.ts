@@ -121,6 +121,12 @@ export interface ConsultTypeSetting {
 
 /** VAT & banking for clinic invoice PDFs (Clinic settings). */
 export interface PracticeBillingProfile {
+    /** Letterhead contact details printed on invoices and prescriptions. */
+    phone?: string;
+    email?: string;
+    website?: string;
+    /** Short line printed at the bottom of every invoice and prescription. */
+    documentFooter?: string;
     vatNumber?: string;
     bankName?: string;
     accountHolder?: string;

@@ -1,6 +1,7 @@
 import {
   addPrescriptionItem,
   emptyPrescriptionItem,
+  prescriptionItemPdfLine,
   formatPrescriptionBody,
   formatPrescriptionItemLine,
   MAX_PRESCRIPTION_ITEMS,
@@ -94,5 +95,16 @@ describe('prescriptionItems', () => {
       'Amlodipine 5 mg, Metformin 500 mg +1 more',
     );
     expect(summarizePrescriptionItems([])).toBe('No medicines yet');
+  });
+});
+
+describe('prescriptionItemPdfLine', () => {
+  it('separates the medicine name from its directions', () => {
+    const item = { ...emptyPrescriptionItem(), name: 'Amlodipine', strength: '5 mg', dose: '1 tablet', frequency: 'once daily', duration: '30 days', quantity: '30' };
+    expect(prescriptionItemPdfLine(item)).toEqual({ name: 'Amlodipine 5 mg', detail: '1 tablet once daily for 30 days. Qty 30.' });
+  });
+
+  it('has no detail when only the name is given', () => {
+    expect(prescriptionItemPdfLine({ ...emptyPrescriptionItem(), name: 'Paracetamol' })).toEqual({ name: 'Paracetamol', detail: '' });
   });
 });

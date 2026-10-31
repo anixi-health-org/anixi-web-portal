@@ -24,9 +24,10 @@ export async function resolveDocumentLetterhead(params: {
       if (params.practiceId) query.set('practiceId', params.practiceId);
       const row = await djangoRequest<ApiLetterhead>(`/api/v1/practices/letterhead/?${query.toString()}`);
       const letterhead = letterheadFromApi(row, params.treatingClinicianName);
-      const logoDataUrl = await fetchPracticeLogoDataUrl(undefined, letterhead.logoUrl, {
-        skipDoctorLogoStore: true,
-      });
+      // The API embeds the logo; fetching it from S3 in the browser fails without CORS.
+      const logoDataUrl =
+        letterhead.logoDataUrl ||
+        (await fetchPracticeLogoDataUrl(undefined, letterhead.logoUrl, { skipDoctorLogoStore: true }));
       return { letterhead, logoDataUrl };
     } catch (error) {
       console.warn('[letterhead] using local letterhead', error);
