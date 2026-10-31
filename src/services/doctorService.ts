@@ -51,12 +51,21 @@ export const getDoctorProfileFormData = async (
 export async function uploadPracticeLogo(doctorId: string, file: File): Promise<string> {
     const prepared = await normalizeImageFile(file, 'practice-logo.jpg');
     if (isDjangoApiEnabled()) {
-        const uploaded = await djangoUploadDocument(prepared, 'practice-logo', 'logo.jpg');
+        // The doctor's own letterhead logo: its own storage key, so it never replaces the clinic logo.
+        const uploaded = await djangoUploadDocument(prepared, 'doctor-logo', prepared.name || 'logo.jpg');
         await djangoPatchDoctorProfile({ logo_url: uploaded.storageKey });
         return (await djangoResolveMediaUrl(uploaded.url)) ?? uploaded.url;
     }
     // Firestore + Storage path removed.
     throw new Error('Profile logo upload is not available. Set REACT_APP_ANIXI_API_URL to enable the Django document endpoint.');
+}
+
+/** Stop using the doctor's own logo; their documents go back to the clinic letterhead. */
+export async function removeOwnLetterheadLogo(): Promise<void> {
+    if (!isDjangoApiEnabled()) {
+        throw new Error('Letterhead settings are not available. Set REACT_APP_ANIXI_API_URL.');
+    }
+    await djangoPatchDoctorProfile({ logo_url: '' });
 }
 
 export async function uploadDoctorProfilePhoto(doctorId: string, file: File): Promise<string> {

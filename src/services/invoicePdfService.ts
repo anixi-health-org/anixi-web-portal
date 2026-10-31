@@ -222,7 +222,7 @@ async function enrichLetterhead(
   doctor: DoctorLetterheadData
 ): Promise<DoctorLetterheadData> {
   const doctorId = doctor.doctorId?.trim();
-  if (!doctorId) return doctor;
+  if (!doctorId || doctor.resolved) return doctor;
 
   const lockPracticeBranding = doctor.brandingSource === 'practice';
   let logoUrl = doctor.logoUrl;

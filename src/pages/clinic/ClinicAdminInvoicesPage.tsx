@@ -15,12 +15,12 @@ import {
 import {
   buildClinicInvoicePdfContext,
   buildInvoiceLetterhead,
-  fetchPracticeLogoDataUrl,
   generateInvoicePDF,
 } from '../../services/invoicePdfService';
 import { listPracticeClinicians } from '../../services/practiceSettingsService';
 import { memberDisplayLabel } from '../../services/practiceMemberService';
 import { Invoice, InvoiceStatus, PracticeMember } from '../../types';
+import { resolveDocumentLetterhead } from '../../services/letterheadService';
 
 const STATUS_STYLES: Record<InvoiceStatus, string> = {
   issued: 'bg-blue-50 text-blue-700 border-blue-100',
@@ -151,13 +151,16 @@ export const ClinicAdminInvoicesPage: React.FC = () => {
   const handleDownloadPDF = async (invoice: Invoice) => {
     setUpdatingId(invoice.id);
     try {
-      const letterhead = buildInvoiceLetterhead({
-        doctor,
-        practice,
+      // The treating doctor's own letterhead if they uploaded one, else the clinic's.
+      const { letterhead, logoDataUrl } = await resolveDocumentLetterhead({
+        doctorId: invoice.doctorId,
+        practiceId: practice?.id,
         treatingClinicianName: invoice.doctorName,
-      });
-      const logoDataUrl = await fetchPracticeLogoDataUrl(undefined, practice?.logoUrl, {
-        skipDoctorLogoStore: true,
+        fallback: buildInvoiceLetterhead({
+          doctor,
+          practice,
+          treatingClinicianName: invoice.doctorName,
+        }),
       });
       const pdfContext = await buildClinicInvoicePdfContext(practice, invoice.patientId);
       await generateInvoicePDF(invoice, { ...letterhead, logoDataUrl }, pdfContext);

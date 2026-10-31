@@ -3,8 +3,8 @@ import { buildInvoiceLetterhead } from '../lib/invoiceLetterhead';
 import { formatPrescriptionBody } from '../lib/prescriptionItems';
 import { renderSaClinicPrescriptionPdf } from '../lib/saClinicDocumentPdf';
 import type { Doctor, Practice } from '../types';
-import { fetchPracticeLogoDataUrl } from './invoicePdfService';
 import type { StandalonePrescription } from './prescriptionService';
+import { resolveDocumentLetterhead } from './letterheadService';
 
 /**
  * PDF for a standalone (issued) prescription. Same SA clinic layout as the post-consult
@@ -42,17 +42,17 @@ export async function buildStandalonePrescriptionPdf(
   const letterheadDoctor = isOwnScript ? params.currentDoctor : null;
   const prescriberName = prescription.prescriberName || letterheadDoctor?.displayName || 'Prescriber';
 
-  const letterhead = buildInvoiceLetterhead({
-    doctor: letterheadDoctor ?? undefined,
-    practice: params.practice ?? undefined,
+  // The prescriber's own letterhead if they uploaded one, else their clinic's.
+  const { letterhead, logoDataUrl } = await resolveDocumentLetterhead({
+    doctorId: prescription.prescriberId,
+    practiceId: params.practice?.id,
     treatingClinicianName: prescriberName,
+    fallback: buildInvoiceLetterhead({
+      doctor: letterheadDoctor ?? undefined,
+      practice: params.practice ?? undefined,
+      treatingClinicianName: prescriberName,
+    }),
   });
-
-  const logoDataUrl = await fetchPracticeLogoDataUrl(
-    letterhead.brandingSource === 'practice' ? undefined : letterheadDoctor?.id,
-    letterhead.logoUrl,
-    { skipDoctorLogoStore: letterhead.brandingSource === 'practice' },
-  );
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
   const pageWidth = doc.internal.pageSize.getWidth();

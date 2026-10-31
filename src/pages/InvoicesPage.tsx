@@ -14,7 +14,6 @@ import {
   buildClinicInvoicePdfContext,
   generateInvoicePDF,
   buildInvoiceLetterhead,
-  fetchPracticeLogoDataUrl,
 } from '../services/invoicePdfService';
 import { Invoice, InvoiceStatus } from '../types';
 import { isManagedOrgType } from '../lib/doctorAccess';
@@ -22,6 +21,7 @@ import { Toast, InvoicePageSkeleton } from '../components/ui';
 import { PageShell } from '../components/page-layout';
 import { LetterheadSetupBanner } from '../components/invoices/LetterheadSetupBanner';
 import { userFacingLoadError } from '../services/djangoApiService';
+import { resolveDocumentLetterhead } from '../services/letterheadService';
 
 interface Summary {
   issued: number;
@@ -200,17 +200,17 @@ export const InvoicesPage: React.FC = () => {
   const handleDownloadPDF = async (invoice: Invoice) => {
     setUpdatingId(invoice.id);
     try {
-      const letterhead = buildInvoiceLetterhead({
-        doctor,
-        practice,
-        treatingClinicianName: invoice.doctorName,
-      });
       const managed = isManagedOrgType(practice?.orgType);
-      const logoDataUrl = await fetchPracticeLogoDataUrl(
-        managed ? undefined : doctor?.id,
-        managed ? practice?.logoUrl : doctor?.logoUrl,
-        { skipDoctorLogoStore: managed }
-      );
+      const { letterhead, logoDataUrl } = await resolveDocumentLetterhead({
+        doctorId: invoice.doctorId,
+        practiceId: managed ? practice?.id : undefined,
+        treatingClinicianName: invoice.doctorName,
+        fallback: buildInvoiceLetterhead({
+          doctor,
+          practice,
+          treatingClinicianName: invoice.doctorName,
+        }),
+      });
       const pdfContext = managed
         ? await buildClinicInvoicePdfContext(practice, invoice.patientId)
         : {};
