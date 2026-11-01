@@ -61,6 +61,8 @@ import {
   consumeClinicalReportDraftForAppointment,
   persistClinicalReportDraftForAppointment,
 } from '../lib/clinicalReportAyahBridge';
+import { ReferralFormModal } from '../components/prevention/ReferralFormModal';
+import { canActClinically } from '../lib/prevention';
 
 type DocumentMode = 'scan' | 'upload';
 
@@ -123,6 +125,7 @@ const doctor = user?.role === 'doctor' ? user : null;
   const [icd10Custom, setIcd10Custom] = useState('');
   const [isSavingPrescription, setIsSavingPrescription] = useState(false);
   const [showDoctorLetterModal, setShowDoctorLetterModal] = useState(false);
+  const [showTrackedReferralModal, setShowTrackedReferralModal] = useState(false);
   const [doctorLetterDraft, setDoctorLetterDraft] = useState('');
   const [letterIcd10Code, setLetterIcd10Code] = useState('');
   const [letterIcd10Custom, setLetterIcd10Custom] = useState('');
@@ -1901,6 +1904,27 @@ const doctor = user?.role === 'doctor' ? user : null;
                   </span>
                 </button>
 
+                {practiceSession?.practice?.id && appointment?.patientId && canActClinically(practiceSession, user?.role) ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowTrackedReferralModal(true)}
+                    className="group flex w-full items-center gap-4 py-3.5 text-left transition"
+                  >
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[#0E2340]">Refer</p>
+                      <p className="mt-0.5 text-xs text-[#65758b]">
+                        Tracked referral the patient can follow in the Anixi app
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-lg border border-[#e1e7ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#344256] shadow-sm transition group-hover:border-anixi-green group-hover:text-anixi-green">
+                      Refer
+                    </span>
+                  </button>
+                ) : null}
+
                 <button
                   type="button"
                   onClick={openClinicalReportModal}
@@ -2328,6 +2352,20 @@ const doctor = user?.role === 'doctor' ? user : null;
         onDraftWithAyah={handleOpenDraftReport}
         onPreviewPdf={(blobUrl) => openPdfPreview(blobUrl, 'clinical-report')}
       />
+
+      {showTrackedReferralModal && practiceSession?.practice?.id && appointment?.patientId ? (
+        <ReferralFormModal
+          practiceId={practiceSession.practice.id}
+          patientId={appointment.patientId}
+          patientName={appointment.patientName}
+          appointmentId={appointment.id}
+          onClose={() => setShowTrackedReferralModal(false)}
+          onCreated={() => {
+            setShowTrackedReferralModal(false);
+            setToast({ visible: true, message: 'Referral created. Track it under Referrals.', type: 'success' });
+          }}
+        />
+      ) : null}
 
       {showDoctorLetterModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]">

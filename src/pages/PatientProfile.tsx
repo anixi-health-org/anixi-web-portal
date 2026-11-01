@@ -25,6 +25,8 @@ import {
 import { PatientClinicalMetricsPanel } from '../components/metrics/ClinicalMetricsPanels';
 import { usePatientMedicalVaultAccess } from '../hooks/usePatientMedicalVaultAccess';
 import { getPatientClinicalMetrics, type PatientClinicalMetrics } from '../services/clinicalMetricsService';
+import { PreventionChartCard } from '../components/prevention/PreventionChartCard';
+import { canActClinically } from '../lib/prevention';
 
 export const PatientProfile: React.FC = () => {
   const navigate = useNavigate();
@@ -524,6 +526,13 @@ export const PatientProfile: React.FC = () => {
                 />
               </div>
             </div>
+
+            <PreventionChartCard
+              patientId={patient.id}
+              patientName={formattedName || patient.displayName}
+              practiceId={practiceId}
+              canRefer={canActClinically(practiceSession, user?.role)}
+            />
 
             <PatientCareQuickLinks
               onMoodChecker={() => {

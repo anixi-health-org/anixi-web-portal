@@ -1,5 +1,7 @@
 import {
+  ArrowUturnRightIcon,
   Bars3Icon,
+  BeakerIcon,
   BellIcon,
   CalendarDaysIcon,
   CalendarIcon,
@@ -177,6 +179,13 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   ];
 
   const practiceNav: NavItem[] = [
+    // Prevention (corporate Tier 2): practice-scoped, so only with a practice membership.
+    ...(practiceSession?.practice?.id
+      ? [
+          { name: 'Referrals', href: '/referrals', icon: ArrowUturnRightIcon },
+          { name: 'Screening days', href: '/screenings', icon: BeakerIcon },
+        ]
+      : []),
     { name: 'Invoices', href: '/invoices', icon: CurrencyDollarIcon },
     {
       name: isClinicEmployedClinician ? 'My calendar' : 'Practice Calendar',
