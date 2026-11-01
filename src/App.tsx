@@ -66,6 +66,9 @@ import ClinicAdminRoomsPage from './pages/clinic/ClinicAdminRoomsPage';
 import ClinicAdminReportsPage from './pages/clinic/ClinicAdminReportsPage';
 import ClinicAdminAuditLogPage from './pages/clinic/ClinicAdminAuditLogPage';
 import NursingAgenciesPage from './pages/NursingAgenciesPage';
+import ReferralsPage from './pages/ReferralsPage';
+import ScreeningDaysPage from './pages/ScreeningDaysPage';
+import ScreeningDayDetailPage from './pages/ScreeningDayDetailPage';
 import ContentLibraryPage from './pages/ContentLibraryPage';
 import { ContentPermissionRoute } from './components/ContentPermissionRoute';
 import EmployerDashboardPage from './pages/employer/EmployerDashboardPage';
@@ -365,6 +368,9 @@ function App() {
                     <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/health-monitor" element={<HealthMonitorPage />} />
                     <Route path="/invoices" element={<InvoicesPage />} />
+                    <Route path="/referrals" element={<ReferralsPage />} />
+                    <Route path="/screenings" element={<ScreeningDaysPage />} />
+                    <Route path="/screenings/:eventId" element={<ScreeningDayDetailPage />} />
                     <Route path="/invoices/new/:appointmentId" element={<InvoiceCreate />} />
                     <Route path="/invoices/:invoiceId" element={<InvoiceDetails />} />
                     <Route path="/appointments/:appointmentId/print-docs" element={<PrintDocumentsPage />} />
