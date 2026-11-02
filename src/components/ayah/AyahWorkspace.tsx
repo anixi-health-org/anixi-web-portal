@@ -95,6 +95,8 @@ type Props = {
   onDismissUnichart?: () => void;
   /** Doctor portal default; clinic admin uses operations command set. */
   commandScope?: 'doctor' | 'clinic';
+  /** Shown when no patient is selected (clinic admin uses the practice name). */
+  conversationTitle?: string;
 };
 
 function fileKind(type: AyahFileUpload['type']) {
@@ -190,6 +192,7 @@ export function AyahWorkspace({
   onConfirmUnichart,
   onDismissUnichart,
   commandScope = 'doctor',
+  conversationTitle,
 }: Props) {
   const [showMore, setShowMore] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -317,7 +320,9 @@ export function AyahWorkspace({
               </p>
               <h2 className="truncate font-heading text-xl font-semibold tracking-tight text-[#344256] sm:text-2xl">
                 {context.patientName ??
-                  (commandScope === 'clinic' ? 'Clinic conversation' : 'Practice conversation')}
+                  (commandScope === 'clinic'
+                    ? conversationTitle?.trim() || 'Your practice'
+                    : 'Practice conversation')}
               </h2>
             </div>
             <div className="flex shrink-0 items-center gap-2">

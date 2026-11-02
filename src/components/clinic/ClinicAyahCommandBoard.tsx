@@ -9,7 +9,7 @@ import {
 
 type Props = {
   greeting: string;
-  firstName: string;
+  greetingName: string;
   practiceId?: string;
   onAskSetup: () => void;
   onAskRoster: () => void;
@@ -17,7 +17,7 @@ type Props = {
 
 export function ClinicAyahCommandBoard({
   greeting,
-  firstName,
+  greetingName,
   practiceId,
   onAskSetup,
   onAskRoster,
@@ -60,10 +60,10 @@ export function ClinicAyahCommandBoard({
           <AyahAvatar size="md" />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
-              Clinic copilot
+              Ayah
             </p>
             <h1 className="truncate text-[17px] font-semibold tracking-tight text-[#1b2b2b]">
-              {greeting}, {firstName}
+              {greeting}, {greetingName}
             </h1>
           </div>
         </div>

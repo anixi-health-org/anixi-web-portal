@@ -1,22 +1,48 @@
+import type { PracticeRole } from '../types';
 import type { StoredAyahMessage } from './ayahChatStorage';
-import { ayahDoctorGreeting } from './ayahDoctorWelcome';
+import {
+  AYAH_WELCOME_MESSAGE_ID,
+  ayahChatHasUserMessages,
+} from './ayahDoctorWelcome';
+import { formatClockTime, getTimeGreeting } from './greeting';
+import { practiceMemberGreetingLabel } from './practiceMemberDisplay';
 
-function formatTime(): string {
-  const now = new Date();
-  const h = now.getHours();
-  const m = now.getMinutes().toString().padStart(2, '0');
-  return `${h % 12 || 12}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
+export function ayahClinicWelcomeContent(options: {
+  displayName?: string;
+  practiceRoles?: PracticeRole[];
+  practiceName?: string;
+  timeZone?: string;
+  greeting?: string;
+  at?: Date;
+}): string {
+  const greeting = options.greeting ?? getTimeGreeting(options.at ?? new Date(), options.timeZone);
+  const nameLabel = practiceMemberGreetingLabel(options.displayName, options.practiceRoles ?? []);
+  const place = (options.practiceName || '').trim();
+  const scope = place ? ` for ${place}` : '';
+  return `${greeting}, ${nameLabel}. I'm Ayah${scope} — I can help with roster, team, schedule, rooms, billing, and more. Ready when you are.`;
 }
 
 export function buildAyahClinicWelcomeMessage(options: {
   displayName?: string;
+  practiceRoles?: PracticeRole[];
+  practiceName?: string;
+  timeZone?: string;
+  at?: Date;
 }): StoredAyahMessage {
-  const greeting = ayahDoctorGreeting();
-  const firstName = options.displayName?.trim().split(/\s+/)[0] || 'there';
   return {
-    id: 'welcome',
+    id: AYAH_WELCOME_MESSAGE_ID,
     role: 'assistant',
-    content: `${greeting}, ${firstName}. I'm Ayah for clinic operations — I can handle roster, team, schedule, room bookings, billing, and more. Ready whenever you're!`,
-    time: formatTime(),
+    content: ayahClinicWelcomeContent(options),
+    time: formatClockTime(options.at ?? new Date(), options.timeZone),
   };
+}
+
+/** Refresh the auto welcome when the user has not sent a message yet (keeps greeting in sync). */
+export function applyClinicWelcomeWhenIdle(
+  messages: StoredAyahMessage[],
+  welcome: StoredAyahMessage,
+): StoredAyahMessage[] {
+  if (ayahChatHasUserMessages(messages)) return messages;
+  const rest = messages.filter((message) => message.id !== AYAH_WELCOME_MESSAGE_ID);
+  return [welcome, ...rest];
 }

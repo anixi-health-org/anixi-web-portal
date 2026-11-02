@@ -4,13 +4,21 @@ import { AyahWorkspace, type AyahFileUpload } from '../../components/ayah/AyahWo
 import { ClinicAyahCommandBoard } from '../../components/clinic/ClinicAyahCommandBoard';
 import { useAskAnixi } from '../../context/AskAnixiContext';
 import { useAuth } from '../../hooks/AuthContext';
-import { buildAyahClinicWelcomeMessage } from '../../lib/ayahClinicWelcome';
+import { usePermissions } from '../../hooks/usePermissions';
+import {
+  applyClinicWelcomeWhenIdle,
+  buildAyahClinicWelcomeMessage,
+} from '../../lib/ayahClinicWelcome';
 import {
   CLINIC_ADMIN_COMMANDS,
   commandNeedsPatient,
   type AyahCommand,
 } from '../../lib/ayahCommands';
-import { ayahDoctorGreeting } from '../../lib/ayahDoctorWelcome';
+import { formatClockTime, getTimeGreeting } from '../../lib/greeting';
+import {
+  practiceMemberGreetingLabel,
+  resolvePracticeMemberDisplayName,
+} from '../../lib/practiceMemberDisplay';
 import {
   loadClinicAyahChat,
   saveClinicAyahChat,
@@ -65,15 +73,9 @@ import {
   type PracticeDashboardStats,
 } from '../../services/practiceDashboardService';
 
-function formatTime(): string {
-  const now = new Date();
-  const h = now.getHours();
-  const m = now.getMinutes().toString().padStart(2, '0');
-  return `${h % 12 || 12}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
-}
-
 export default function ClinicAyahPage() {
   const { user, practiceSession } = useAuth();
+  const { roles } = usePermissions();
   const { context, setContext } = useAskAnixi();
 
   const [messages, setMessages] = useState<StoredAyahMessage[]>([]);
@@ -104,6 +106,11 @@ export default function ClinicAyahPage() {
 
   const practiceTimezone =
     practiceSession?.practice?.timezone?.trim() || 'Africa/Johannesburg';
+
+  const formatTime = useCallback(
+    () => formatClockTime(new Date(), practiceTimezone),
+    [practiceTimezone],
+  );
 
   const practiceSnapshot = useMemo(
     () =>
@@ -143,8 +150,31 @@ export default function ClinicAyahPage() {
     };
   }, [practiceSession?.practice?.id]);
 
-  const firstName = user?.displayName?.trim().split(/\s+/)[0] || 'Admin';
-  const greeting = ayahDoctorGreeting();
+  const memberDisplayName = resolvePracticeMemberDisplayName({
+    userDisplayName: user?.displayName,
+    memberDisplayName: practiceSession?.member?.displayName,
+    memberEmail: practiceSession?.member?.email,
+    userEmail: user?.email,
+  });
+
+  const practiceName =
+    practiceSession?.practice?.tradingName?.trim() ||
+    practiceSession?.practice?.name?.trim() ||
+    undefined;
+
+  const welcomeMessage = useMemo(
+    () =>
+      buildAyahClinicWelcomeMessage({
+        displayName: memberDisplayName,
+        practiceRoles: roles,
+        practiceName,
+        timeZone: practiceTimezone,
+      }),
+    [memberDisplayName, practiceName, practiceTimezone, roles],
+  );
+
+  const greetingName = practiceMemberGreetingLabel(memberDisplayName, roles);
+  const greeting = getTimeGreeting(new Date(), practiceTimezone);
 
   useEffect(() => {
     if (!user?.id) {
@@ -153,10 +183,9 @@ export default function ClinicAyahPage() {
       return;
     }
     const loaded = loadClinicAyahChat(user.id);
-    const welcome = buildAyahClinicWelcomeMessage({ displayName: user.displayName });
-    setMessages(loaded.length === 0 ? [welcome] : loaded);
+    setMessages(applyClinicWelcomeWhenIdle(loaded, welcomeMessage));
     setHydrated(true);
-  }, [user?.id, user?.displayName]);
+  }, [user?.id, welcomeMessage]);
 
   useEffect(() => {
     if (!user?.id || !hydrated) return;
@@ -225,7 +254,7 @@ export default function ClinicAyahPage() {
       ]);
       setInput('');
     },
-    [],
+    [formatTime],
   );
 
   const commitClinicImportSession = useCallback(
@@ -363,7 +392,7 @@ export default function ClinicAyahPage() {
         abortRef.current = null;
       }
     },
-    [streaming, user, aiDisclaimerAccepted, practiceTimezone],
+    [streaming, user, aiDisclaimerAccepted, practiceTimezone, formatTime],
   );
 
   const runCommand = useCallback(
@@ -795,13 +824,14 @@ export default function ClinicAyahPage() {
       commitClinicImportSession,
       practiceSession?.practice?.id,
       appendLocalExchange,
+      formatTime,
     ],
   );
 
   const resetToWelcome = useCallback(() => {
-    setMessages([buildAyahClinicWelcomeMessage({ displayName: user?.displayName })]);
+    setMessages([welcomeMessage]);
     setPendingUnichart(null);
-  }, [user?.displayName]);
+  }, [welcomeMessage]);
 
   const setupCommand = CLINIC_ADMIN_COMMANDS.find((c) => c.id === 'practice-setup');
   const rosterCommand = CLINIC_ADMIN_COMMANDS.find((c) => c.id === 'panel');
@@ -859,7 +889,7 @@ export default function ClinicAyahPage() {
 
       <ClinicAyahCommandBoard
         greeting={greeting}
-        firstName={firstName}
+        greetingName={greetingName}
         practiceId={practiceSession?.practice?.id}
         onAskSetup={() => setupCommand && runCommand(setupCommand)}
         onAskRoster={() => rosterCommand && runCommand(rosterCommand)}
@@ -868,12 +898,13 @@ export default function ClinicAyahPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <div className="border-b border-[#e1e7ef] bg-white px-4 py-3 lg:hidden shrink-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
-            {greeting}, {firstName}
+            {greeting}, {greetingName}
           </p>
         </div>
 
         <AyahWorkspace
           commandScope="clinic"
+          conversationTitle={practiceName ?? 'Your practice'}
           context={context}
           messages={messages}
           streaming={streaming}
