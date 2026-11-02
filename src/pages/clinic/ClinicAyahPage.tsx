@@ -254,7 +254,7 @@ export default function ClinicAyahPage() {
       ]);
       setInput('');
     },
-    [],
+    [formatTime],
   );
 
   const commitClinicImportSession = useCallback(
@@ -392,7 +392,7 @@ export default function ClinicAyahPage() {
         abortRef.current = null;
       }
     },
-    [streaming, user, aiDisclaimerAccepted, practiceTimezone],
+    [streaming, user, aiDisclaimerAccepted, practiceTimezone, formatTime],
   );
 
   const runCommand = useCallback(
@@ -824,6 +824,7 @@ export default function ClinicAyahPage() {
       commitClinicImportSession,
       practiceSession?.practice?.id,
       appendLocalExchange,
+      formatTime,
     ],
   );
 
