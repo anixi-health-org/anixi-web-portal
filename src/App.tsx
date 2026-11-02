@@ -63,6 +63,7 @@ import ClinicAdminInvoicesPage from './pages/clinic/ClinicAdminInvoicesPage';
 import ClinicAdminClaimsPage from './pages/clinic/ClinicAdminClaimsPage';
 import ClinicAdminQueuePage from './pages/clinic/ClinicAdminQueuePage';
 import ClinicAdminRoomsPage from './pages/clinic/ClinicAdminRoomsPage';
+import ClinicRoomDetailPage from './pages/clinic/ClinicRoomDetailPage';
 import ClinicAdminReportsPage from './pages/clinic/ClinicAdminReportsPage';
 import ClinicAdminAuditLogPage from './pages/clinic/ClinicAdminAuditLogPage';
 import NursingAgenciesPage from './pages/NursingAgenciesPage';
@@ -273,6 +274,14 @@ function App() {
               element={
                 <ClinicPermissionGate requires="manageAppointments">
                   <ClinicAdminRoomsPage />
+                </ClinicPermissionGate>
+              }
+            />
+            <Route
+              path="rooms/:roomId"
+              element={
+                <ClinicPermissionGate requires="manageAppointments">
+                  <ClinicRoomDetailPage />
                 </ClinicPermissionGate>
               }
             />

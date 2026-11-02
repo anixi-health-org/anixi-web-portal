@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { PageShell } from '../../components/page-layout';
+import { Link, useNavigate } from 'react-router-dom';
+import { PageHeader, PageShell } from '../../components/page-layout';
 import { QueueTableSkeleton } from '../../components/ui';
+import { RoomLiveBoard } from '../../components/clinic/RoomLiveBoard';
+import { findRoomTimeConflict } from '../../lib/roomBoard';
 import { useAuth } from '../../hooks/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { getPracticeWideAppointments } from '../../services/appointmentService';
@@ -18,12 +20,14 @@ import type { Appointment } from '../../types';
 const ACTIVE_STATUSES = new Set(['pending', 'confirmed', 'rescheduled']);
 
 export const ClinicAdminQueuePage: React.FC = () => {
+  const navigate = useNavigate();
   const { user, practiceSession } = useAuth();
   const { can } = usePermissions();
   const practice = practiceSession?.practice;
   const practiceId = practice?.id;
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,33 +43,60 @@ export const ClinicAdminQueuePage: React.FC = () => {
     [practiceId, user?.displayName, user?.id],
   );
 
-  const load = useCallback(async () => {
-    if (!practiceId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const tz = practice?.timezone || 'Africa/Johannesburg';
-      const today = new Intl.DateTimeFormat('en-CA', {
-        timeZone: tz,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(new Date());
-      const rows = await getPracticeWideAppointments(practiceId, {
-        fromDate: today,
-        toDate: today,
-      });
-      setAppointments(rows);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load the queue');
-    } finally {
-      setLoading(false);
-    }
-  }, [practiceId, practice?.timezone]);
+  const todayKey = useMemo(() => {
+    const tz = practice?.timezone || 'Africa/Johannesburg';
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  }, [practice?.timezone]);
+
+  const load = useCallback(
+    async (opts?: { background?: boolean; bypassCache?: boolean }) => {
+      if (!practiceId) return;
+      const background = opts?.background === true;
+      if (background) setSyncing(true);
+      else setLoading(true);
+      setError(null);
+      try {
+        const rows = await getPracticeWideAppointments(practiceId, {
+          fromDate: todayKey,
+          toDate: todayKey,
+          bypassCache: opts?.bypassCache,
+        });
+        setAppointments(rows);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not load the queue');
+      } finally {
+        if (background) setSyncing(false);
+        else setLoading(false);
+      }
+    },
+    [practiceId, todayKey],
+  );
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!practiceId) return;
+    const timer = window.setInterval(() => void load({ background: true }), 60_000);
+    return () => window.clearInterval(timer);
+  }, [load, practiceId]);
+
+  useEffect(() => {
+    const onFocus = () => void load({ background: true });
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [load]);
+
+  const todayAppointments = useMemo(
+    () => appointments.filter(isTodayAppointment),
+    [appointments],
+  );
 
   const queue = useMemo(() => {
     return appointments
@@ -92,6 +123,7 @@ export const ClinicAdminQueuePage: React.FC = () => {
           row.id === appointmentId ? { ...row, arrivalStatus: status } : row,
         ),
       );
+      void load({ background: true, bypassCache: true });
     } finally {
       setUpdatingId(null);
     }
@@ -112,6 +144,7 @@ export const ClinicAdminQueuePage: React.FC = () => {
           row.id === appointmentId ? { ...row, roomId: roomId || undefined } : row,
         ),
       );
+      void load({ background: true, bypassCache: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not assign that room');
     } finally {
@@ -121,16 +154,36 @@ export const ClinicAdminQueuePage: React.FC = () => {
 
   return (
     <PageShell maxWidth="wide" className="py-6 sm:py-8">
+      <PageHeader
+        title="Front desk queue"
+        description="Check patients in, assign rooms, and track who is waiting or with the clinician."
+        actions={
+          <Link
+            to="/clinic/rooms"
+            className="inline-flex rounded-full border border-[#e1e7ef] bg-white px-4 py-2 text-sm font-semibold text-[#344256] hover:bg-[#f8fafc]"
+          >
+            Rooms board
+          </Link>
+        }
+      />
+
       {error ? (
         <p className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       ) : null}
 
-      {error ? (
-        <p className="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
+      {practice && rooms.length > 0 ? (
+        <div className="mb-6">
+          <RoomLiveBoard
+            practice={practice}
+            rooms={rooms}
+            todayAppointments={todayAppointments}
+            loading={loading || syncing}
+            compact
+            onOpenRoom={(id) => navigate(`/clinic/rooms/${encodeURIComponent(id)}`)}
+          />
+        </div>
       ) : null}
 
       {loading ? (
@@ -177,11 +230,22 @@ export const ClinicAdminQueuePage: React.FC = () => {
                         className="rounded-lg border border-[#e1e7ef] px-2 py-1 text-xs"
                       >
                         <option value="">Unassigned</option>
-                        {rooms.map((room) => (
-                          <option key={room.id} value={room.id}>
-                            {room.name}
-                          </option>
-                        ))}
+                        {rooms.map((room) => {
+                          const conflict = findRoomTimeConflict(
+                            todayAppointments,
+                            room.id,
+                            appointment,
+                          );
+                          const blocked = Boolean(
+                            conflict && appointment.roomId !== room.id,
+                          );
+                          return (
+                            <option key={room.id} value={room.id} disabled={blocked}>
+                              {room.name}
+                              {blocked ? ' (time conflict)' : ''}
+                            </option>
+                          );
+                        })}
                       </select>
                     ) : (
                       <span className="text-xs text-[#65758b]">

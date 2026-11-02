@@ -58,17 +58,6 @@ export function isPracticeClinician(session: PracticeSession | null): boolean {
   return !isManagedOrgType(session?.practice?.orgType) && memberHasRole(member, 'owner', 'practice_manager');
 }
 
-/**
- * Clinic admins who also see patients switch between clinic ops and the clinical workspace.
- * Admins who are not clinicians stay in clinic ops: the clinical workspace holds patient charts.
- */
-export function canSwitchWorkspaces(session: PracticeSession | null): boolean {
-  if (!session || !isManagedOrgType(session.practice?.orgType)) return false;
-  const member = session.member;
-  if (!member) return false;
-  return memberHasRole(member, 'owner', 'administrator', 'practice_manager') && isPracticeClinician(session);
-}
-
 export type ClinicEmployedHints = {
   joinIntent?: string | null;
   accountKind?: Doctor['accountKind'];
@@ -83,7 +72,7 @@ export function isClinicEmployedClinician(
   hints?: ClinicEmployedHints,
 ): boolean {
   if (session && isManagedOrgType(session.practice?.orgType)) {
-    if (canSwitchWorkspaces(session)) return false;
+    if (usesClinicAdminPortal(session)) return false;
     if (
       memberHasRole(
         session.member,
@@ -132,7 +121,7 @@ export function canManageOperationalSettings(session: PracticeSession | null): b
         permissions.manageMembers
     );
   }
-  if (canSwitchWorkspaces(session)) return true;
+  if (memberHasRole(member, 'owner', 'administrator', 'practice_manager')) return true;
   if (member.isClinician === true) {
     const opsRole = memberHasRole(
       member,
