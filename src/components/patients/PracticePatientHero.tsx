@@ -10,7 +10,7 @@ type Props = {
 };
 
 function formatDob(value?: string | null): string {
-  if (!value?.trim()) return '—';
+  if (!value?.trim()) return '-';
   const parsed = new Date(value.includes('T') ? value : `${value}T12:00:00`);
   if (Number.isNaN(parsed.getTime())) return value;
   return parsed.toLocaleDateString('en-ZA', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -68,20 +68,21 @@ export const PracticePatientHero: React.FC<Props> = ({ patient, isEditing, class
             ) : null}
           </div>
           {isEditing ? (
-            <p className="mt-1 text-xs text-[#65758b]">Editing chart — save when finished.</p>
+            <p className="mt-1 text-xs text-[#65758b]">Editing chart. Save when finished.</p>
           ) : (
             <p className="mt-1 text-sm text-[#65758b]">
               {hasPhoto
                 ? 'Profile photo syncs from the patient’s Anixi app.'
-                : 'No app photo yet — initials shown until the Warrior adds one.'}
+                : 'No app photo yet. Initials show until the Warrior adds one.'}
             </p>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             <MetaChip label="DOB" value={formatDob(patient.dateOfBirth)} />
             <MetaChip label="Gender" value={patient.gender} />
             <MetaChip label="Blood" value={patient.bloodGroup} />
-            <MetaChip label="ID" value={patient.idNumber} />
-            <MetaChip label="MRN" value={patient.mrn} />
+            <MetaChip label="File no." value={patient.chartId || patient.mrn} />
+            <MetaChip label="ID / passport" value={patient.idNumber} />
+            {patient.chartId && patient.mrn ? <MetaChip label="MRN" value={patient.mrn} /> : null}
             {chartLabel ? <MetaChip label="Chart" value={chartLabel} /> : null}
           </div>
         </div>

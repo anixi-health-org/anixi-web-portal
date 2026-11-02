@@ -212,6 +212,14 @@ export async function saveDoctorDashboardBoard(
   });
 }
 
+/** Save a whole workspace, as planned by the dashboard compiler. */
+export async function replaceDoctorDashboardWorkspace(
+  doctorId: string,
+  workspace: DoctorDashboardWorkspace,
+): Promise<DoctorDashboardWorkspace> {
+  return commitWorkspace(doctorId, workspace);
+}
+
 export async function setActiveDashboardBoard(
   doctorId: string,
   boardId: string,

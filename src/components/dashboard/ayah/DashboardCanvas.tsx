@@ -49,7 +49,7 @@ export function DashboardCanvas({
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-[#e8eaed] pb-4">
+      <div className="border-b border-[#e8eaed] pb-3">
         <DashboardTabs
           boards={boards}
           activeBoardId={activeBoardId}
@@ -60,7 +60,12 @@ export function DashboardCanvas({
       </div>
 
       {view === 'all' ? (
-        <DashboardAllView boards={boards} resolved={resolved} onOpenBoard={handleOpenBoard} />
+        <DashboardAllView
+          boards={boards}
+          activeBoardId={activeBoardId}
+          resolved={resolved}
+          onOpenBoard={handleOpenBoard}
+        />
       ) : activeBoard ? (
         <SingleBoardView
           board={activeBoard}
@@ -86,7 +91,15 @@ function SingleBoardView({
   const panelWidgets = widgets.filter((widget) => widget.type !== 'stat_row' && widget.type !== 'stat');
 
   if (widgets.length === 0) {
-    return null;
+    return (
+      <div className="rounded-xl border border-dashed border-[#d7dde3] bg-white/60 px-6 py-10 text-center">
+        <h1 className="font-heading text-lg font-semibold text-[#1c2731]">{board.title}</h1>
+        <p className="mx-auto mt-1.5 max-w-sm text-sm text-[#65758b]">
+          Nothing on this board can show live practice data yet. Ask Ayah below to add a widget,
+          or pick one of the suggestions.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -100,7 +113,9 @@ function SingleBoardView({
             <p className="mt-0.5 text-sm text-[#65758b]">{board.subtitle}</p>
           ) : null}
         </div>
-        <p className="shrink-0 text-xs text-[#94a3b8]">Live from your practice</p>
+        <p className="shrink-0 text-xs text-[#94a3b8]">
+          {widgets.length} widget{widgets.length === 1 ? '' : 's'}, live from your practice
+        </p>
       </div>
 
       {kpiWidgets.length > 0 ? (

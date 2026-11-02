@@ -4,6 +4,7 @@ import {
   sortAppointmentsByStart,
 } from './appointmentDateFilters';
 import {
+  calendarDateKeyInTimeZone,
   getCalendarRangeInTimeZone,
   instantInCalendarRange,
 } from './timezones';
@@ -18,8 +19,11 @@ export type DashboardListItem = {
   id: string;
   title: string;
   subtitle?: string;
+  /** Short leading label, such as a visit time or a BP reading. */
+  meta?: string;
   badge?: string;
   tone?: 'urgent' | 'soon' | 'routine' | 'neutral';
+  href?: string;
 };
 
 export function formatAppointmentWhen(
@@ -50,12 +54,26 @@ export function toDashboardAppointmentItem(
   includeDate: boolean,
 ): DashboardListItem {
   const pending = String(appointment.status).toLowerCase() === 'pending';
+  const time = appointment.time?.trim();
+  const instant = appointmentInstant(appointment);
+  const dateLabel =
+    includeDate && instant
+      ? new Intl.DateTimeFormat('en-GB', {
+          timeZone,
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+        }).format(instant)
+      : undefined;
+  const kind = appointment.type || appointment.consultType;
   return {
     id: appointment.id,
     title: appointment.patientName || 'Patient',
-    subtitle: formatAppointmentWhen(appointment, timeZone, includeDate),
+    subtitle: [dateLabel, kind].filter(Boolean).join(' · ') || undefined,
+    meta: time || undefined,
     badge: appointment.status,
     tone: pending ? 'soon' : 'neutral',
+    href: `/appointments/${appointment.id}`,
   };
 }
 
@@ -86,6 +104,22 @@ export function weekAppointments(
       const instant = appointmentInstant(appointment);
       if (!instant) return false;
       return instantInCalendarRange(instant, startKey, sunday, timeZone);
+    }),
+  );
+}
+
+/** Open visits on any calendar day after today, in the practice timezone. */
+export function laterAppointments(
+  appointments: Appointment[],
+  timeZone: string,
+  now: Date = new Date(),
+): Appointment[] {
+  const todayKey = calendarDateKeyInTimeZone(now, timeZone);
+  return sortAppointmentsByStart(
+    appointments.filter((appointment) => {
+      if (!isOpenAppointment(appointment)) return false;
+      const instant = appointmentInstant(appointment);
+      return instant != null && calendarDateKeyInTimeZone(instant, timeZone) > todayKey;
     }),
   );
 }

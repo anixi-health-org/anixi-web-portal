@@ -26,6 +26,56 @@ export interface DoctorLetterheadData {
    * their own profile letterhead. Enrichment must not overwrite practice branding.
    */
   brandingSource?: 'practice' | 'doctor';
+  /** Resolved by the API for the treating doctor; PDF code must not re-brand it. */
+  resolved?: boolean;
+  website?: string;
+  /** Short line printed at the bottom of every document. */
+  documentFooter?: string;
+}
+
+/** Letterhead as returned by GET /api/v1/practices/letterhead/. */
+export type ApiLetterhead = {
+  source: 'practice' | 'doctor';
+  doctorId: string;
+  displayName?: string;
+  specialty?: string;
+  licenseNumber?: string;
+  practiceId?: string | null;
+  logoUrl?: string | null;
+  practiceName?: string;
+  officeAddress?: string;
+  phoneNumber?: string;
+  email?: string;
+  practiceNumberBhf?: string;
+  vatNumber?: string;
+  website?: string;
+  documentFooter?: string;
+  /** The logo as a PNG data URL, read by the server so the browser never fetches S3. */
+  logoDataUrl?: string | null;
+};
+
+const blankToUndefined = (value?: string | null) => (value && value.trim() ? value.trim() : undefined);
+
+/** Map the API letterhead (own logo, else clinic) onto what the PDF renderers expect. */
+export function letterheadFromApi(row: ApiLetterhead, treatingClinicianName?: string): DoctorLetterheadData {
+  return {
+    doctorId: row.doctorId,
+    displayName: treatingClinicianName || row.displayName || 'Clinician',
+    specialty: blankToUndefined(row.specialty),
+    licenseNumber: blankToUndefined(row.licenseNumber),
+    practiceNumberBhf: blankToUndefined(row.practiceNumberBhf),
+    vatNumber: blankToUndefined(row.vatNumber),
+    phoneNumber: blankToUndefined(row.phoneNumber),
+    email: blankToUndefined(row.email),
+    officeAddress: blankToUndefined(row.officeAddress),
+    logoUrl: blankToUndefined(row.logoUrl),
+    practiceName: blankToUndefined(row.practiceName),
+    website: blankToUndefined(row.website),
+    documentFooter: blankToUndefined(row.documentFooter),
+    logoDataUrl: blankToUndefined(row.logoDataUrl),
+    brandingSource: row.source,
+    resolved: true,
+  };
 }
 
 export type PracticeLetterheadSource = {

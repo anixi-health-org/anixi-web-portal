@@ -2,6 +2,7 @@ import React from 'react';
 
 export type AppInviteChannel = 'whatsapp' | 'email' | 'whatsapp_and_email';
 
+// Sent within the request; larger selections are sent by the server in the background.
 const BULK_APP_INVITE_MAX = 250;
 
 type Props = {
@@ -41,7 +42,7 @@ export function ClinicPatientBulkActions({
   onSelectAllMatching,
   onClear,
 }: Props) {
-  const overInviteLimit = selectedCount > BULK_APP_INVITE_MAX;
+  const sendsInBackground = selectedCount > BULK_APP_INVITE_MAX;
   const showSelectAll =
     !selectAllMatching && totalMatching > pagePatientCount && selectedCount > 0;
 
@@ -63,10 +64,10 @@ export function ClinicPatientBulkActions({
               Select all {totalMatching.toLocaleString()} matching this search
             </button>
           ) : null}
-          {overInviteLimit ? (
-            <p className="mt-2 text-sm text-amber-800">
-              WhatsApp invites: max {BULK_APP_INVITE_MAX} per batch, narrow your selection or
-              filter the list.
+          {sendsInBackground ? (
+            <p className="mt-2 text-sm text-[#65758b]">
+              More than {BULK_APP_INVITE_MAX} patients: invites are sent in the background, in
+              batches of {BULK_APP_INVITE_MAX}.
             </p>
           ) : null}
         </div>
@@ -86,12 +87,13 @@ export function ClinicPatientBulkActions({
             WhatsApp app invite
           </h3>
           <p className="mt-1 text-sm leading-relaxed text-[#65758b]">
-            Sends the Anixi download link and clinic activation code via WhatsApp.
+            Sends the Anixi download link and your clinic code so patients can activate the app.
+            Patients who already activated are skipped.
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
             <button
               type="button"
-              disabled={inviteBusy || overInviteLimit}
+              disabled={inviteBusy}
               onClick={onSendAppInvite}
               className="inline-flex items-center justify-center rounded-full bg-anixi-green px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >

@@ -6,7 +6,8 @@ import { practiceMemberWelcomeName } from '../../../lib/practiceMemberDisplay';
 import { useDoctorDashboard } from '../../../hooks/useDoctorDashboard';
 import { useDoctorDashboardData } from '../../../hooks/useDoctorDashboardData';
 import type { DoctorDashboardWorkspace } from '../../../types/doctorDashboard';
-import { prepareDashboardWidgets } from '../../../lib/dashboardPresets';
+import { widgetBindings } from '../../../lib/dashboardCatalog';
+import type { DashboardReply } from '../../../lib/dashboardCompiler';
 import { DashboardCanvas } from './DashboardCanvas';
 import { DashboardAyahChat } from './DashboardAyahChat';
 import { DashboardCreatingState } from './DashboardCreatingState';
@@ -16,24 +17,27 @@ export function AyahDoctorDashboard() {
   const { user } = useAuth();
   const { roles } = usePermissions();
   const { workspace, activeBoard, loading, hasBoards, selectBoard } = useDoctorDashboard(user?.id);
-  const { resolved, practiceSnapshot } = useDoctorDashboardData();
   const [isCreating, setIsCreating] = useState(false);
   const [view, setView] = useState<DashboardView>('board');
+  const [reply, setReply] = useState<DashboardReply | null>(null);
   const [optimisticWorkspace, setOptimisticWorkspace] = useState<DoctorDashboardWorkspace | null>(null);
 
   const firstName = practiceMemberWelcomeName(user?.displayName, roles);
   const liveWorkspace = workspace ?? optimisticWorkspace;
-  const boards = liveWorkspace?.boards ?? [];
+  const boards = useMemo(() => liveWorkspace?.boards ?? [], [liveWorkspace]);
+  const neededBindings = useMemo(
+    () => widgetBindings(boards.flatMap((board) => board.widgets)),
+    [boards],
+  );
+  const { resolved, practiceSnapshot } = useDoctorDashboardData(neededBindings);
   const displayBoard =
     activeBoard ??
     (liveWorkspace?.activeBoardId
       ? boards.find((board) => board.id === liveWorkspace.activeBoardId) ?? boards[0]
       : boards[0]) ??
     null;
-  const widgetCount = displayBoard
-    ? prepareDashboardWidgets(displayBoard.widgets).length
-    : 0;
-  const hasLayout = !loading && widgetCount > 0;
+  // A board can be empty (for example after every widget was removed); still show its tabs.
+  const hasLayout = !loading && Boolean(displayBoard);
   const showWorkspace = hasLayout || hasBoards || isCreating;
 
   useEffect(() => {
@@ -49,9 +53,12 @@ export function AyahDoctorDashboard() {
       onWorkspaceSaved: (saved: DoctorDashboardWorkspace) => {
         setOptimisticWorkspace(saved);
         setIsCreating(false);
+        setView('board');
       },
+      reply,
+      onReply: setReply,
     }),
-    [practiceSnapshot],
+    [practiceSnapshot, reply],
   );
 
   if (isCreating && !hasLayout && !hasBoards) {

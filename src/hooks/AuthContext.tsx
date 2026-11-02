@@ -10,6 +10,7 @@ import {
   readClinicOnboardingComplete,
   storedSessionUserId,
 } from '../services/djangoApiService';
+import { clearRecentPatients } from '../services/recentPatientsService';
 import { loadDjangoPracticeSession } from '../services/djangoPracticeSession';
 import type { PracticeSession, ProfessionalUser } from '../types';
 import { AuthRole, JoinPath, parseJoinPath } from '../types/auth';
@@ -142,6 +143,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setIsLoading(true);
     try {
       await logoutDoctor();
+      // Patient names and emails must not stay on a shared clinic computer after sign-out.
+      clearRecentPatients();
       await syncSessionForUser(null);
     } finally {
       setIsLoading(false);

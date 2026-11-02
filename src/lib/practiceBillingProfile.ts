@@ -1,5 +1,11 @@
 /** Per-clinic VAT & banking for SA invoice PDFs (see docs/prescription & invoice templates/). */
 export type PracticeBillingProfile = {
+  /** Letterhead contact details printed on invoices and prescriptions. */
+  phone?: string;
+  email?: string;
+  website?: string;
+  /** Short line printed at the bottom of every invoice and prescription. */
+  documentFooter?: string;
   vatNumber?: string;
   bankName?: string;
   accountHolder?: string;
@@ -18,6 +24,10 @@ export function normalizeBillingProfile(raw: unknown): PracticeBillingProfile {
     return typeof v === 'string' ? v.trim() : '';
   };
   return {
+    phone: pick('phone') || undefined,
+    email: pick('email') || undefined,
+    website: pick('website') || undefined,
+    documentFooter: pick('documentFooter') || undefined,
     vatNumber: pick('vatNumber') || undefined,
     bankName: pick('bankName') || undefined,
     accountHolder: pick('accountHolder') || undefined,

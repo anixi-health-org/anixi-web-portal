@@ -174,6 +174,12 @@ export function mapPatientRecord(
       medicalAidFromScheme ||
       (u.medicalAid as Patient['medicalAid']) ||
       undefined,
+    idNumber: (typeof p.idNumber === 'string' && p.idNumber.trim()) || undefined,
+    fileNumber:
+      (typeof p.fileNumber === 'string' && p.fileNumber.trim()) ||
+      (typeof p.unichartChartId === 'string' && p.unichartChartId.trim()) ||
+      (typeof p.mrn === 'string' && p.mrn.trim()) ||
+      undefined,
     bloodGroup:
       (typeof p.bloodGroup === 'string' && p.bloodGroup.trim()) ||
       (typeof u.bloodGroup === 'string' && u.bloodGroup.trim()) ||

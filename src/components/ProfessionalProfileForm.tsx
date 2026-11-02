@@ -4,12 +4,14 @@ import { TabBar, TabPill } from '../components/ui/TabPill';
 import { PageHeader } from './page-layout/PageHeader';
 import { PageShell } from './page-layout/PageShell';
 import { LogoCropModal } from './LogoCropModal';
+import { OwnLetterheadCard } from './practice/OwnLetterheadCard';
 import { useAuth } from '../hooks/useAuth';
 import {
   getDoctorProfileFormData,
   saveDoctorProfileForm,
   uploadDoctorCredential,
   uploadDoctorProfilePhoto,
+  removeOwnLetterheadLogo,
   uploadPracticeLogo,
 } from '../services/doctorService';
 import { djangoResolveMediaUrl } from '../services/djangoApiService';
@@ -301,6 +303,21 @@ const ProfessionalProfileForm: React.FC<ProfessionalProfileFormProps> = ({
     } catch (err) {
       console.error('[ProfessionalProfileForm] logo upload failed:', err);
       setMessage(describeImageUploadError(err, 'logo'));
+    } finally {
+      setLogoUploading(false);
+    }
+  };
+
+  const removeOwnLogo = async () => {
+    setLogoUploading(true);
+    setMessage('');
+    try {
+      await removeOwnLetterheadLogo();
+      setFormData((prev) => ({ ...prev, logoUrl: '' }));
+      setLogoPreview('');
+      setLogoFile(null);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Could not remove your logo. Try again.');
     } finally {
       setLogoUploading(false);
     }
@@ -1111,6 +1128,15 @@ const ProfessionalProfileForm: React.FC<ProfessionalProfileFormProps> = ({
             practiceName={practiceSession?.practice?.tradingName || practiceSession?.practice?.name}
             surface={isOnboarding ? 'onboarding' : 'settings'}
             className="mb-5"
+          />
+          <OwnLetterheadCard
+            clinicName={
+              practiceSession?.practice?.tradingName || practiceSession?.practice?.name || 'your clinic'
+            }
+            logoPreview={logoPreview}
+            busy={logoUploading}
+            onSelect={(file) => void handleImageFileSelected(file, 'logo')}
+            onRemove={() => void removeOwnLogo()}
           />
           {isOnboarding ? (
             <InheritedMedicalSchemesNotice

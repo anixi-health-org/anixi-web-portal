@@ -23,14 +23,20 @@ export function DashboardTabs({
   if (boards.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div
+      className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      role="tablist"
+      aria-label="Dashboards"
+    >
       <button
         type="button"
         onClick={onViewAll}
+        role="tab"
+        aria-selected={view === 'all'}
         className={clsx(
-          'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors',
+          'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors',
           view === 'all'
-            ? 'bg-[#344256] text-white'
+            ? 'border border-transparent bg-[#344256] text-white'
             : 'border border-[#e8eaed] bg-white text-[#65758b] hover:text-[#344256]',
         )}
       >
@@ -44,10 +50,12 @@ export function DashboardTabs({
             key={board.id}
             type="button"
             onClick={() => onSelectBoard(board.id)}
+            role="tab"
+            aria-selected={active}
             className={clsx(
-              'rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors',
+              'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors',
               active
-                ? 'bg-[#344256] text-white'
+                ? 'border border-transparent bg-[#344256] text-white'
                 : 'border border-[#e8eaed] bg-white text-[#65758b] hover:text-[#344256]',
             )}
           >
