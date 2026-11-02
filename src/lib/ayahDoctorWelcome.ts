@@ -1,21 +1,16 @@
 import type { PracticeRole } from '../types';
 import type { StoredAyahMessage } from './ayahChatStorage';
+import { formatClockTime, getTimeGreeting } from './greeting';
 import { practiceMemberGreetingLabel } from './practiceMemberDisplay';
 
 export const AYAH_WELCOME_MESSAGE_ID = 'welcome';
 
-function formatTime(): string {
-  const now = new Date();
-  const h = now.getHours();
-  const m = now.getMinutes().toString().padStart(2, '0');
-  return `${h % 12 || 12}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
+export function ayahChatHasUserMessages(messages: StoredAyahMessage[]): boolean {
+  return messages.some((message) => message.role === 'user');
 }
 
-export function ayahDoctorGreeting(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
+export function ayahDoctorGreeting(timeZone?: string, at: Date = new Date()): string {
+  return getTimeGreeting(at, timeZone);
 }
 
 export function ayahDoctorWelcomeContent(options: {
@@ -38,12 +33,18 @@ export function buildAyahDoctorWelcomeMessage(options: {
   displayName?: string;
   patientName?: string;
   practiceRoles?: PracticeRole[];
+  timeZone?: string;
+  at?: Date;
 }): StoredAyahMessage {
+  const at = options.at ?? new Date();
   return {
     id: AYAH_WELCOME_MESSAGE_ID,
     role: 'assistant',
-    content: ayahDoctorWelcomeContent(options),
-    time: formatTime(),
+    content: ayahDoctorWelcomeContent({
+      ...options,
+      greeting: options.timeZone ? getTimeGreeting(at, options.timeZone) : undefined,
+    }),
+    time: formatClockTime(at, options.timeZone),
   };
 }
 
