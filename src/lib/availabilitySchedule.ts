@@ -123,29 +123,64 @@ export const periodsFromBlocks = (blocks: BookableBlock[]): AvailabilityPeriod[]
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
     .map((b) => ({ startTime: b.startTime, endTime: b.endTime }));
 
+/** Collapse duplicate bookable blocks (same start/end) for display and editing. */
+export function uniqueAvailabilityPeriods(periods: AvailabilityPeriod[]): AvailabilityPeriod[] {
+  const seen = new Set<string>();
+  const unique: AvailabilityPeriod[] = [];
+  for (const period of periods) {
+    const key = `${period.startTime}-${period.endTime}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(period);
+  }
+  return unique;
+}
+
+export const uniquePeriodsFromBlocks = (blocks: BookableBlock[]): AvailabilityPeriod[] =>
+  uniqueAvailabilityPeriods(periodsFromBlocks(blocks));
+
+const periodLabel = (period: AvailabilityPeriod) =>
+  `${formatClock(period.startTime)} – ${formatClock(period.endTime)}`;
+
+const dayPeriodsLabel = (day: DayOfWeek, byDay: Record<DayOfWeek, BookableBlock[]>) =>
+  uniquePeriodsFromBlocks(byDay[day]).map(periodLabel).join(', ');
+
 export const summarizeWeek = (
   byDay: Record<DayOfWeek, BookableBlock[]>,
 ): string => {
-  const available = WEEKDAY_ORDER.filter((d) => byDay[d].length > 0);
+  const available = WEEKDAY_ORDER.filter((d) => uniquePeriodsFromBlocks(byDay[d]).length > 0);
   if (available.length === 0) return 'No weekly availability set yet.';
 
   const weekdaySet = [1, 2, 3, 4, 5];
   const isWeekdays =
     available.length === 5 && weekdaySet.every((d) => available.includes(d as DayOfWeek));
 
-  const rangeLabel = (day: DayOfWeek) =>
-    byDay[day].map((b) => `${formatClock(b.startTime)}-${formatClock(b.endTime)}`).join(', ');
-
   if (isWeekdays) {
-    const first = rangeLabel(1);
-    const same = weekdaySet.every((d) => rangeLabel(d as DayOfWeek) === first);
-    if (same) return `Monday-Friday · ${first}`;
+    const first = dayPeriodsLabel(1, byDay);
+    const same = weekdaySet.every((d) => dayPeriodsLabel(d as DayOfWeek, byDay) === first);
+    if (same) return `Monday–Friday · ${first}`;
   }
 
-  return available
-    .map((d) => `${DAY_SHORT[d]} ${rangeLabel(d)}`)
-    .join(' · ');
+  return available.map((d) => `${DAY_SHORT[d]} ${dayPeriodsLabel(d, byDay)}`).join(' · ');
 };
+
+export function isUniformWeekdaySchedule(
+  byDay: Record<DayOfWeek, BookableBlock[]>,
+): AvailabilityPeriod | null {
+  const weekdaySet: DayOfWeek[] = [1, 2, 3, 4, 5];
+  const firstDayPeriods = uniquePeriodsFromBlocks(byDay[1]);
+  if (firstDayPeriods.length !== 1) return null;
+  const template = firstDayPeriods[0];
+  const matches = weekdaySet.every((day) => {
+    const periods = uniquePeriodsFromBlocks(byDay[day]);
+    return (
+      periods.length === 1 &&
+      periods[0].startTime === template.startTime &&
+      periods[0].endTime === template.endTime
+    );
+  });
+  return matches ? template : null;
+}
 
 export const inferDefaultAppointmentSettings = (
   blocks: BookableBlock[],

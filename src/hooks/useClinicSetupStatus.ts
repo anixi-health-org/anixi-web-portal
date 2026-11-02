@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getPracticeDashboardStats } from '../services/practiceDashboardService';
 import {
+  ensureDefaultClinicalHours,
   getBookableBlocks,
   listPracticeClinicians,
 } from '../services/practiceSettingsService';
@@ -34,6 +35,7 @@ export function useClinicSetupStatus(practiceId: string | undefined): ClinicSetu
     }
     setLoading(true);
     try {
+      await ensureDefaultClinicalHours(practiceId).catch(() => undefined);
       const [stats, clinicians, blocks] = await Promise.all([
         getPracticeDashboardStats(practiceId),
         listPracticeClinicians(practiceId),
@@ -75,7 +77,8 @@ export function useClinicSetupStatus(practiceId: string | undefined): ClinicSetu
     {
       id: 'hours',
       label: 'Set doctor clinic hours',
-      description: 'Define when each doctor is available so the front desk can book slots.',
+      description:
+        'Standard default is Mon–Fri 08:00–17:00 per clinician; customise under Clinic settings → Schedules.',
       href: '/clinic/settings?tab=schedules',
       done: hasDoctorHours,
     },
