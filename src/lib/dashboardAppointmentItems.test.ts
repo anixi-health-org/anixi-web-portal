@@ -1,5 +1,9 @@
 import type { Appointment } from '../types';
-import { upcomingAppointments, weekAppointments } from './dashboardAppointmentItems';
+import {
+  laterAppointments,
+  upcomingAppointments,
+  weekAppointments,
+} from './dashboardAppointmentItems';
 
 function apt(id: string, iso: string, status: Appointment['status'] = 'confirmed'): Appointment {
   const date = new Date(iso);
@@ -41,5 +45,16 @@ describe('dashboardAppointmentItems', () => {
     expect(
       weekAppointments(rows, 'Africa/Johannesburg', wednesday).map((row) => row.id),
     ).toEqual(['friday']);
+  });
+
+  it('keeps later-day visits out of today', () => {
+    const rows = [
+      apt('this-afternoon', '2026-09-20T15:00:00+02:00'),
+      apt('tomorrow', '2026-09-21T09:00:00+02:00'),
+      apt('cancelled', '2026-09-22T09:00:00+02:00', 'cancelled'),
+    ];
+    expect(laterAppointments(rows, 'Africa/Johannesburg', now).map((row) => row.id)).toEqual([
+      'tomorrow',
+    ]);
   });
 });

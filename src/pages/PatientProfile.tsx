@@ -25,6 +25,8 @@ import {
 import { PatientClinicalMetricsPanel } from '../components/metrics/ClinicalMetricsPanels';
 import { usePatientMedicalVaultAccess } from '../hooks/usePatientMedicalVaultAccess';
 import { getPatientClinicalMetrics, type PatientClinicalMetrics } from '../services/clinicalMetricsService';
+import { PreventionChartCard } from '../components/prevention/PreventionChartCard';
+import { canActClinically } from '../lib/prevention';
 
 export const PatientProfile: React.FC = () => {
   const navigate = useNavigate();
@@ -325,7 +327,15 @@ export const PatientProfile: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-1 gap-4 rounded-lg bg-[#f8fafc] px-4 py-3 text-sm sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 rounded-lg bg-[#f8fafc] px-4 py-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[#8FA0B6]">File no.</p>
+                <p className="mt-0.5 font-medium text-[#0E2340]">{patient.fileNumber || '-'}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[#8FA0B6]">ID / passport</p>
+                <p className="mt-0.5 font-medium text-[#0E2340]">{patient.idNumber || '-'}</p>
+              </div>
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-[#8FA0B6]">Phone</p>
                 <p className="mt-0.5 font-medium text-[#0E2340]">{patient.phoneNumber || '-'}</p>
@@ -333,7 +343,7 @@ export const PatientProfile: React.FC = () => {
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-[#8FA0B6]">Email</p>
                 <p className="mt-0.5 truncate font-medium text-[#0E2340]">
-                  {patientContactLabel(patient.email) || '—'}
+                  {patientContactLabel(patient.email) || '-'}
                 </p>
               </div>
               <div>
@@ -516,6 +526,13 @@ export const PatientProfile: React.FC = () => {
                 />
               </div>
             </div>
+
+            <PreventionChartCard
+              patientId={patient.id}
+              patientName={formattedName || patient.displayName}
+              practiceId={practiceId}
+              canRefer={canActClinically(practiceSession, user?.role)}
+            />
 
             <PatientCareQuickLinks
               onMoodChecker={() => {

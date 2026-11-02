@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarOff,
   ClipboardList,
+  FileText,
   MapPin,
   Shield,
   Users,
@@ -25,6 +26,7 @@ import { LetterheadSetupBanner } from '../components/invoices/LetterheadSetupBan
 import { Toast, SettingsPageSkeleton, CardSkeleton } from '../components/ui';
 import { PageShell } from '../components/page-layout';
 import { AcceptedMedicalSchemesEditor } from '../components/practice/AcceptedMedicalSchemesEditor';
+import { FormTemplatesEditor } from '../components/practice/FormTemplatesEditor';
 import { updatePractice, provisionPracticeForDoctor } from '../services/practiceSettingsService';
 import {
   consultTypesFromVisitModes,
@@ -39,6 +41,7 @@ type Tab =
   | 'soft-blocks'
   | 'policies'
   | 'permissions'
+  | 'forms'
   | 'team';
 
 const TAB_CONFIG: { id: Tab; label: string; icon: React.ElementType }[] = [
@@ -48,6 +51,7 @@ const TAB_CONFIG: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'policies', label: 'Booking Rules', icon: ClipboardList },
   { id: 'team', label: 'Team', icon: Users },
   { id: 'permissions', label: 'Delegates', icon: Shield },
+  { id: 'forms', label: 'Forms', icon: FileText },
 ];
 
 const isValidTab = (value: string | null): value is Tab =>
@@ -78,7 +82,10 @@ const PracticeSettingsPage: React.FC = () => {
     if (isClinicEmployedClinician) {
       return TAB_CONFIG.filter(
         (tab) =>
-          tab.id === 'overview' || tab.id === 'availability' || tab.id === 'policies',
+          tab.id === 'overview' ||
+          tab.id === 'availability' ||
+          tab.id === 'policies' ||
+          tab.id === 'forms',
       );
     }
     return TAB_CONFIG;
@@ -733,6 +740,12 @@ const PracticeSettingsPage: React.FC = () => {
                 doctorName={user?.displayName ?? practice.name}
                 isOwner={isOwner}
               />
+            </div>
+          )}
+
+          {activeTab === 'forms' && (
+            <div className="rounded-2xl border border-[#e1e7ef] bg-white p-5 shadow-sm sm:p-6">
+              <FormTemplatesEditor practiceId={practice.id} />
             </div>
           )}
 

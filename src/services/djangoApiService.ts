@@ -598,9 +598,35 @@ async function djangoJson<T>(res: Response): Promise<T> {
   return data;
 }
 
+/**
+ * Authenticated JSON call for feature services (prescriptions, forms, nursing, ...).
+ * Unwraps the `{ success, data, error }` envelope and throws on errors.
+ */
+export async function djangoRequest<T>(
+  path: string,
+  init: { method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
+  if (!enabled() || !API_BASE) throw new Error('Django API not configured');
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: init.method ?? 'GET',
+    headers,
+    signal: init.signal,
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  return djangoJson<T>(res);
+}
+
 export async function djangoUploadDocument(
   file: Blob,
-  purpose: 'doctor-profile' | 'practice-logo' | 'medical-file' | 'appointment-document' | 'doctor-credential',
+  purpose:
+    | 'doctor-profile'
+    | 'practice-logo'
+    | 'doctor-logo'
+    | 'community-post'
+    | 'medical-file'
+    | 'appointment-document'
+    | 'doctor-credential',
   filename: string,
 ): Promise<{ storageKey: string; url: string; mimeType: string; sizeBytes: number; recordId?: string }> {
   if (!enabled()) throw new Error('Django API not configured');
@@ -1214,6 +1240,33 @@ export async function djangoListRosterMetrics(daysBack = 30): Promise<{
   }
 }
 
+export type DjangoBpControl = {
+  daysBack: number;
+  threshold: { systolic: number; diastolic: number };
+  patientCount: number;
+  patientsWithReadings: number;
+  controlledCount: number;
+  uncontrolledCount: number;
+  uncontrolled: Array<{
+    patientId: string;
+    displayName: string;
+    systolic: number;
+    diastolic: number;
+    recordedAt: string | null;
+  }>;
+};
+
+/** Latest recorded BP per visible patient, split by the <140/90 control target. */
+export async function djangoGetBpControl(daysBack = 90): Promise<DjangoBpControl> {
+  if (!enabled()) throw new Error('Django API not configured');
+  const headers = await authHeaders();
+  const res = await fetch(
+    `${API_BASE}/api/v1/clinical/bp-control/?daysBack=${encodeURIComponent(String(daysBack))}`,
+    { headers },
+  );
+  return djangoJson<DjangoBpControl>(res);
+}
+
 export type DjangoPanelPatient = {
   patientId: string;
   displayName?: string;
@@ -1231,6 +1284,26 @@ export async function djangoListPatientPanel() {
   const headers = await authHeaders();
   const res = await fetch(`${API_BASE}/api/v1/patients/panel/`, { headers });
   return (await djangoJson<DjangoPanelPatient[]>(res)) ?? [];
+}
+
+/** Panel patient matched by name, contact, file number, MRN, National ID or passport. */
+export type DjangoPatientSearchResult = {
+  patientId: string;
+  displayName: string;
+  email: string;
+  idNumber: string;
+  fileNumber: string;
+  mrn: string;
+};
+
+export async function djangoSearchPatientPanel(query: string, signal?: AbortSignal) {
+  if (!enabled() || !API_BASE) return [];
+  const headers = await authHeaders();
+  const res = await fetch(
+    `${API_BASE}/api/v1/patients/panel/search/?q=${encodeURIComponent(query)}`,
+    { headers, signal },
+  );
+  return (await djangoJson<DjangoPatientSearchResult[]>(res)) ?? [];
 }
 
 export async function djangoRemoveFromPanel(patientId: string) {
@@ -1400,6 +1473,15 @@ export async function djangoListInvoices(practiceId?: string) {
     console.warn('djangoListInvoices failed:', error);
     return [];
   }
+}
+
+/** Like djangoListInvoices, but surfaces 403s so callers never show a refused list as zero. */
+export async function djangoListInvoicesStrict(practiceId?: string) {
+  if (!enabled()) throw new Error('Django API not configured');
+  const headers = await authHeaders();
+  const qs = practiceId ? `?practiceId=${encodeURIComponent(practiceId)}` : '';
+  const res = await fetch(`${API_BASE}/api/v1/billing/invoices/${qs}`, { headers });
+  return (await djangoJson<Array<Record<string, unknown>>>(res)) ?? [];
 }
 
 export async function djangoCreateInvoice(payload: Record<string, unknown>) {
@@ -1790,9 +1872,13 @@ export async function djangoBulkPatientAppInvites(
     appDownloadUrl?: string;
     whatsappTemplate?: string | null;
     whatsappSendMode?: string | null;
+    willQueue?: boolean;
+    queued?: boolean;
+    batches?: number;
     sentWhatsapp?: number;
     sentEmail?: number;
     failed?: number;
+    skipped?: number;
     results?: Array<{
       patientId: string;
       displayName?: string;

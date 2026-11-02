@@ -4,7 +4,6 @@ import { getInvoiceById, updateInvoiceRecord, updateInvoiceStatus } from '../ser
 import {
   buildClinicInvoicePdfContext,
   buildInvoiceLetterhead,
-  fetchPracticeLogoDataUrl,
   generateInvoicePDF,
 } from '../services/invoicePdfService';
 import { useAuth } from '../hooks/useAuth';
@@ -17,6 +16,7 @@ import { SA_VAT_RATE, computeVatBreakdown } from '../lib/southAfrica';
 import { resolvePracticeLogoUrl } from '../lib/doctorAvatar';
 import { PageShell } from '../components/page-layout';
 import { InvoiceDetailSkeleton } from '../components/ui';
+import { resolveDocumentLetterhead } from '../services/letterheadService';
 
 const statusLabel = (status: string) =>
   status === 'paid' ? 'Paid' : status === 'issued' ? 'Issued' : 'Pending payment';
@@ -151,16 +151,19 @@ const InvoiceDetails: React.FC = () => {
     setPdfBusy(true);
     setError(null);
     try {
-      const letterhead = buildInvoiceLetterhead({
-        doctor,
-        practice,
+      const { letterhead, logoDataUrl } = await resolveDocumentLetterhead({
+        doctorId: invoice.doctorId,
+        practiceId: isClinicInvoice ? practice?.id : undefined,
         treatingClinicianName: invoice.doctorName,
+        fallback: {
+          ...buildInvoiceLetterhead({
+            doctor,
+            practice,
+            treatingClinicianName: invoice.doctorName,
+          }),
+          ...(logoUrl ? { logoUrl } : {}),
+        },
       });
-      const logoDataUrl = await fetchPracticeLogoDataUrl(
-        isClinicInvoice ? undefined : doctor?.id,
-        logoUrl || (isClinicInvoice ? practice?.logoUrl : doctor?.logoUrl),
-        { skipDoctorLogoStore: isClinicInvoice }
-      );
       const pdfContext = isClinicInvoice
         ? await buildClinicInvoicePdfContext(practice, invoice.patientId)
         : {};

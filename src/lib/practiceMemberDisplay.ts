@@ -59,3 +59,38 @@ export function practiceMemberGreetingLabel(
   }
   return practiceMemberWelcomeName(trimmed, roles);
 }
+
+export type PortalWorkspace = 'clinic' | 'clinical';
+
+const CLINIC_OPS_ROLES: PracticeRole[] = [
+  'owner',
+  'administrator',
+  'practice_manager',
+  'receptionist',
+  'billing_clerk',
+  'content_creator',
+];
+const CLINICAL_ROLES: PracticeRole[] = ['doctor', 'nurse', 'clinical_associate', 'allied_health', 'locum'];
+
+/**
+ * Header subtitle for the workspace the user is in, so someone with two roles always sees
+ * which hat they are wearing: "Owner · AfriMed Clinic" in clinic ops, "Doctor · AfriMed
+ * Clinic" in the clinical workspace. Falls back to all roles when none match the workspace.
+ */
+export function workspaceRoleSubtitle(
+  roles: PracticeRole[],
+  workspace: PortalWorkspace,
+  practiceName?: string | null,
+  options?: { isClinician?: boolean },
+): string | null {
+  const normalized = normalizeMemberRoles('delegate', roles).filter((role) => role !== 'delegate');
+  if (!normalized.length) return null;
+  const wanted = workspace === 'clinic' ? CLINIC_OPS_ROLES : CLINICAL_ROLES;
+  const inWorkspace = normalized.filter((role) => wanted.includes(role));
+  let label = formatRoleList(inWorkspace.length ? inWorkspace : normalized);
+  if (workspace === 'clinical' && !inWorkspace.length && options?.isClinician) {
+    label = 'Clinician';
+  }
+  const place = (practiceName || '').trim();
+  return place ? `${label} · ${place}` : label;
+}

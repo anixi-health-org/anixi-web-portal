@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { AppShellSkeleton } from './ui/Skeleton';
+import { ClinicSessionUnavailable } from './ClinicSessionUnavailable';
 import {
   canSwitchWorkspaces,
   clinicAdminHomePath,
@@ -75,6 +76,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   const doctor = user as Doctor;
   const access = getDoctorAccessState(doctor);
+
+  // Clinic and hospital admin accounts never fall back to the doctor workspace: if their
+  // clinic did not load, they wait on a clear screen rather than see clinical pages.
+  if (doctor.accountKind === 'clinic_admin' && !practiceSession && joinIntent !== 'clinic') {
+    return path === CLINIC_SETUP_PATH ? <>{children}</> : <ClinicSessionUnavailable />;
+  }
   const onGatePage =
     path === ONBOARDING_PATH || path === REVIEW_PATH || path === CLINIC_SETUP_PATH;
   const needsClinicSetup = joinIntent === 'clinic' && !practiceSession;

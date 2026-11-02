@@ -121,6 +121,12 @@ export interface ConsultTypeSetting {
 
 /** VAT & banking for clinic invoice PDFs (Clinic settings). */
 export interface PracticeBillingProfile {
+    /** Letterhead contact details printed on invoices and prescriptions. */
+    phone?: string;
+    email?: string;
+    website?: string;
+    /** Short line printed at the bottom of every invoice and prescription. */
+    documentFooter?: string;
     vatNumber?: string;
     bankName?: string;
     accountHolder?: string;
@@ -606,6 +612,10 @@ export interface Patient extends User {
     activationCode?: string;
     /** Name as printed on UniCharts PDF (surname first) */
     unichartChartName?: string;
+    /** National ID or passport number */
+    idNumber?: string;
+    /** Clinic file number (UniCharts chart number, else MRN) */
+    fileNumber?: string;
     /** From patient medical profile (mobile app), read-only for doctors */
     bloodGroup?: string;
     /** From patient medical profile (mobile app), read-only for doctors */
@@ -765,6 +775,8 @@ export interface Appointment {
     requestedByRole?: 'patient' | 'doctor' | 'delegate' | 'caregiver';
     /** Front-desk arrival workflow */
     arrivalStatus?: 'expected' | 'checked_in' | 'with_doctor' | 'completed';
+    /** Chronic programmes from the patient's conditions at booking (e.g. hypertension, hiv). */
+    careProgrammes?: string[];
     checkedInAt?: Date;
     checkedInBy?: string;
     /** Assigned consult room (practice rooms[]) */

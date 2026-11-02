@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Download, Eye, Printer, Save, Video } from 'lucide-react';
+import { DictationControls } from '../components/clinical/DictationControls';
 import { CreateAppointmentModal } from '../components/appointments/CreateAppointmentModal';
 import { VisitPatientBriefing } from '../components/appointments/VisitChartSnapshot';
 import { Toast, PostConsultSkeleton } from '../components/ui';
@@ -60,6 +61,8 @@ import {
   consumeClinicalReportDraftForAppointment,
   persistClinicalReportDraftForAppointment,
 } from '../lib/clinicalReportAyahBridge';
+import { ReferralFormModal } from '../components/prevention/ReferralFormModal';
+import { canActClinically } from '../lib/prevention';
 
 type DocumentMode = 'scan' | 'upload';
 
@@ -122,6 +125,7 @@ const doctor = user?.role === 'doctor' ? user : null;
   const [icd10Custom, setIcd10Custom] = useState('');
   const [isSavingPrescription, setIsSavingPrescription] = useState(false);
   const [showDoctorLetterModal, setShowDoctorLetterModal] = useState(false);
+  const [showTrackedReferralModal, setShowTrackedReferralModal] = useState(false);
   const [doctorLetterDraft, setDoctorLetterDraft] = useState('');
   const [letterIcd10Code, setLetterIcd10Code] = useState('');
   const [letterIcd10Custom, setLetterIcd10Custom] = useState('');
@@ -1499,7 +1503,7 @@ const doctor = user?.role === 'doctor' ? user : null;
         return;
       }
       const whatsappLink = whatsAppVideoCallLink(phoneNumber);
-      window.open(whatsappLink, '_blank');
+      window.open(whatsappLink, '_blank', 'noopener,noreferrer');
       return;
     }
 
@@ -1818,6 +1822,14 @@ const doctor = user?.role === 'doctor' ? user : null;
                   placeholder="Chief complaint, findings, assessment, plan…"
                   className="mt-2 w-full rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-3.5 py-3 text-sm leading-relaxed text-[#344256] outline-none transition focus:border-anixi-green focus:ring-2 focus:ring-anixi-green/20"
                 />
+                <DictationControls
+                  className="mt-2"
+                  value={noteValue}
+                  onChange={setNoteValue}
+                  mode="note"
+                  patientId={appointment?.patientId}
+                  appointmentId={appointment?.id}
+                />
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
@@ -1891,6 +1903,27 @@ const doctor = user?.role === 'doctor' ? user : null;
                     {hasLetter ? 'Edit' : 'Add'}
                   </span>
                 </button>
+
+                {practiceSession?.practice?.id && appointment?.patientId && canActClinically(practiceSession, user?.role) ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowTrackedReferralModal(true)}
+                    className="group flex w-full items-center gap-4 py-3.5 text-left transition"
+                  >
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[#0E2340]">Refer</p>
+                      <p className="mt-0.5 text-xs text-[#65758b]">
+                        Tracked referral the patient can follow in the Anixi app
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-lg border border-[#e1e7ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#344256] shadow-sm transition group-hover:border-anixi-green group-hover:text-anixi-green">
+                      Refer
+                    </span>
+                  </button>
+                ) : null}
 
                 <button
                   type="button"
@@ -2245,6 +2278,14 @@ const doctor = user?.role === 'doctor' ? user : null;
                   placeholder="e.g. Medication, dosage, instructions…"
                   className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
+                <DictationControls
+                  className="mt-2"
+                  value={prescriptionDraft}
+                  onChange={setPrescriptionDraft}
+                  mode="prescription"
+                  patientId={appointment?.patientId}
+                  appointmentId={appointment?.id}
+                />
               </div>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -2311,6 +2352,20 @@ const doctor = user?.role === 'doctor' ? user : null;
         onDraftWithAyah={handleOpenDraftReport}
         onPreviewPdf={(blobUrl) => openPdfPreview(blobUrl, 'clinical-report')}
       />
+
+      {showTrackedReferralModal && practiceSession?.practice?.id && appointment?.patientId ? (
+        <ReferralFormModal
+          practiceId={practiceSession.practice.id}
+          patientId={appointment.patientId}
+          patientName={appointment.patientName}
+          appointmentId={appointment.id}
+          onClose={() => setShowTrackedReferralModal(false)}
+          onCreated={() => {
+            setShowTrackedReferralModal(false);
+            setToast({ visible: true, message: 'Referral created. Track it under Referrals.', type: 'success' });
+          }}
+        />
+      ) : null}
 
       {showDoctorLetterModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]">
@@ -2428,6 +2483,14 @@ const doctor = user?.role === 'doctor' ? user : null;
                 rows={7}
                 className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Chief complaint, findings, assessment, plan…"
+              />
+              <DictationControls
+                className="mt-2"
+                value={noteValue}
+                onChange={setNoteValue}
+                mode="note"
+                patientId={appointment?.patientId}
+                appointmentId={appointment?.id}
               />
             </div>
             <div className="flex gap-3 px-6 py-4 pt-2">

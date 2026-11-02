@@ -421,13 +421,17 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                   Billing & documents
                 </p>
                 <p className="mt-2 text-sm text-[#65758b]">
-                  VAT and banking details print on clinic invoices (see template in docs). Prescriptions use the same letterhead.
+                  Contact details, VAT and banking details print on clinic invoices. Prescriptions use the same letterhead.
                 </p>
                 {canEditProfile ? (
                   <>
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
                       {(
                         [
+                          ['phone', 'Letterhead phone'],
+                          ['email', 'Letterhead email'],
+                          ['website', 'Website'],
+                          ['documentFooter', 'Footer line on invoices and prescriptions'],
                           ['vatNumber', 'VAT registration number'],
                           ['bankName', 'Bank name'],
                           ['accountHolder', 'Account holder'],

@@ -31,26 +31,27 @@ const BUILD =
   /\b(dashboard|layout|board|build|create|design|show me|make me|set up|add)\b/i;
 
 export const DASHBOARD_BINDING_GUIDE = [
-  'today_appointments — every visit on the clinic calendar day (schedule/list)',
-  'upcoming_appointments — remaining visits from now onward, including later days (schedule/list)',
-  'week_appointments — this Monday–Sunday book (schedule/list)',
-  'all_appointments — full book excluding cancelled visits (schedule/list)',
-  'today_appointment_count / upcoming_appointment_count / week_appointment_count / all_appointment_count — KPI numbers',
-  'pending_appointments — unconfirmed booking requests (KPI)',
-  'patient_count / stable_patients / critical_patients / inactive_patients',
-  'pending_requests — patients waiting to join the panel',
-  'attention_items / attention_count — work queue',
-  'recent_patients / next_patient / patient_growth / attendance_rate',
+  'today_appointments: every visit on today’s calendar day (schedule)',
+  'later_appointments: open visits on days after today (schedule)',
+  'week_appointments: this Monday to Sunday (schedule)',
+  'all_appointments: every open visit (schedule)',
+  'pending_confirmation_appointments: booking requests waiting on the doctor (list)',
+  'next_patient: the next visit today (list, compact)',
+  'attention_items: open work queue (attention)',
+  'bp_uncontrolled_patients: patients whose latest BP in 90 days is 140/90 or higher (list)',
+  'bp_controlled_rate: share of patients with readings at target (progress)',
+  'invoices_month / unpaid_invoices_month: invoices issued this calendar month (list)',
+  'pending_activation_list: roster patients who have not signed in (list)',
+  'KPIs for stat_row tiles: today_appointment_count, later_appointment_count, week_appointment_count, all_appointment_count, pending_appointments, pending_requests, attention_count, patient_count, activated_patients, pending_activation_patients, new_patients_month, patient_growth, confirmed_today_rate, bp_uncontrolled_count, bp_controlled_rate, bp_patients_with_readings, invoice_total_month, invoice_paid_month, invoice_outstanding_month, invoice_count_month',
 ].join('\n');
 
 export const DASHBOARD_LAYOUT_RECIPES = [
-  'All appointments: KPI row (today, upcoming, pending) + today schedule (span 6) + upcoming schedule (span 6). Never substitute “today only”.',
-  'This week: KPI row (week count, today, pending) + week schedule (span 12).',
-  'Morning command center: KPI row + today schedule (8) + attention (4) + next patient.',
-  'Minimal: today schedule (8) + attention (4).',
-  'Caseload: patient KPIs + attendance + growth + recent patients.',
-  'Follow-up: pending KPIs + attention wall.',
-  'Pre-clinic: next patient + upcoming schedule + attention.',
+  'Put every KPI in one stat_row with config.stats [{ label, dataBinding }]. Never set config.value.',
+  'Panels: schedule, list, attention, progress. Each needs a dataBinding. Never set config.items.',
+  'The portal sizes panels itself; omit span.',
+  'All appointments: KPIs (today, later, pending) + today_appointments + later_appointments + pending_confirmation_appointments.',
+  'Blood pressure: KPIs (bp_uncontrolled_count, bp_controlled_rate) + bp_uncontrolled_patients.',
+  'Revenue: invoice KPIs + invoices_month + unpaid_invoices_month.',
 ].join('\n');
 
 export function classifyDashboardIntent(prompt: string): DashboardIntent {
@@ -110,7 +111,7 @@ export function classifyDashboardIntent(prompt: string): DashboardIntent {
       kind: 'appointments',
       applyPreset: true,
       summary:
-        'The full appointment book: today, upcoming/later days, and pending confirmation — not today’s clinic only.',
+        'The full appointment book: today, upcoming/later days, and pending confirmation, not today’s clinic only.',
     };
   }
 
@@ -163,8 +164,8 @@ Recipes:
 ${DASHBOARD_LAYOUT_RECIPES}
 
 Rules:
-- "All my appointments" / "all appointments" means today AND later days AND pending — never a today-only board.
-- If today is empty but upcoming is not, still include an upcoming schedule so later visits are visible.
-- span is a 12-column grid. Two schedules sit at span 6 each.
-- Do not invent patient names, counts, or findings.`;
+- "All my appointments" means today AND later days AND pending, never a today-only board.
+- Only use the bindings above. If the request needs data that is not listed, do not save a board; reply in one or two sentences saying what is missing and what you can show instead.
+- Do not invent patient names, counts, trend points, or findings.
+- Plain text reply, no markdown, no em dashes.`;
 }

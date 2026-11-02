@@ -173,12 +173,6 @@ export const ClinicAdminPatientsPage: React.FC = () => {
 
   const handleBulkAppInvite = async () => {
     if (!canManagePatients || !practice?.id || selectedCount === 0) return;
-    if (selectedCount > BULK_APP_INVITE_MAX) {
-      setError(
-        `Select at most ${BULK_APP_INVITE_MAX} patients per batch (you have ${selectedCount}).`,
-      );
-      return;
-    }
     setInviteBusy(true);
     setError(null);
     setSuccess(null);
@@ -203,9 +197,12 @@ export const ClinicAdminPatientsPage: React.FC = () => {
             ? 'via email only'
             : 'via WhatsApp and email (where contact details exist)';
       const linkLine = appLink ? `\n\nApp link in message:\n${appLink}` : '';
+      const backgroundLine = preview.willQueue
+        ? `\n\nThis is sent in the background, in batches of ${BULK_APP_INVITE_MAX}.`
+        : '';
       if (
         !window.confirm(
-          `${intro} ${channelLabel}?${linkLine}\n\nMessage preview:\n\n${sample.slice(0, 900)}${sample.length > 900 ? '…' : ''}`,
+          `${intro} ${channelLabel}?${backgroundLine}${linkLine}\n\nMessage preview:\n\n${sample.slice(0, 900)}${sample.length > 900 ? '…' : ''}`,
         )
       ) {
         return;
@@ -216,20 +213,31 @@ export const ClinicAdminPatientsPage: React.FC = () => {
         allMatching: selectAllMatching,
         q: selectAllMatching ? debouncedSearch : '',
       });
+      if (result.queued) {
+        const count = result.recipientCount ?? selectedCount;
+        setSuccess(
+          `Sending to ${count.toLocaleString()} patients in the background. Patients who already activated are skipped.`,
+        );
+        return;
+      }
       const wa = result.sentWhatsapp ?? 0;
       const em = result.sentEmail ?? 0;
       const fail = result.failed ?? 0;
+      const skipped = result.skipped ?? 0;
+      const skippedNote = skipped
+        ? ` ${skipped} already activated, not sent.`
+        : '';
       if (inviteChannel === 'whatsapp') {
         setSuccess(
           fail > 0
-            ? `WhatsApp invites, sent: ${wa}, failed: ${fail}.`
-            : `WhatsApp app invites sent to ${wa} patient${wa === 1 ? '' : 's'}.`,
+            ? `WhatsApp invites, sent: ${wa}, failed: ${fail}.${skippedNote}`
+            : `WhatsApp app invites sent to ${wa} patient${wa === 1 ? '' : 's'}.${skippedNote}`,
         );
       } else if (inviteChannel === 'email') {
-        setSuccess(`Email app invites sent to ${em} patient${em === 1 ? '' : 's'}.`);
+        setSuccess(`Email app invites sent to ${em} patient${em === 1 ? '' : 's'}.${skippedNote}`);
       } else {
         setSuccess(
-          `App invites sent, WhatsApp: ${wa}, email: ${em}${fail ? `, failed: ${fail}` : ''}.`,
+          `App invites sent, WhatsApp: ${wa}, email: ${em}${fail ? `, failed: ${fail}` : ''}.${skippedNote}`,
         );
       }
       if (fail > 0 && (result.results?.length ?? 0) > 0) {

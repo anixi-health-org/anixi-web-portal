@@ -7,6 +7,7 @@ import {
   Cog6ToothIcon,
   DocumentTextIcon,
   HomeIcon,
+  IdentificationIcon,
   LifebuoyIcon,
   QueueListIcon,
   SparklesIcon,
@@ -27,8 +28,10 @@ import { ClinicErrorBoundary } from './clinic/ClinicErrorBoundary';
 import {
   practiceMemberHeaderLabel,
   practiceMemberSubtitle,
+  workspaceRoleSubtitle,
 } from '../lib/practiceMemberDisplay';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
+import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 type NavSectionId = 'today' | 'care' | 'business' | 'admin';
 
@@ -93,6 +96,13 @@ const mainNav: NavItem[] = [
     href: '/clinic/team',
     icon: UserGroupIcon,
     requires: 'manageMembers',
+  },
+  // Access per role is enforced by the nursing API; the page shows only permitted tabs.
+  {
+    section: 'care',
+    name: 'Agency nurses',
+    href: '/clinic/nursing',
+    icon: IdentificationIcon,
   },
   {
     section: 'business',
@@ -218,9 +228,10 @@ const ClinicAdminShell: React.FC = () => {
   };
 
   const closeMobile = () => setMobileNavOpen(false);
-  const memberSubtitle = practiceMemberSubtitle(roles);
   const profileLabel = practiceMemberHeaderLabel(user?.displayName, roles);
   const clinicName = practiceSession?.practice?.name || 'Your clinic';
+  const memberSubtitle =
+    workspaceRoleSubtitle(roles, 'clinic', practiceSession?.practice?.name) ?? practiceMemberSubtitle(roles);
   const isAyahRoute = location.pathname === '/clinic/ayah';
 
   React.useEffect(() => {
@@ -271,6 +282,7 @@ const ClinicAdminShell: React.FC = () => {
       <aside className="hidden md:fixed md:inset-y-0 md:flex md:w-64 md:flex-col bg-anixi-green">
         <div className="border-b border-white/10 px-4 py-5">
           <AnixiLogo variant="sidebar" subtitle="CLINIC ADMIN" linkTo="/clinic" />
+          <WorkspaceSwitcher className="mt-4" />
         </div>
         {sidebarNav()}
       </aside>
@@ -320,6 +332,7 @@ const ClinicAdminShell: React.FC = () => {
                   <XMarkIcon className="h-5 w-5" />
                 </button>
               </div>
+              <WorkspaceSwitcher className="mx-4 mt-3 w-auto" />
               <div className="flex flex-1 flex-col overflow-hidden">
                 {sidebarNav(closeMobile)}
                 <div className="px-3 pb-6">

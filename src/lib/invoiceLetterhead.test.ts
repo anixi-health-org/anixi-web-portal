@@ -3,6 +3,7 @@ import {
   buildInvoiceLetterhead,
   buildPracticeLetterhead,
   getMissingClinicLetterheadFields,
+  letterheadFromApi,
 } from './invoiceLetterhead';
 
 describe('invoice letterhead branding', () => {
@@ -71,5 +72,57 @@ describe('invoice letterhead branding', () => {
         updatedAt: new Date(),
       }).map((field) => field.key)
     ).toEqual(['logoUrl', 'practiceName', 'officeAddress']);
+  });
+});
+
+describe('letterheadFromApi', () => {
+  it('keeps the doctor own branding and marks it resolved so PDFs do not re-brand it', () => {
+    const letterhead = letterheadFromApi(
+      {
+        source: 'doctor',
+        doctorId: 'doc-1',
+        displayName: 'Dr Naidoo',
+        logoUrl: 'https://api.example/logo.png',
+        practiceName: 'Sunrise Clinic',
+        officeAddress: '1 Main Rd',
+        practiceNumberBhf: '0123456',
+        vatNumber: '',
+      },
+      'Dr K Naidoo',
+    );
+    expect(letterhead).toMatchObject({
+      doctorId: 'doc-1',
+      displayName: 'Dr K Naidoo',
+      brandingSource: 'doctor',
+      resolved: true,
+      logoUrl: 'https://api.example/logo.png',
+      practiceName: 'Sunrise Clinic',
+      practiceNumberBhf: '0123456',
+    });
+    expect(letterhead.vatNumber).toBeUndefined();
+  });
+
+  it('maps an inherited clinic letterhead without a logo', () => {
+    const letterhead = letterheadFromApi({ source: 'practice', doctorId: 'doc-1', logoUrl: null, practiceName: 'Sunrise' });
+    expect(letterhead.brandingSource).toBe('practice');
+    expect(letterhead.logoUrl).toBeUndefined();
+    expect(letterhead.displayName).toBe('Clinician');
+  });
+});
+
+describe('letterheadFromApi logo and footer', () => {
+  it('keeps the embedded logo, website and footer line', () => {
+    const letterhead = letterheadFromApi({
+      source: 'practice',
+      doctorId: 'doc-1',
+      logoDataUrl: 'data:image/png;base64,AAAA',
+      website: 'garda.test',
+      documentFooter: 'Thank you',
+    });
+    expect([letterhead.logoDataUrl, letterhead.website, letterhead.documentFooter]).toEqual([
+      'data:image/png;base64,AAAA',
+      'garda.test',
+      'Thank you',
+    ]);
   });
 });

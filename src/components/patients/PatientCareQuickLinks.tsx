@@ -1,9 +1,12 @@
 import React from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRightIcon,
   CalendarDaysIcon,
   ChartBarIcon,
+  ClipboardDocumentCheckIcon,
   ClipboardDocumentListIcon,
+  DocumentTextIcon,
   FaceSmileIcon,
   FolderOpenIcon,
   HeartIcon,
@@ -27,6 +30,10 @@ interface PatientCareQuickLinksProps {
   onVitalsHistory: () => void;
   onMedicalVault?: () => void;
   onWearableData: () => void;
+  /** Defaults to the standalone prescriptions page for the patient in the route. */
+  onPrescriptions?: () => void;
+  /** Defaults to the clinical forms page for the patient in the route. */
+  onForms?: () => void;
   onScheduleFollowUp: () => void;
 }
 
@@ -37,8 +44,16 @@ export const PatientCareQuickLinks: React.FC<PatientCareQuickLinksProps> = ({
   onVitalsHistory,
   onMedicalVault,
   onWearableData,
+  onPrescriptions,
+  onForms,
   onScheduleFollowUp,
 }) => {
+  const navigate = useNavigate();
+  const { patientId } = useParams<{ patientId: string }>();
+  const openPrescriptions =
+    onPrescriptions ?? (patientId ? () => navigate(`/patient-profile/${patientId}/prescriptions`) : undefined);
+  const openForms =
+    onForms ?? (patientId ? () => navigate(`/patient-profile/${patientId}/forms`) : undefined);
   const monitoringLinks: QuickLink[] = [
     {
       id: 'mood',
@@ -95,6 +110,32 @@ export const PatientCareQuickLinks: React.FC<PatientCareQuickLinksProps> = ({
             onClick: onMedicalVault,
             accent: 'hover:border-amber-200 hover:bg-amber-50/50',
             iconBg: 'bg-amber-50 text-amber-800',
+          } satisfies QuickLink,
+        ]
+      : []),
+    ...(openPrescriptions
+      ? [
+          {
+            id: 'prescriptions',
+            title: 'Prescriptions',
+            description: 'Write, issue and print scripts',
+            icon: DocumentTextIcon,
+            onClick: openPrescriptions,
+            accent: 'hover:border-indigo-200 hover:bg-indigo-50/50',
+            iconBg: 'bg-indigo-50 text-indigo-700',
+          } satisfies QuickLink,
+        ]
+      : []),
+    ...(openForms
+      ? [
+          {
+            id: 'forms',
+            title: 'Forms',
+            description: 'Fill in and print practice forms',
+            icon: ClipboardDocumentCheckIcon,
+            onClick: openForms,
+            accent: 'hover:border-cyan-200 hover:bg-cyan-50/50',
+            iconBg: 'bg-cyan-50 text-cyan-700',
           } satisfies QuickLink,
         ]
       : []),

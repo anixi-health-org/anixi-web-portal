@@ -9,9 +9,11 @@ import {
 import {
   CLINIC_CONSULT_TYPES,
   VIDEO_CONSULT_TYPE,
+  clinicTimingUpdates,
+  type ClinicTimingChange,
 } from '../../lib/consultTypeSettings';
 
-const DURATIONS = [15, 20, 30, 45, 60];
+const DURATIONS = [15, 20, 30, 45, 60, 90];
 const BUFFERS = [0, 5, 10, 15];
 
 type VisitMode = 'clinic' | 'video';
@@ -88,34 +90,23 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
   const videoSetting = settings.find((s) => s.type === VIDEO_CONSULT_TYPE);
   const clinicEnabled = clinicSettings.some((s) => s.enabled);
   const videoEnabled = Boolean(videoSetting?.enabled);
-  const clinicDuration =
+  const followUpDuration =
     clinicSettings.find((s) => s.type === 'follow-up')?.durationMinutes ??
     clinicSettings.find((s) => s.enabled)?.durationMinutes ??
     30;
+  const newPatientDuration =
+    clinicSettings.find((s) => s.type === 'initial')?.durationMinutes ?? followUpDuration;
   const clinicBuffer =
     clinicSettings.find((s) => s.type === 'follow-up')?.bufferMinutes ??
     clinicSettings.find((s) => s.enabled)?.bufferMinutes ??
     5;
 
-  const persistClinicTiming = async (durationMinutes: number, bufferMinutes: number) => {
+  const persistClinicTiming = async (changes: ClinicTimingChange) => {
     setSavingMode('clinic');
     setError(null);
     try {
-      const followUp = clinicSettings.find((s) => s.type === 'follow-up');
-      const initial = clinicSettings.find((s) => s.type === 'initial');
-      if (followUp) {
-        await upsertConsultTypeSetting(practiceId, {
-          ...followUp,
-          durationMinutes,
-          bufferMinutes,
-        });
-      }
-      if (initial) {
-        await upsertConsultTypeSetting(practiceId, {
-          ...initial,
-          durationMinutes,
-          bufferMinutes,
-        });
+      for (const setting of clinicTimingUpdates(clinicSettings, changes)) {
+        await upsertConsultTypeSetting(practiceId, setting);
       }
       await reload();
       onChanged?.();
@@ -204,9 +195,8 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
     description: string;
     icon: React.ElementType;
     enabled: boolean;
-    duration: number;
+    durations: { label: string; value: number; onChange: (mins: number) => void }[];
     buffer: number;
-    onDuration: (mins: number) => void;
     onBuffer: (mins: number) => void;
   }[] = [
     {
@@ -215,10 +205,20 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
       description: 'In-person appointments at your practice.',
       icon: Building2,
       enabled: clinicEnabled,
-      duration: clinicDuration,
+      durations: [
+        {
+          label: 'New patient length',
+          value: newPatientDuration,
+          onChange: (mins) => void persistClinicTiming({ type: 'initial', durationMinutes: mins }),
+        },
+        {
+          label: 'Follow-up length',
+          value: followUpDuration,
+          onChange: (mins) => void persistClinicTiming({ type: 'follow-up', durationMinutes: mins }),
+        },
+      ],
       buffer: clinicBuffer,
-      onDuration: (mins) => void persistClinicTiming(mins, clinicBuffer),
-      onBuffer: (mins) => void persistClinicTiming(clinicDuration, mins),
+      onBuffer: (mins) => void persistClinicTiming({ bufferMinutes: mins }),
     },
     {
       mode: 'video',
@@ -226,10 +226,15 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
       description: 'Remote video appointments with patients.',
       icon: Video,
       enabled: videoEnabled,
-      duration: videoSetting?.durationMinutes ?? 20,
+      durations: [
+        {
+          label: 'Appointment length',
+          value: videoSetting?.durationMinutes ?? 20,
+          onChange: (mins) =>
+            void persistVideoTiming(mins, videoSetting?.bufferMinutes ?? 5),
+        },
+      ],
       buffer: videoSetting?.bufferMinutes ?? 5,
-      onDuration: (mins) =>
-        void persistVideoTiming(mins, videoSetting?.bufferMinutes ?? 5),
       onBuffer: (mins) =>
         void persistVideoTiming(videoSetting?.durationMinutes ?? 20, mins),
     },
@@ -287,26 +292,28 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
 
               {row.enabled ? (
                 <div className="mt-4 space-y-3 border-t border-[#eef2f6] pt-4">
-                  <div>
-                    <p className="mb-2 text-[12px] font-semibold text-[#344256]">
-                      Appointment length
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {DURATIONS.map((mins) => (
-                        <button
-                          key={mins}
-                          type="button"
-                          disabled={isSaving}
-                          onClick={() => row.onDuration(mins)}
-                          className={`${chipBase} ${
-                            row.duration === mins ? chipOn : chipOff
-                          }`}
-                        >
-                          {mins} min
-                        </button>
-                      ))}
+                  {row.durations.map((duration) => (
+                    <div key={duration.label}>
+                      <p className="mb-2 text-[12px] font-semibold text-[#344256]">
+                        {duration.label}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {DURATIONS.map((mins) => (
+                          <button
+                            key={mins}
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => duration.onChange(mins)}
+                            className={`${chipBase} ${
+                              duration.value === mins ? chipOn : chipOff
+                            }`}
+                          >
+                            {mins} min
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  ))}
                   <div>
                     <p className="mb-2 text-[12px] font-semibold text-[#344256]">
                       Break between patients

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { programmeCounts } from '../lib/careProgrammes';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { usePermissions } from '../hooks/usePermissions';
@@ -42,6 +43,7 @@ export const AppointmentsPage: React.FC = () => {
   const [, setSelectedAppointment] = useState<Appointment | null>(null);
   const [dateRange, setDateRange] = useState<AppointmentDateRange>('today');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+  const [programmeFilter, setProgrammeFilter] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({
     visible: false,
@@ -128,16 +130,24 @@ export const AppointmentsPage: React.FC = () => {
     [dateScopedAppointments],
   );
 
+  const programmeOptions = useMemo(
+    () => programmeCounts(dateScopedAppointments),
+    [dateScopedAppointments],
+  );
+
   const filteredAppointments = useMemo(() => {
-    if (statusFilter === 'All') return dateScopedAppointments;
+    const byProgramme = programmeFilter
+      ? dateScopedAppointments.filter((a) => a.careProgrammes?.includes(programmeFilter))
+      : dateScopedAppointments;
+    if (statusFilter === 'All') return byProgramme;
     if (statusFilter === 'pending') {
-      return dateScopedAppointments.filter((a) => isPendingStatus(a.status));
+      return byProgramme.filter((a) => isPendingStatus(a.status));
     }
     if (statusFilter === 'cancelled') {
-      return dateScopedAppointments.filter((a) => isCancelledStatus(a.status));
+      return byProgramme.filter((a) => isCancelledStatus(a.status));
     }
-    return dateScopedAppointments.filter((a) => a.status === statusFilter);
-  }, [dateScopedAppointments, statusFilter]);
+    return byProgramme.filter((a) => a.status === statusFilter);
+  }, [dateScopedAppointments, statusFilter, programmeFilter]);
 
   const statusSummaryLabel = useMemo(() => {
     if (statusFilter === 'All') return dateRangeSummaryLabel(dateRange);
@@ -292,6 +302,23 @@ export const AppointmentsPage: React.FC = () => {
             </button>
           ))}
         </div>
+        {programmeOptions.length > 0 ? (
+          <label className="flex items-center gap-2 text-sm text-[#65758b]">
+            Programme
+            <select
+              value={programmeFilter}
+              onChange={(event) => setProgrammeFilter(event.target.value)}
+              className="rounded-[8px] border border-[#e1e7ef] bg-white px-2.5 py-1.5 text-sm text-[#344256] focus:border-anixi-green focus:outline-none"
+            >
+              <option value="">All programmes</option>
+              {programmeOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label} ({option.count})
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <p className="text-sm font-medium text-[#344256]">
           {statusSummaryLabel}
           {filteredAppointments.length > 0 ? ` · ${filteredAppointments.length}` : ''}

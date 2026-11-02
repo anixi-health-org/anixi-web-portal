@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MagnifyingGlassIcon, XMarkIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
-import { useAuth } from '../../hooks/useAuth';
-import { getDoctorPatients } from '../../services/doctorService';
-import { Patient } from '../../types';
+import {
+  djangoSearchPatientPanel,
+  type DjangoPatientSearchResult,
+} from '../../services/djangoApiService';
+import { patientSearchResultDetail } from '../../lib/patientSearchResult';
 
-function normalize(s: string) {
-  return s.toLowerCase().replace(/\s+/g, ' ').trim();
-}
+const MIN_QUERY_LENGTH = 2;
+const SEARCH_DEBOUNCE_MS = 250;
 
 interface GlobalPatientSearchProps {
   variant?: 'compact' | 'expanded';
@@ -17,25 +18,48 @@ interface GlobalPatientSearchProps {
 export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
   variant = 'compact',
 }) => {
-  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(variant === 'expanded');
   const [query, setQuery] = useState('');
-  const [patients, setPatients] = useState<Patient[]>([]);
+  const [results, setResults] = useState<DjangoPatientSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isExpanded = variant === 'expanded';
+  const trimmed = query.trim();
 
   useEffect(() => {
-    if ((!open && !isExpanded) || !user?.id || patients.length > 0) return;
+    if (trimmed.length < MIN_QUERY_LENGTH) {
+      setResults([]);
+      setLoading(false);
+      setFailed(false);
+      return undefined;
+    }
+    const controller = new AbortController();
     setLoading(true);
-    getDoctorPatients(user.id)
-      .then(setPatients)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [open, isExpanded, user?.id, patients.length]);
+    const timer = setTimeout(() => {
+      djangoSearchPatientPanel(trimmed, controller.signal)
+        .then((rows) => {
+          setResults(rows);
+          setFailed(false);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setResults([]);
+            setFailed(true);
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmed]);
 
   useEffect(() => {
     if (open || isExpanded) setTimeout(() => inputRef.current?.focus(), 50);
@@ -51,25 +75,13 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
     return () => document.removeEventListener('mousedown', handler);
   }, [open, isExpanded]);
 
-  const results = query.trim()
-    ? patients
-        .filter((p) => {
-          const q = normalize(query);
-          return (
-            normalize(p.displayName || '').includes(q) ||
-            normalize(p.email || '').includes(q)
-          );
-        })
-        .slice(0, 8)
-    : [];
-
-  const handleSelect = (patient: Patient) => {
+  const handleSelect = (patient: DjangoPatientSearchResult) => {
     if (!isExpanded) setOpen(false);
     setQuery('');
-    navigate(`/patient-profile/${patient.id}`);
+    navigate(`/patient-profile/${patient.patientId}`);
   };
 
-  const showResults = (open || isExpanded) && (query.trim() || loading);
+  const showResults = (open || isExpanded) && Boolean(trimmed);
 
   return (
     <div ref={containerRef} className={clsx('relative', isExpanded && 'w-full')}>
@@ -88,7 +100,7 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
       {(open || isExpanded) && (
         <div
           className={clsx(
-            'flex items-center gap-2 rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] px-3 py-2',
+            'flex min-w-0 items-center gap-2 overflow-hidden rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] px-3 py-2',
             isExpanded ? 'h-10 w-full' : 'w-56 sm:w-72 shadow-sm'
           )}
         >
@@ -97,8 +109,9 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search patients, appointments..."
-            className="flex-1 bg-transparent text-sm text-[#344256] placeholder-[#65758b] outline-none"
+            placeholder="Name, file no., ID or passport"
+            aria-label="Search patients by name, file number, ID or passport"
+            className="min-w-0 flex-1 truncate bg-transparent text-sm text-[#344256] placeholder-[#65758b] outline-none"
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
                 if (!isExpanded) setOpen(false);
@@ -129,14 +142,22 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
             isExpanded ? 'left-0 right-0' : 'right-0 w-72 sm:w-80'
           )}
         >
-          {loading && <p className="px-4 py-3 text-sm text-[#65758b]">Loading patients…</p>}
-          {!loading && results.length === 0 && query.trim() && (
-            <p className="px-4 py-3 text-sm text-[#65758b]">No patients found for "{query}"</p>
+          {trimmed.length < MIN_QUERY_LENGTH && (
+            <p className="px-4 py-3 text-sm text-[#65758b]">Type at least 2 characters.</p>
+          )}
+          {trimmed.length >= MIN_QUERY_LENGTH && loading && (
+            <p className="px-4 py-3 text-sm text-[#65758b]">Searching…</p>
+          )}
+          {!loading && failed && (
+            <p className="px-4 py-3 text-sm text-[#b91c1c]">Search is unavailable. Try again.</p>
+          )}
+          {trimmed.length >= MIN_QUERY_LENGTH && !loading && !failed && results.length === 0 && (
+            <p className="px-4 py-3 text-sm text-[#65758b]">No patients found for "{trimmed}"</p>
           )}
           {!loading && results.length > 0 && (
             <ul>
               {results.map((patient) => (
-                <li key={patient.id}>
+                <li key={patient.patientId}>
                   <button
                     type="button"
                     onClick={() => handleSelect(patient)}
@@ -147,8 +168,10 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
                       <p className="truncate text-sm font-medium text-[#344256]">
                         {patient.displayName || 'Unnamed Patient'}
                       </p>
-                      {patient.email && (
-                        <p className="truncate text-xs text-[#65758b]">{patient.email}</p>
+                      {patientSearchResultDetail(patient) && (
+                        <p className="truncate text-xs text-[#65758b]">
+                          {patientSearchResultDetail(patient)}
+                        </p>
                       )}
                     </div>
                   </button>
