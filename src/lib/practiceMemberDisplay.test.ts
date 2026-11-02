@@ -3,6 +3,7 @@ import {
   practiceMemberGreetingLabel,
   practiceMemberHeaderLabel,
   practiceMemberSubtitle,
+  resolvePracticeMemberDisplayName,
   workspaceRoleSubtitle,
 } from './practiceMemberDisplay';
 
@@ -12,6 +13,21 @@ describe('practiceMemberDisplay', () => {
     expect(practiceMemberSubtitle(['receptionist', 'content_creator'])).toBe(
       'Receptionist, Content Creator',
     );
+  });
+
+  it('skips placeholder account labels when resolving a personal name', () => {
+    expect(
+      resolvePracticeMemberDisplayName({
+        userDisplayName: 'Clinic',
+        memberDisplayName: 'Dr Adama Jarjusey',
+      }),
+    ).toBe('Dr Adama Jarjusey');
+    expect(
+      resolvePracticeMemberDisplayName({
+        userDisplayName: 'Clinic',
+        userEmail: 'adama.jarjusey@example.com',
+      }),
+    ).toBe('Adama Jarjusey');
   });
 
   it('uses Dr honorific only for doctor and locum roles', () => {
