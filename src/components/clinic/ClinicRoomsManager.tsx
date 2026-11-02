@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ClinicAppointmentSheet } from './ClinicAppointmentSheet';
 import clsx from 'clsx';
 import {
   ArrowTopRightOnSquareIcon,
@@ -9,8 +10,11 @@ import {
 } from '@heroicons/react/24/outline';
 import { BulkRoomImportPanel } from './BulkRoomImportPanel';
 import { ClinicSecondaryAction } from './ClinicSecondaryAction';
+import { RoomLiveBoard } from './RoomLiveBoard';
 import { PageHeader } from '../page-layout';
 import { DataTablePageSkeleton } from '../ui';
+import { TabBar, TabPill } from '../ui/TabPill';
+import type { Appointment } from '../../types';
 import { ROOM_TYPE_OPTIONS, roomTypeBadgeClass } from '../../lib/roomCatalog';
 import { getPracticeWideAppointments } from '../../services/appointmentService';
 import { getPracticeDashboardStats } from '../../services/practiceDashboardService';
@@ -74,6 +78,9 @@ export const ClinicRoomsManager: React.FC<Props> = ({
   canManage,
   onPracticeUpdated,
 }) => {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [saving, setSaving] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -85,6 +92,8 @@ export const ClinicRoomsManager: React.FC<Props> = ({
   const [showInactive, setShowInactive] = useState(false);
   const [liveLoading, setLiveLoading] = useState(true);
   const [liveByRoom, setLiveByRoom] = useState<Record<string, RoomLiveStats>>({});
+  const [todayAppointments, setTodayAppointments] = useState<Appointment[]>([]);
+  const [viewMode, setViewMode] = useState<'board' | 'directory'>('board');
   const [error, setError] = useState<string | null>(null);
 
   const allRooms = useMemo(() => allPracticeRooms(practice), [practice]);
@@ -128,6 +137,7 @@ export const ClinicRoomsManager: React.FC<Props> = ({
         };
       }
       setLiveByRoom(next);
+      setTodayAppointments(todayApts);
     } catch (err) {
       console.warn('[ClinicRoomsManager] live stats failed', err);
     } finally {
@@ -138,6 +148,27 @@ export const ClinicRoomsManager: React.FC<Props> = ({
   useEffect(() => {
     void loadLive();
   }, [loadLive]);
+
+  useEffect(() => {
+    const editId = searchParams.get('edit');
+    if (!editId || !canManage) return;
+    const target = allRooms.find((r) => r.id === editId);
+    if (target) {
+      setEditingId(target.id);
+      setDraft(draftFromRoom(target));
+      setFormOpen(true);
+      setViewMode('directory');
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('edit');
+    setSearchParams(next, { replace: true });
+  }, [allRooms, canManage, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (!practice.id) return;
+    const timer = window.setInterval(() => void loadLive(), 60_000);
+    return () => window.clearInterval(timer);
+  }, [loadLive, practice.id]);
 
   const filteredRooms = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -485,6 +516,31 @@ export const ClinicRoomsManager: React.FC<Props> = ({
         <BulkRoomImportPanel practice={practice} onComplete={() => void onPracticeUpdated()} />
       ) : null}
 
+      {hasRooms ? (
+        <TabBar className="w-full sm:w-[22rem]">
+          <TabPill active={viewMode === 'board'} onClick={() => setViewMode('board')}>
+            Live board
+          </TabPill>
+          <TabPill active={viewMode === 'directory'} onClick={() => setViewMode('directory')}>
+            Directory
+          </TabPill>
+        </TabBar>
+      ) : null}
+
+      {hasRooms && viewMode === 'board' ? (
+        <RoomLiveBoard
+          practice={practice}
+          rooms={filteredRooms.filter((r) => r.active !== false)}
+          todayAppointments={todayAppointments}
+          loading={liveLoading}
+          onRefresh={() => void loadLive()}
+          onOpenRoom={(id) => navigate(`/clinic/rooms/${encodeURIComponent(id)}`)}
+          onOpenAppointment={setSelectedAppointment}
+        />
+      ) : null}
+
+      {viewMode === 'directory' || !hasRooms ? (
+      <>
       <div className="flex flex-col gap-3 rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-center">
         <div className="relative min-w-[200px] flex-1">
           <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
@@ -662,18 +718,20 @@ export const ClinicRoomsManager: React.FC<Props> = ({
           </table>
         </div>
       )}
+      </>
+      ) : null}
 
-      <div className="rounded-2xl border border-[#e1e7ef] bg-[#f8fafc] p-5 text-sm text-[#65758b]">
-        <p className="font-semibold text-[#344256]">How rooms are used</p>
-        <ul className="mt-2 list-inside list-disc space-y-1 leading-relaxed">
-          <li>Front desk assigns rooms from today&apos;s queue; inactive rooms are hidden there.</li>
-          <li>Reports show utilization counts per room for operational planning.</li>
-          <li>
-            CSV columns: <code className="text-xs">room_name, type, location, capacity</code>, use
-            the import panel to download a template.
-          </li>
-        </ul>
-      </div>
+      {selectedAppointment ? (
+        <ClinicAppointmentSheet
+          appointment={selectedAppointment}
+          onClose={() => setSelectedAppointment(null)}
+          onChanged={() => {
+            setSelectedAppointment(null);
+            void loadLive();
+            void onPracticeUpdated();
+          }}
+        />
+      ) : null}
     </div>
   );
 };

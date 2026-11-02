@@ -34,7 +34,6 @@ import {
 import { NotificationBell } from './notifications/NotificationBell';
 import { GlobalPatientSearch } from './ui/GlobalPatientSearch';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
-import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import { AnixiLogo } from './brand/AnixiLogo';
 import { AskAnixiProvider } from '../context/AskAnixiContext';
 import { AyahChatProvider } from '../context/AyahChatContext';
@@ -231,7 +230,6 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
       <aside className="hidden md:fixed md:inset-y-0 md:flex md:w-64 md:flex-col bg-anixi-green">
         <div className="border-b border-white/10 px-4 py-5">
           <AnixiLogo variant="sidebar" />
-          <WorkspaceSwitcher className="mt-4" />
         </div>
         {sidebarNav()}
       </aside>
@@ -288,7 +286,6 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
                   <XMarkIcon className="h-5 w-5" />
                 </button>
               </div>
-              <WorkspaceSwitcher className="mx-4 mt-3 w-auto" />
               <div className="flex flex-1 flex-col overflow-hidden">
                 {sidebarNav(closeMobile)}
                 <div className="px-3 pb-6">

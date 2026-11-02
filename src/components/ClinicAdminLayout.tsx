@@ -31,7 +31,6 @@ import {
   workspaceRoleSubtitle,
 } from '../lib/practiceMemberDisplay';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
-import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 type NavSectionId = 'today' | 'care' | 'business' | 'admin';
 
@@ -63,7 +62,7 @@ const mainNav: NavItem[] = [
   { section: 'today', name: 'Overview', href: '/clinic', icon: HomeIcon },
   {
     section: 'today',
-    name: 'Schedule',
+    name: 'Schedule & Appointments',
     href: '/clinic/schedule',
     icon: CalendarDaysIcon,
     requires: 'manageAppointments',
@@ -175,7 +174,9 @@ function NavLink({
           active ? 'text-anixi-green' : 'text-white/80 group-hover:text-white'
         )}
       />
-      <span className="truncate">{item.name}</span>
+      <span className="line-clamp-2 min-w-0 leading-snug" title={item.name}>
+        {item.name}
+      </span>
     </Link>
   );
 }
@@ -282,7 +283,6 @@ const ClinicAdminShell: React.FC = () => {
       <aside className="hidden md:fixed md:inset-y-0 md:flex md:w-64 md:flex-col bg-anixi-green">
         <div className="border-b border-white/10 px-4 py-5">
           <AnixiLogo variant="sidebar" subtitle="CLINIC ADMIN" linkTo="/clinic" />
-          <WorkspaceSwitcher className="mt-4" />
         </div>
         {sidebarNav()}
       </aside>
@@ -332,7 +332,6 @@ const ClinicAdminShell: React.FC = () => {
                   <XMarkIcon className="h-5 w-5" />
                 </button>
               </div>
-              <WorkspaceSwitcher className="mx-4 mt-3 w-auto" />
               <div className="flex flex-1 flex-col overflow-hidden">
                 {sidebarNav(closeMobile)}
                 <div className="px-3 pb-6">
