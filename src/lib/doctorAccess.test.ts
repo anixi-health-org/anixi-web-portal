@@ -2,12 +2,13 @@ import type { Practice } from '../types';
 import type { ProfessionalProfileFormData } from '../types/doctorProfile';
 import { EMPTY_PROFILE_FORM } from '../types/doctorProfile';
 import {
-  canSwitchWorkspaces,
   inheritClinicPracticeFields,
+  isClinicEmployedClinician,
   isPracticeClinician,
   isOnboardingFormComplete,
   mergeDoctorWithClinicPractice,
   professionalHomePath,
+  usesClinicAdminPortal,
 } from './doctorAccess';
 import type { Doctor } from '../types';
 
@@ -114,19 +115,19 @@ describe('professionalHomePath', () => {
   });
 });
 
-describe('clinical workspace access', () => {
+describe('clinic vs clinical membership', () => {
   const session = (member: Record<string, unknown>, orgType: 'clinic' | 'solo' = 'clinic') =>
     ({ practice: { ...clinic, orgType }, member }) as never;
 
-  it('keeps a clinic admin who is not a clinician out of the clinical workspace', () => {
+  it('keeps clinic admins in the admin portal even when they also see patients', () => {
     const admin = session({ role: 'owner', roles: ['owner'], isClinician: false });
     expect(isPracticeClinician(admin)).toBe(false);
-    expect(canSwitchWorkspaces(admin)).toBe(false);
-  });
+    expect(usesClinicAdminPortal(admin)).toBe(true);
+    expect(isClinicEmployedClinician(admin)).toBe(false);
 
-  it('lets a clinic owner who also sees patients switch workspaces', () => {
-    expect(canSwitchWorkspaces(session({ role: 'owner', roles: ['owner'], isClinician: true }))).toBe(true);
-    expect(canSwitchWorkspaces(session({ role: 'owner', roles: ['owner', 'doctor'] }))).toBe(true);
+    const ownerClinician = session({ role: 'owner', roles: ['owner', 'doctor'], isClinician: true });
+    expect(usesClinicAdminPortal(ownerClinician)).toBe(true);
+    expect(isClinicEmployedClinician(ownerClinician)).toBe(false);
   });
 
   it('treats front desk as non-clinical and a private practice owner as the doctor', () => {

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useClinicSetupStatus } from '../../hooks/useClinicSetupStatus';
@@ -15,6 +15,7 @@ import { CreateAppointmentModal } from '../../components/appointments/CreateAppo
 import { ClinicAppointmentSheet } from '../../components/clinic/ClinicAppointmentSheet';
 import { ClinicAdminSetupBanner } from '../../components/clinic/ClinicAdminSetupBanner';
 import { DayAgendaView } from '../../components/calendar/DayAgendaView';
+import { WeekDayStrip } from '../../components/calendar/WeekDayStrip';
 import { toDateKey, parseDateKey, asDate } from '../../components/calendar/calendarDateUtils';
 import { Toast, AppointmentsPageSkeleton } from '../../components/ui';
 import { PageShell } from '../../components/page-layout';
@@ -83,6 +84,12 @@ function filterScheduleAppointments(
   }
 }
 
+function shiftDateKey(key: string, days: number): string {
+  const next = parseDateKey(key);
+  next.setDate(next.getDate() + days);
+  return toDateKey(next);
+}
+
 function sortByStart(appointments: Appointment[]): Appointment[] {
   return [...appointments].sort((left, right) => {
     const leftTime =
@@ -94,6 +101,7 @@ function sortByStart(appointments: Appointment[]): Appointment[] {
 }
 
 export const ClinicAdminSchedulePage: React.FC = () => {
+  const navigate = useNavigate();
   const { practiceSession } = useAuth();
   const { can } = usePermissions();
   const practice = practiceSession?.practice;
@@ -222,6 +230,35 @@ export const ClinicAdminSchedulePage: React.FC = () => {
     });
   }, [selectedDate]);
 
+  const weekRangeLabel = useMemo(() => {
+    const start = weekDays[0];
+    const end = weekDays[6];
+    const sameMonth = start.getMonth() === end.getMonth();
+    const startPart = start.toLocaleDateString('en-ZA', {
+      day: 'numeric',
+      month: 'short',
+      ...(sameMonth ? {} : { year: 'numeric' }),
+    });
+    const endPart = end.toLocaleDateString('en-ZA', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    return `${startPart} – ${endPart}`;
+  }, [weekDays]);
+
+  const dayVisitStats = useMemo(() => {
+    const active = calendarDayAppointments.filter(
+      (appointment) =>
+        appointment.status !== 'cancelled' && appointment.status !== 'auto_cancelled',
+    );
+    return {
+      total: active.length,
+      confirmed: active.filter((a) => a.status === 'confirmed').length,
+      pending: active.filter((a) => a.status === 'pending' || a.status === 'rescheduled').length,
+    };
+  }, [calendarDayAppointments]);
+
   const appointmentsOnDay = useCallback(
     (day: Date) =>
       doctorFiltered.filter((appointment) => appointmentDayKey(appointment) === toDateKey(day)).length,
@@ -295,7 +332,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
 
       <div className="rounded-2xl border border-[#e1e7ef] bg-gradient-to-b from-white to-[#f8fafc] p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <TabBar className="w-full shrink-0 sm:w-auto">
+          <TabBar className="w-full shrink-0 sm:w-[19rem]">
             <TabPill active={viewTab === 'list'} onClick={() => setViewTab('list')}>
               List
             </TabPill>
@@ -340,35 +377,42 @@ export const ClinicAdminSchedulePage: React.FC = () => {
 
       {viewTab === 'list' && (
         <>
-          <div
-            className="mt-5 flex flex-wrap gap-2 rounded-2xl border border-[#e1e7ef] bg-white p-3 shadow-sm"
-            role="group"
-            aria-label="Visit status"
-          >
-            {LIST_FILTERS.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={listFilter === item.key}
-                onClick={() => setListFilter(item.key)}
-                className={clsx(
-                  'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition',
-                  listFilter === item.key
-                    ? 'bg-anixi-green text-white shadow-sm'
-                    : 'bg-[#f4f7f6] text-[#65758b] hover:bg-[#eef2f0] hover:text-[#344256]',
-                )}
-              >
-                {item.label}
-                <span
-                  className={clsx(
-                    'min-w-[1.25rem] rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums',
-                    listFilter === item.key ? 'bg-white/20 text-white' : 'bg-white text-[#344256]',
-                  )}
-                >
-                  {filterCounts[item.key]}
-                </span>
-              </button>
-            ))}
+          <div className="mt-5 rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
+                Visit status
+              </p>
+              <p className="text-xs text-[#65758b]">
+                <span className="font-semibold tabular-nums text-[#344256]">
+                  {filteredAppointments.length}
+                </span>{' '}
+                showing
+              </p>
+            </div>
+            <TabBar className="w-full gap-0.5 p-1">
+              {LIST_FILTERS.map((item) => {
+                const active = listFilter === item.key;
+                const count = filterCounts[item.key];
+                return (
+                  <TabPill
+                    key={item.key}
+                    active={active}
+                    onClick={() => setListFilter(item.key)}
+                    className="min-w-0 flex-col gap-1 px-2 py-2.5 sm:flex-row sm:gap-2 sm:px-3"
+                  >
+                    <span className="truncate text-xs sm:text-sm">{item.label}</span>
+                    <span
+                      className={clsx(
+                        'inline-flex min-w-[1.375rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums sm:text-[11px]',
+                        active ? 'bg-white/25 text-white' : 'bg-white text-[#344256] shadow-sm',
+                      )}
+                    >
+                      {count}
+                    </span>
+                  </TabPill>
+                );
+              })}
+            </TabBar>
           </div>
 
           <div className="mt-4">
@@ -385,100 +429,113 @@ export const ClinicAdminSchedulePage: React.FC = () => {
       )}
 
       {viewTab === 'day' && (
-        <div className="mt-5 space-y-4">
-          <div className="grid grid-cols-7 gap-2 rounded-2xl border border-[#e1e7ef] bg-white p-3 shadow-sm sm:gap-2">
-            {weekDays.map((day) => {
-              const key = toDateKey(day);
-              const isSelected = key === selectedDate;
-              const isToday = key === todayKey;
-              const count = appointmentsOnDay(day);
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setSelectedDate(key)}
-                  className={clsx(
-                    'rounded-xl border px-2 py-3 text-center transition',
-                    isSelected
-                      ? 'border-anixi-green bg-anixi-green/10 ring-1 ring-anixi-green/30'
-                      : 'border-[#e1e7ef] bg-white hover:border-anixi-green/40',
-                  )}
-                >
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8FA0B6]">
-                    {day.toLocaleDateString('en-ZA', { weekday: 'short' })}
-                  </p>
-                  <p
-                    className={clsx(
-                      'mt-1 text-lg font-bold',
-                      isToday ? 'text-anixi-green' : 'text-[#344256]',
-                    )}
-                  >
-                    {day.getDate()}
-                  </p>
-                  {count > 0 && (
-                    <p className="mt-1 text-[10px] font-medium text-anixi-green">
-                      {count} visit{count === 1 ? '' : 's'}
-                    </p>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        <div className="mt-5 space-y-5">
+          <WeekDayStrip
+            weekDays={weekDays}
+            selectedDateKey={selectedDate}
+            todayKey={todayKey}
+            visitCountByDay={appointmentsOnDay}
+            onSelectDay={setSelectedDate}
+            onPreviousWeek={() => setSelectedDate(shiftDateKey(selectedDate, -7))}
+            onNextWeek={() => setSelectedDate(shiftDateKey(selectedDate, 7))}
+            onToday={() => setSelectedDate(todayKey)}
+            monthLabel={weekRangeLabel}
+          />
 
-          <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-            <div className="rounded-xl border border-[#e1e7ef] bg-white p-4">
-              <label className="mb-2 block text-sm font-medium text-[#344256]">Date</label>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(event) => setSelectedDate(event.target.value)}
-                className="w-full rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
-              />
-              {doctorHoursForDay.length > 0 && (
-                <div className="mt-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
-                    Clinic hours
-                  </p>
-                  <ul className="mt-2 space-y-1 text-sm text-[#65758b]">
+          <div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
+                  This day
+                </p>
+                <p className="mt-1 text-sm font-medium text-[#65758b]">
+                  {calendarDay.toLocaleDateString('en-ZA', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </p>
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  {[
+                    { label: 'Visits', value: dayVisitStats.total },
+                    { label: 'Confirmed', value: dayVisitStats.confirmed },
+                    { label: 'Waiting', value: dayVisitStats.pending },
+                  ].map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="rounded-xl border border-[#eef2f6] bg-[#f8fafc] px-2 py-2.5 text-center"
+                    >
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8FA0B6]">
+                        {stat.label}
+                      </p>
+                      <p className="mt-0.5 text-lg font-bold tabular-nums text-[#0E2340]">
+                        {stat.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
+                  Clinic hours
+                </p>
+                {doctorHoursForDay.length > 0 ? (
+                  <ul className="mt-3 space-y-2 text-sm text-[#65758b]">
                     {doctorHoursForDay.map((block) => (
-                      <li key={block.id}>
-                        {selectedDoctorId === 'all' && (
-                          <span className="font-medium text-[#344256]">
-                            {doctorLabelById.get(block.doctorId) || 'Clinician'}:{' '}
+                      <li
+                        key={block.id}
+                        className="flex items-center justify-between gap-2 rounded-lg bg-[#f8fafc] px-3 py-2"
+                      >
+                        {selectedDoctorId === 'all' ? (
+                          <span className="truncate font-medium text-[#344256]">
+                            {doctorLabelById.get(block.doctorId) || 'Clinician'}
                           </span>
+                        ) : (
+                          <span className="font-medium text-[#344256]">Open</span>
                         )}
-                        {block.startTime}, {block.endTime}
+                        <span className="shrink-0 tabular-nums text-[#0E2340]">
+                          {block.startTime} – {block.endTime}
+                        </span>
                       </li>
                     ))}
                   </ul>
-                </div>
-              )}
-              <Link
-                to="/clinic/settings?tab=schedules"
-                className="mt-4 inline-block text-xs font-semibold text-anixi-green hover:underline"
-              >
-                Edit clinician hours
-              </Link>
-              {clinicians.length === 0 && (
-                <p className="mt-4 text-sm text-amber-700">
-                  Invite clinicians to manage their calendars from Clinic settings.
-                </p>
-              )}
+                ) : (
+                  <p className="mt-3 text-sm text-[#65758b]">No bookable hours for this weekday.</p>
+                )}
+                <Link
+                  to="/clinic/settings?tab=schedules"
+                  className="mt-4 inline-flex text-sm font-semibold text-anixi-green hover:underline"
+                >
+                  Edit clinician hours
+                </Link>
+                {clinicians.length === 0 && (
+                  <p className="mt-3 text-sm text-amber-700">
+                    Invite clinicians to manage their calendars from Clinic settings.
+                  </p>
+                )}
+              </div>
             </div>
-            <DayAgendaView
-              dateLabel={calendarDay.toLocaleDateString('en-ZA', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })}
-              dateKey={toDateKey(calendarDay)}
-              appointments={calendarDayAppointments}
-              isLoading={isLoading}
-              onSelectAppointment={setSelectedAppointment}
-              onQuickAdd={canBook ? () => setShowCreateModal(true) : undefined}
-              showDoctor={selectedDoctorId === 'all'}
-              doctorLabels={doctorLabelsRecord}
-            />
+
+            <div className="min-h-[640px] rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm sm:p-5">
+              <DayAgendaView
+                dateLabel={calendarDay.toLocaleDateString('en-ZA', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+                dateKey={toDateKey(calendarDay)}
+                appointments={calendarDayAppointments}
+                clinicHours={doctorHoursForDay}
+                isLoading={isLoading}
+                onSelectAppointment={setSelectedAppointment}
+                onQuickAdd={canBook ? () => setShowCreateModal(true) : undefined}
+                onManageHours={() => navigate('/clinic/settings?tab=schedules')}
+                showDoctor={selectedDoctorId === 'all'}
+                doctorLabels={doctorLabelsRecord}
+              />
+            </div>
           </div>
         </div>
       )}

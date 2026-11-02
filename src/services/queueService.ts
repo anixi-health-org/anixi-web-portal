@@ -1,3 +1,4 @@
+import { invalidatePracticeAppointmentsCache } from '../lib/practiceAppointmentsCache';
 import { djangoPatchAppointment, djangoUpdateArrivalStatus } from './djangoApiService';
 import { logClinicAuditEvent } from './clinicAuditService';
 import type { Appointment } from '../types';
@@ -19,6 +20,7 @@ export async function updateAppointmentArrivalStatus(
   void audit;
   try {
     await djangoUpdateArrivalStatus(appointmentId, arrivalStatus, checkedInBy);
+    if (audit?.practiceId) invalidatePracticeAppointmentsCache(audit.practiceId);
   } catch (error) {
     if (error instanceof Error && error.message.includes('failed')) {
       throw error;
@@ -33,6 +35,7 @@ export async function updateAppointmentRoom(
   audit?: AuditContext & { roomName?: string },
 ): Promise<void> {
   await djangoPatchAppointment(appointmentId, { roomId: roomId || '' });
+  if (audit?.practiceId) invalidatePracticeAppointmentsCache(audit.practiceId);
   if (audit?.practiceId && audit?.actorUid) {
     await logClinicAuditEvent({
       practiceId: audit.practiceId,

@@ -19,6 +19,11 @@ import {
   resolveElapsedAppointmentStatus,
   resolveScheduledAt,
 } from './appointmentCanonical';
+import {
+  practiceAppointmentsCacheKey,
+  readPracticeAppointmentsCache,
+  writePracticeAppointmentsCache,
+} from '../lib/practiceAppointmentsCache';
 import { calendarDateKeyInTimeZone } from '../lib/timezones';
 import { subscribeDoctorLiveChannel } from './doctorLiveDataHub';
 
@@ -343,8 +348,21 @@ export const listenToDoctorAppointments = (
 /** All appointments for a clinic/practice (clinic admin schedule view). */
 export const getPracticeWideAppointments = async (
   practiceId: string,
-  opts?: { fromDate?: string; toDate?: string; doctorId?: string; throwOnError?: boolean },
+  opts?: {
+    fromDate?: string;
+    toDate?: string;
+    doctorId?: string;
+    throwOnError?: boolean;
+    /** Skip cache (after mutations or forced refresh). */
+    bypassCache?: boolean;
+  },
 ): Promise<Appointment[]> => {
+  const cacheKey = practiceAppointmentsCacheKey(practiceId, opts);
+  if (!opts?.bypassCache) {
+    const cached = readPracticeAppointmentsCache(cacheKey);
+    if (cached) return cached;
+  }
+
   try {
     const rows = await djangoListAppointments({
       practiceId,
@@ -352,7 +370,9 @@ export const getPracticeWideAppointments = async (
       toDate: opts?.toDate,
       doctorId: opts?.doctorId,
     });
-    return mapDjangoAppointments(rows as Array<Record<string, unknown>>, 'unknown');
+    const mapped = mapDjangoAppointments(rows as Array<Record<string, unknown>>, 'unknown');
+    writePracticeAppointmentsCache(cacheKey, mapped);
+    return mapped;
   } catch (error) {
     console.error('Error in getPracticeWideAppointments:', error);
     if (opts?.throwOnError) {
@@ -361,6 +381,8 @@ export const getPracticeWideAppointments = async (
     return [];
   }
 };
+
+export { invalidatePracticeAppointmentsCache } from '../lib/practiceAppointmentsCache';
 
 export const getAppointmentById = async (
   doctorId: string,

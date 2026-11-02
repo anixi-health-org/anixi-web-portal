@@ -11,9 +11,10 @@ import {
 } from './calendarDateUtils';
 import { formatAppointmentStatusLabel } from '../../services/appointmentCanonical';
 
-const ROW_HEIGHT = 64;
+const ROW_HEIGHT = 56;
+const TIME_GUTTER = 56;
 /** Keeps a long open day scannable instead of stretching the page. */
-const GRID_MAX_HEIGHT = 560;
+const GRID_MAX_HEIGHT = 620;
 
 const STATUS_STYLES: Record<string, string> = {
   confirmed: 'border-l-emerald-500 bg-emerald-50 text-emerald-900',
@@ -169,50 +170,52 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
     );
   }
 
+  const hoursSummary =
+    windows.length > 0
+      ? `Open ${formatMinutesClock(windows[0].start)}–${formatMinutesClock(windows[windows.length - 1].end)}`
+      : 'No clinic hours on this day';
+
   return (
     <div className="flex h-full flex-col">
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 className="text-[15px] font-semibold text-[#0E2340]">
-            {isToday ? 'Today\u2019s schedule' : 'Day schedule'}
-          </h3>
-          <p className="mt-0.5 text-[13px] text-[#65758b]">{dateLabel}</p>
-          {windows.length > 0 ? (
-            <p className="mt-1 text-[12px] font-medium text-anixi-green">
-              Open {formatMinutesClock(windows[0].start)}
-              {windows.length > 1 ? `-${formatMinutesClock(windows[windows.length - 1].end)}` : `-${formatMinutesClock(windows[0].end)}`}
-            </p>
-          ) : (
-            <p className="mt-1 text-[12px] text-[#94a3b8]">No clinic hours set for this day</p>
-          )}
+      <div className="mb-5 flex flex-col gap-4 border-b border-[#eef2f6] pb-5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
+            {isToday ? 'Today' : 'Selected day'}
+          </p>
+          <h3 className="mt-0.5 text-lg font-semibold text-[#0E2340]">{dateLabel}</h3>
+          <p
+            className={`mt-1 text-sm font-medium ${windows.length > 0 ? 'text-anixi-green' : 'text-[#94a3b8]'}`}
+          >
+            {hoursSummary}
+          </p>
           {upNext ? (
             <button
               type="button"
               onClick={() => onSelectAppointment(upNext)}
-              className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-2.5 py-1.5 text-left transition hover:border-anixi-green"
+              className="mt-3 inline-flex max-w-full flex-col gap-0.5 rounded-xl border border-[#e1e7ef] bg-[#f8fafc] px-3 py-2 text-left transition hover:border-anixi-green/50 hover:bg-white sm:flex-row sm:items-center sm:gap-2"
             >
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                 {isToday ? 'Up next' : 'First visit'}
               </span>
-              <span className="text-[12px] font-semibold text-[#0E2340]">
+              <span className="truncate text-sm font-semibold text-[#0E2340]">
                 {formatMinutesClock(appointmentSortMinutes(upNext))} · {upNext.patientName}
               </span>
             </button>
           ) : (
             visible.length > 0 && (
-              <p className="mt-2 text-[12px] text-[#94a3b8]">
+              <p className="mt-3 text-sm text-[#94a3b8]">
                 No visits left today · {visible.length} earlier{' '}
                 {visible.length === 1 ? 'visit' : 'visits'}
               </p>
             )
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
           {onManageHours && (
             <button
               type="button"
               onClick={onManageHours}
-              className="inline-flex h-9 items-center rounded-lg border border-[#e1e7ef] bg-white px-3.5 text-xs font-semibold text-[#344256] shadow-sm transition hover:border-anixi-green hover:text-anixi-green"
+              className="inline-flex h-10 items-center rounded-full border border-[#e1e7ef] bg-white px-4 text-sm font-semibold text-[#344256] shadow-sm transition hover:border-anixi-green hover:text-anixi-green"
             >
               Edit hours
             </button>
@@ -221,9 +224,9 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
             <button
               type="button"
               onClick={onQuickAdd}
-              className="inline-flex h-9 items-center rounded-lg bg-anixi-green px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#365c4f]"
+              className="inline-flex h-10 items-center rounded-full bg-anixi-green px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#365c4f]"
             >
-              + Book into this day
+              + Book this day
             </button>
           )}
         </div>
@@ -231,30 +234,40 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
 
       <div
         ref={gridRef}
-        className="overflow-y-auto overscroll-contain rounded-xl border border-[#e1e7ef]"
+        className="overflow-y-auto overscroll-contain rounded-xl border border-[#e1e7ef] bg-[#fafbfc]"
         style={{ maxHeight: GRID_MAX_HEIGHT }}
       >
         <div
           className="relative bg-white"
-          style={{ height: visibleHours * ROW_HEIGHT }}
+          style={{ height: visibleHours * ROW_HEIGHT, marginLeft: TIME_GUTTER }}
         >
-          {hours.map((hour) => (
-            <div
-              key={hour}
-              className="absolute left-0 right-0 border-t border-[#eef2f6]"
-              style={{ top: (hour - startHour) * ROW_HEIGHT }}
-            >
-              <span className="absolute left-2 top-0 z-10 -translate-y-1/2 bg-white px-1 text-[10px] font-medium text-[#8FA0B6]">
-                {hourLabel(hour)}
-              </span>
-            </div>
-          ))}
+          {hours.map((hour) => {
+            const top = (hour - startHour) * ROW_HEIGHT;
+            return (
+              <React.Fragment key={hour}>
+                <div
+                  className="absolute right-0 border-t border-[#e8edf3]"
+                  style={{ top, left: -TIME_GUTTER }}
+                >
+                  <span className="absolute left-0 top-0 z-10 w-[52px] -translate-y-1/2 pr-2 text-right text-[11px] font-semibold tabular-nums text-[#8FA0B6]">
+                    {hourLabel(hour)}
+                  </span>
+                </div>
+                <div
+                  className="absolute right-0 border-t border-dashed border-[#f1f5f9]"
+                  style={{ top: top + ROW_HEIGHT / 2, left: 0 }}
+                  aria-hidden
+                />
+              </React.Fragment>
+            );
+          })}
 
           {unavailable.map((range, index) => (
             <div
               key={`off-${index}`}
-              className="pointer-events-none absolute left-16 right-0 bg-[#f1f5f9]"
+              className="pointer-events-none absolute right-0 bg-[#f1f5f9]/90"
               style={{
+                left: 0,
                 top: toTop(range.start),
                 height: toTop(range.end) - toTop(range.start),
               }}
@@ -265,14 +278,26 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
           {windows.map((window, index) => (
             <div
               key={`open-${index}`}
-              className="pointer-events-none absolute left-16 right-0 border-l-2 border-anixi-green/40 bg-emerald-50/40"
+              className="pointer-events-none absolute right-0 border-l-2 border-anixi-green/30 bg-emerald-50/50"
               style={{
+                left: 0,
                 top: toTop(window.start),
                 height: toTop(window.end) - toTop(window.start),
               }}
               title="Clinic hours"
             />
           ))}
+
+          {windows.length === 0 && visible.length === 0 && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="rounded-xl border border-dashed border-[#dfe6e1] bg-[#f8fafc] px-6 py-5 text-center">
+                <p className="text-sm font-semibold text-[#344256]">No visits scheduled</p>
+                <p className="mt-1 text-sm text-[#65758b]">
+                  {onQuickAdd ? 'Use “Book this day” to add an appointment.' : 'This day is clear.'}
+                </p>
+              </div>
+            </div>
+          )}
 
           {blockedTime.map((block) => {
             const start =
@@ -282,7 +307,7 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
             return (
               <div
                 key={block.id}
-                className="absolute left-16 right-3 overflow-hidden rounded-lg border border-slate-200 bg-slate-100/90 px-2.5 py-1.5 text-left"
+                className="absolute left-2 right-3 overflow-hidden rounded-lg border border-slate-200 bg-slate-100/90 px-2.5 py-1.5 text-left shadow-sm"
                 style={{
                   top: toTop(Math.max(start, dayStartMin)),
                   height: Math.max(toTop(Math.min(end, dayEndMin)) - toTop(Math.max(start, dayStartMin)), 28),
@@ -302,12 +327,12 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
                 key={apt.id}
                 type="button"
                 onClick={() => onSelectAppointment(apt)}
-                className={`absolute left-16 right-3 z-20 overflow-hidden rounded-lg border border-black/5 border-l-4 px-2.5 py-1.5 text-left shadow-sm transition hover:brightness-95 ${style}`}
+                className={`absolute left-2 right-3 z-20 overflow-hidden rounded-xl border border-black/5 border-l-4 px-3 py-2 text-left shadow-md transition hover:shadow-lg ${style}`}
                 style={{ top, height }}
                 title={`${apt.patientName} · ${formatMinutesClock(startMin)}`}
               >
-                <p className="truncate text-xs font-semibold">{apt.patientName}</p>
-                <p className="truncate text-[10px] opacity-80">
+                <p className="truncate text-sm font-semibold">{apt.patientName}</p>
+                <p className="truncate text-xs opacity-85">
                   {formatMinutesClock(startMin)}
                   {apt.consultType === 'teleconsult' || apt.type === 'Virtual'
                     ? ' · Video'
@@ -324,7 +349,7 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
 
           {isToday && nowMinutes >= dayStartMin && nowMinutes <= dayEndMin && (
             <div
-              className="pointer-events-none absolute left-12 right-0 z-30 border-t border-red-400"
+              className="pointer-events-none absolute left-0 right-0 z-30 border-t-2 border-red-400/90"
               style={{ top: toTop(nowMinutes) }}
             >
               <span className="absolute -top-1.5 left-0 h-3 w-3 -translate-x-1/2 rounded-full bg-red-400" />
