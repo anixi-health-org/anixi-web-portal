@@ -16,6 +16,7 @@ import {
   djangoFetchPractice,
   djangoFetchPracticeMembers,
   djangoGetBookingPolicy,
+  djangoEnsureDefaultClinicalHours,
   djangoGetBookableBlocks,
   djangoGetSoftBlocks,
   djangoListMyPractices,
@@ -141,6 +142,18 @@ export async function djangoListPracticeMembers(practiceId: string): Promise<Pra
 export async function djangoGetBookableBlocksForPractice(practiceId: string): Promise<BookableBlock[]> {
   const rows = await djangoGetBookableBlocks(practiceId);
   return rows.map(mapBookableBlock);
+}
+
+export async function djangoEnsureDefaultClinicalHoursForPractice(
+  practiceId: string,
+  options?: { fillMissingWeekdays?: boolean },
+): Promise<{ createdBlocks: number; cliniciansUpdated: number; blocks: BookableBlock[] }> {
+  const result = await djangoEnsureDefaultClinicalHours(practiceId, options);
+  return {
+    createdBlocks: result.createdBlocks ?? 0,
+    cliniciansUpdated: result.cliniciansUpdated ?? 0,
+    blocks: (result.blocks ?? []).map(mapBookableBlock),
+  };
 }
 
 export async function djangoProvisionPracticeForDoctor(

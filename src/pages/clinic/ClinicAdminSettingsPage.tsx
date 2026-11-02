@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -11,7 +11,9 @@ import { LetterheadSetupBanner } from '../../components/invoices/LetterheadSetup
 import { Toast, SettingsPageSkeleton } from '../../components/ui';
 import { TabBar, TabPill } from '../../components/ui/TabPill';
 import { PageShell } from '../../components/page-layout';
+import { STANDARD_CLINICAL_HOURS_LABEL } from '../../lib/defaultClinicalHours';
 import {
+  ensureDefaultClinicalHours,
   listPracticeClinicians,
   updatePractice,
 } from '../../services/practiceSettingsService';
@@ -70,6 +72,8 @@ export const ClinicAdminSettingsPage: React.FC = () => {
   const [savingBilling, setSavingBilling] = useState(false);
   const [clinicCode, setClinicCode] = useState('');
   const [rotatingCode, setRotatingCode] = useState(false);
+  const [applyingStandardHours, setApplyingStandardHours] = useState(false);
+  const schedulesDedupedRef = useRef(false);
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({
     visible: false,
     message: '',
@@ -122,6 +126,18 @@ export const ClinicAdminSettingsPage: React.FC = () => {
       setSelectedDoctorId((prev) => prev || list[0]?.uid || '');
     });
   }, [practice?.id]);
+
+  useEffect(() => {
+    if (activeTab !== 'schedules') {
+      schedulesDedupedRef.current = false;
+      return;
+    }
+    if (!practice?.id || !canManageSchedules || schedulesDedupedRef.current) return;
+    schedulesDedupedRef.current = true;
+    void ensureDefaultClinicalHours(practice.id)
+      .then(() => reload())
+      .catch(() => undefined);
+  }, [activeTab, canManageSchedules, practice?.id, reload]);
 
   useEffect(() => {
     if (!toast.visible) return;
@@ -624,6 +640,52 @@ export const ClinicAdminSettingsPage: React.FC = () => {
 
           {activeTab === 'schedules' && (
             <div className="space-y-6">
+              <div className="rounded-2xl border border-[#dfe6e1] bg-[#f8faf8] p-5">
+                <p className="text-sm font-semibold text-[#1a4d4d]">Standard clinic hours</p>
+                <p className="mt-1 text-sm text-[#65758b]">
+                  Default for every bookable clinician:{' '}
+                  <span className="font-medium text-[#344256]">{STANDARD_CLINICAL_HOURS_LABEL}</span>
+                  . New clinicians receive this automatically; missing weekdays are filled without
+                  overwriting days you already set.
+                </p>
+                {canManageSchedules && clinicians.length > 0 ? (
+                  <button
+                    type="button"
+                    disabled={applyingStandardHours || !practice?.id}
+                    onClick={() => {
+                      if (!practice?.id) return;
+                      void (async () => {
+                        setApplyingStandardHours(true);
+                        try {
+                          const result = await ensureDefaultClinicalHours(practice.id);
+                          await reload();
+                          setToast({
+                            visible: true,
+                            type: 'success',
+                            message:
+                              result.createdBlocks > 0
+                                ? `Applied standard hours (${result.createdBlocks} block${result.createdBlocks === 1 ? '' : 's'} added).`
+                                : 'All clinicians already have standard hours for every weekday.',
+                          });
+                        } catch (err) {
+                          setToast({
+                            visible: true,
+                            type: 'error',
+                            message:
+                              err instanceof Error ? err.message : 'Could not apply standard hours.',
+                          });
+                        } finally {
+                          setApplyingStandardHours(false);
+                        }
+                      })();
+                    }}
+                    className="mt-4 rounded-lg border border-anixi-green bg-white px-4 py-2 text-sm font-semibold text-anixi-green hover:bg-[#eef4f1] disabled:opacity-50"
+                  >
+                    {applyingStandardHours ? 'Applying…' : 'Apply standard hours to all clinicians'}
+                  </button>
+                ) : null}
+              </div>
+
               <div className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
                 <label className="mb-2 block text-sm font-medium text-[#344256]">
                   Select doctor

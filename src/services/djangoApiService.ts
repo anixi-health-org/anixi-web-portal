@@ -2377,6 +2377,30 @@ export async function djangoGetBookableBlocks(practiceId: string, doctorId?: str
   return djangoJson<Array<Record<string, unknown>>>(res);
 }
 
+export async function djangoEnsureDefaultClinicalHours(
+  practiceId: string,
+  options?: { fillMissingWeekdays?: boolean },
+) {
+  if (!enabled()) throw new Error('Django API not configured');
+  const headers = await authHeaders();
+  const res = await fetch(
+    `${API_BASE}/api/v1/practices/${encodeURIComponent(practiceId)}/bookable-blocks/ensure-defaults/`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        fillMissingWeekdays: options?.fillMissingWeekdays !== false,
+      }),
+    },
+  );
+  return djangoJson<{
+    createdBlocks: number;
+    cliniciansUpdated: number;
+    standardWeekdays: Array<{ dayOfWeek: number; startTime: string; endTime: string }>;
+    blocks: Array<Record<string, unknown>>;
+  }>(res);
+}
+
 export async function djangoGetSoftBlocks(practiceId: string, doctorId?: string) {
   if (!enabled()) return [];
   const headers = await authHeaders();

@@ -5,6 +5,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { useClinicSetupStatus } from '../../hooks/useClinicSetupStatus';
 import { getPracticeWideAppointments } from '../../services/appointmentService';
 import {
+  ensureDefaultClinicalHours,
   getBookableBlocks,
   listPracticeClinicians,
 } from '../../services/practiceSettingsService';
@@ -131,6 +132,9 @@ export const ClinicAdminSchedulePage: React.FC = () => {
     setIsLoading(true);
     setLoadError(null);
     try {
+      if (canBook) {
+        await ensureDefaultClinicalHours(practiceId).catch(() => undefined);
+      }
       const [appts, cliniciansList, blocks] = await Promise.all([
         getPracticeWideAppointments(practiceId),
         listPracticeClinicians(practiceId),
@@ -144,7 +148,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [practiceId]);
+  }, [canBook, practiceId]);
 
   useEffect(() => {
     void reload();
@@ -502,7 +506,10 @@ export const ClinicAdminSchedulePage: React.FC = () => {
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-3 text-sm text-[#65758b]">No bookable hours for this weekday.</p>
+                  <p className="mt-3 text-sm text-[#65758b]">
+                    No bookable hours for this weekday. Standard clinic default is Monday–Friday,
+                    08:00–17:00 for each clinician until you customise them.
+                  </p>
                 )}
                 <Link
                   to="/clinic/settings?tab=schedules"

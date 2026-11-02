@@ -16,8 +16,9 @@ import {
   WEEKDAY_ORDER,
   formatClock,
   groupBlocksByDay,
-  periodsFromBlocks,
+  isUniformWeekdaySchedule,
   summarizeWeek,
+  uniquePeriodsFromBlocks,
   validateAvailabilityPeriods,
   type AvailabilityPeriod,
 } from '../../lib/availabilitySchedule';
@@ -185,9 +186,9 @@ export const BookableBlocksEditor: React.FC<Props> = ({
   }, [practiceId]);
 
   const openEditDay = (day: DayOfWeek) => {
-    const periods = periodsFromBlocks(byDay[day]);
+    const periods = uniquePeriodsFromBlocks(byDay[day]);
     setDraftPeriods(
-      periods.length > 0 ? periods : [{ startTime: '08:00', endTime: '12:00' }],
+      periods.length > 0 ? periods : [{ startTime: '08:00', endTime: '17:00' }],
     );
     setCopyTargets([]);
     setEditingDay(day);
@@ -311,6 +312,7 @@ export const BookableBlocksEditor: React.FC<Props> = ({
   );
 
   const weekSummary = summarizeWeek(byDay);
+  const uniformWeekdays = isUniformWeekdaySchedule(byDay);
   const typeSummary = appointmentTypeSummary(typeSettings);
 
   const syncTypeSettings = () => {
@@ -369,48 +371,71 @@ export const BookableBlocksEditor: React.FC<Props> = ({
         )}
       </div>
 
-      <div className="rounded-xl border border-[#e1e7ef] bg-[#f8fafc] p-4">
+      <div className="rounded-xl border border-[#dfe6e1] bg-gradient-to-br from-[#f8faf8] to-white p-5 shadow-sm">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
           {editingOwnSchedule ? 'Your booking schedule' : 'Booking schedule'}
         </p>
-        <p className="mt-1.5 text-sm font-medium text-[#0E2340]">{weekSummary}</p>
-        <p className="mt-2 text-[12px] text-[#65758b]">
+        {uniformWeekdays ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-anixi-green/10 px-3 py-1 text-xs font-semibold text-[#1a4d4d]">
+              Mon–Fri
+            </span>
+            <span className="text-base font-semibold tabular-nums text-[#0E2340]">
+              {formatClock(uniformWeekdays.startTime)} – {formatClock(uniformWeekdays.endTime)}
+            </span>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm leading-relaxed text-[#344256]">{weekSummary}</p>
+        )}
+        <p className="mt-3 text-[12px] text-[#65758b]">
           Appointment types: {typeSummary}
         </p>
       </div>
 
       {/* Weekly schedule */}
       {editingDay == null ? (
-        <section className="overflow-hidden rounded-xl border border-[#e1e7ef]">
+        <section className="overflow-hidden rounded-xl border border-[#e1e7ef] bg-white shadow-sm">
           {WEEKDAY_ORDER.map((day, index) => {
-            const dayBlocks = byDay[day];
-            const available = dayBlocks.length > 0;
+            const periods = uniquePeriodsFromBlocks(byDay[day]);
+            const available = periods.length > 0;
             return (
               <div
                 key={day}
-                className={`flex items-center justify-between gap-3 px-4 py-3 ${
+                className={`flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5 ${
                   index > 0 ? 'border-t border-[#eef2f6]' : ''
-                }`}
+                } ${available ? 'bg-white' : 'bg-[#fafbfc]'}`}
               >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#0E2340]">{DAY_LABELS[day]}</p>
-                  {available ? (
-                    <p className="mt-0.5 text-[12px] text-[#4d675c]">
-                      {dayBlocks
-                        .map((b) => `${formatClock(b.startTime)}-${formatClock(b.endTime)}`)
-                        .join(' · ')}
-                    </p>
-                  ) : (
-                    <p className="mt-0.5 text-[12px] text-[#94a3b8]">
-                      Unavailable, no bookings
-                    </p>
-                  )}
+                <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                  <span
+                    className={`w-10 shrink-0 text-center text-xs font-bold uppercase tracking-wide ${
+                      available ? 'text-anixi-green' : 'text-[#cbd5e1]'
+                    }`}
+                  >
+                    {DAY_SHORT[day]}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#0E2340]">{DAY_LABELS[day]}</p>
+                    {available ? (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {periods.map((period) => (
+                          <span
+                            key={`${period.startTime}-${period.endTime}`}
+                            className="inline-flex rounded-lg border border-[#dfe6e1] bg-[#f0f7f4] px-2.5 py-1 text-xs font-medium tabular-nums text-[#1a4d4d]"
+                          >
+                            {formatClock(period.startTime)} – {formatClock(period.endTime)}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-0.5 text-[12px] text-[#94a3b8]">Closed — no bookings</p>
+                    )}
+                  </div>
                 </div>
                 {!readOnly && (
                   <button
                     type="button"
                     onClick={() => openEditDay(day)}
-                    className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-anixi-green hover:bg-[#eef4f1]"
+                    className="shrink-0 rounded-lg border border-transparent px-3 py-1.5 text-xs font-semibold text-anixi-green transition hover:border-[#dfe6e1] hover:bg-[#eef4f1]"
                   >
                     {available ? 'Edit' : 'Add hours'}
                   </button>
