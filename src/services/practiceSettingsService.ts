@@ -207,6 +207,8 @@ export const removeDelegate = async (practiceId: string, uid: string): Promise<v
 
 export const getBookableBlocks = djangoPractice.djangoGetBookableBlocksForPractice;
 
+export const ensureDefaultClinicalHours = djangoPractice.djangoEnsureDefaultClinicalHoursForPractice;
+
 export const syncDoctorPublicAvailability = async (
   _practiceId: string,
   _doctorId: string,
