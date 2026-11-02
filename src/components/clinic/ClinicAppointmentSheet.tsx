@@ -27,8 +27,10 @@ import {
 } from '../../services/clinicAppointmentActions';
 import { getBookableBlocks } from '../../services/practiceSettingsService';
 import { getAvailableSlots } from '../../services/schedulingService';
-import { updateAppointmentRoom } from '../../services/queueService';
+import { getPracticeWideAppointments } from '../../services/appointmentService';
+import { isTodayAppointment, updateAppointmentRoom } from '../../services/queueService';
 import { activeRooms } from '../../services/roomService';
+import { RoomAssignmentPicker } from './RoomAssignmentPicker';
 import { InvoiceModal } from '../appointments/InvoiceModal';
 import { CreateAppointmentModal } from '../appointments/CreateAppointmentModal';
 import { BookingWeekStrip } from '../appointments/booking/BookingWeekStrip';
@@ -198,6 +200,7 @@ export const ClinicAppointmentSheet: React.FC<Props> = ({ appointment, onClose, 
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [followUpOpen, setFollowUpOpen] = useState(false);
   const [roomId, setRoomId] = useState(appointment.roomId || '');
+  const [todayAppointments, setTodayAppointments] = useState<Appointment[]>([]);
   const [bookableBlocks, setBookableBlocks] = useState<BookableBlock[]>([]);
   const [selectedDate, setSelectedDate] = useState(startAt ? toDateKey(startAt) : localTodayKey());
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
@@ -221,6 +224,20 @@ export const ClinicAppointmentSheet: React.FC<Props> = ({ appointment, onClose, 
     if (!practiceId) return;
     void getBookableBlocks(practiceId).then(setBookableBlocks);
   }, [practiceId]);
+
+  useEffect(() => {
+    if (!practiceId) return;
+    const tz = practice?.timezone || 'Africa/Johannesburg';
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    void getPracticeWideAppointments(practiceId, { fromDate: today, toDate: today }).then((rows) =>
+      setTodayAppointments(rows.filter(isTodayAppointment)),
+    );
+  }, [practice?.timezone, practiceId, appointment.id]);
 
   useEffect(() => {
     if (panel !== 'reschedule' || !practiceId) return;
@@ -441,37 +458,15 @@ export const ClinicAppointmentSheet: React.FC<Props> = ({ appointment, onClose, 
                       <div className="min-w-0 flex-1">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8FA0B6]">Room</p>
                         {canManage && rooms.length > 0 && !isTerminal ? (
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void saveRoom('')}
-                              className={clsx(
-                                'rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition',
-                                !roomId
-                                  ? 'bg-anixi-green text-white ring-anixi-green'
-                                  : 'bg-white text-[#344256] ring-[#e1e7ef] hover:bg-[#f8fafc]',
-                              )}
-                            >
-                              Unassigned
-                            </button>
-                            {rooms.map((room) => (
-                              <button
-                                key={room.id}
-                                type="button"
-                                disabled={busy}
-                                onClick={() => void saveRoom(room.id)}
-                                className={clsx(
-                                  'rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition',
-                                  roomId === room.id
-                                    ? 'bg-anixi-green text-white ring-anixi-green'
-                                    : 'bg-white text-[#344256] ring-[#e1e7ef] hover:bg-[#f8fafc]',
-                                )}
-                              >
-                                {room.name}
-                              </button>
-                            ))}
-                          </div>
+                          <RoomAssignmentPicker
+                            practice={practice}
+                            appointment={appointment}
+                            rooms={rooms}
+                            todayAppointments={todayAppointments}
+                            selectedRoomId={roomId}
+                            disabled={busy}
+                            onSelect={(id) => void saveRoom(id)}
+                          />
                         ) : (
                           <p className="mt-0.5 text-sm font-semibold text-[#344256]">
                             {currentRoom?.name || 'Unassigned'}
