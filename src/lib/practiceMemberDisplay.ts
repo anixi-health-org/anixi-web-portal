@@ -5,6 +5,51 @@ import { formatRoleList, normalizeMemberRoles } from './practiceRoles';
 /** Roles that use the Dr. honorific in headers and greetings (registered medical practitioners). */
 const DOCTOR_HONORIFIC_ROLES: PracticeRole[] = ['doctor', 'locum'];
 
+const PLACEHOLDER_DISPLAY_NAMES = new Set([
+  'admin',
+  'clinic',
+  'clinic admin',
+  'clinic administrator',
+  'clinician',
+  'doctor',
+  'team member',
+  'there',
+]);
+
+export function isPlaceholderDisplayName(name?: string | null): boolean {
+  const normalized = (name || '').trim().toLowerCase();
+  return !normalized || PLACEHOLDER_DISPLAY_NAMES.has(normalized);
+}
+
+function titleCaseWord(word: string): string {
+  if (!word) return word;
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+}
+
+function displayNameFromEmail(email?: string | null): string | undefined {
+  const trimmed = (email || '').trim();
+  if (!trimmed || !trimmed.includes('@')) return undefined;
+  const local = trimmed.split('@')[0]?.replace(/[._+-]+/g, ' ').trim();
+  if (!local || isPlaceholderDisplayName(local)) return undefined;
+  return local.split(/\s+/).filter(Boolean).map(titleCaseWord).join(' ');
+}
+
+/** Prefer roster / profile names over generic account labels like "Clinic". */
+export function resolvePracticeMemberDisplayName(options: {
+  userDisplayName?: string | null;
+  memberDisplayName?: string | null;
+  memberEmail?: string | null;
+  userEmail?: string | null;
+}): string | undefined {
+  for (const candidate of [options.memberDisplayName, options.userDisplayName]) {
+    const trimmed = candidate?.trim();
+    if (trimmed && !isPlaceholderDisplayName(trimmed)) return trimmed;
+  }
+  return (
+    displayNameFromEmail(options.memberEmail) ?? displayNameFromEmail(options.userEmail) ?? undefined
+  );
+}
+
 export function memberUsesDoctorHonorific(roles: PracticeRole[]): boolean {
   const normalized = normalizeMemberRoles('delegate', roles);
   return normalized.some((role) => DOCTOR_HONORIFIC_ROLES.includes(role));

@@ -28,6 +28,7 @@ import { ClinicErrorBoundary } from './clinic/ClinicErrorBoundary';
 import {
   practiceMemberHeaderLabel,
   practiceMemberSubtitle,
+  resolvePracticeMemberDisplayName,
   workspaceRoleSubtitle,
 } from '../lib/practiceMemberDisplay';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
@@ -229,7 +230,15 @@ const ClinicAdminShell: React.FC = () => {
   };
 
   const closeMobile = () => setMobileNavOpen(false);
-  const profileLabel = practiceMemberHeaderLabel(user?.displayName, roles);
+  const profileLabel = practiceMemberHeaderLabel(
+    resolvePracticeMemberDisplayName({
+      userDisplayName: user?.displayName,
+      memberDisplayName: practiceSession?.member?.displayName,
+      memberEmail: practiceSession?.member?.email,
+      userEmail: user?.email,
+    }),
+    roles,
+  );
   const clinicName = practiceSession?.practice?.name || 'Your clinic';
   const memberSubtitle =
     workspaceRoleSubtitle(roles, 'clinic', practiceSession?.practice?.name) ?? practiceMemberSubtitle(roles);

@@ -18,6 +18,7 @@ import {
   memberUsesDoctorHonorific,
   practiceMemberHeaderLabel,
   practiceMemberSubtitle,
+  resolvePracticeMemberDisplayName,
   workspaceRoleSubtitle,
 } from '../../lib/practiceMemberDisplay';
 
@@ -52,12 +53,19 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
   const workspace =
     location.pathname === '/clinic' || location.pathname.startsWith('/clinic/') ? 'clinic' : 'clinical';
   const practiceName = practiceSession?.practice?.tradingName || practiceSession?.practice?.name;
+  const personalDisplayName = resolvePracticeMemberDisplayName({
+    userDisplayName: user?.displayName,
+    memberDisplayName: practiceSession?.member?.displayName,
+    memberEmail: practiceSession?.member?.email,
+    userEmail: user?.email,
+  });
   // The role for the workspace on screen, with the practice, so two roles never blur together.
   const roleSubtitle =
     workspaceRoleSubtitle(roles, workspace, practiceName, {
       isClinician: practiceSession?.member?.isClinician === true,
     }) ?? practiceMemberSubtitle(roles);
   const displayName =
+    personalDisplayName ||
     user?.displayName ||
     (isCaregiver ? 'Caregiver' : roleSubtitle || (isClinicAdmin ? 'Admin' : 'Team member'));
   const initial = displayName.charAt(0).toUpperCase();
@@ -67,11 +75,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
     displayLabel ||
     (isCaregiver || isMarketPartner
       ? shortName
-      : roleSubtitle
-        ? practiceMemberHeaderLabel(displayName, roles)
-        : isClinicAdmin
-          ? shortName
-          : practiceMemberHeaderLabel(displayName, roles));
+      : practiceMemberHeaderLabel(displayName, roles));
   const headerSubtitle =
     subtitle ||
     (isCaregiver
