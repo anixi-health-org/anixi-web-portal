@@ -18,6 +18,10 @@ function approveLabel(type: string): string {
   if (type === 'message_reply') return 'Approve & send';
   if (type === 'clinical_report') return 'Apply to report';
   if (type === 'clinical_note') return 'Apply to note';
+  if (type === 'schedule_appointment') return 'Approve & book';
+  if (type === 'add_patient') return 'Approve & add';
+  if (type === 'invite_member') return 'Approve & invite';
+  if (type === 'patient_instructions') return 'Approve & send';
   return 'Approve';
 }
 

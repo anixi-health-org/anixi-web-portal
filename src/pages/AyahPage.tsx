@@ -61,6 +61,17 @@ function formatTime(): string {
   return `${h % 12 || 12}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
 }
 
+/** What Ayah tells the clinician once an approved draft has been carried out. */
+const APPROVED_OUTCOME: Record<string, string> = {
+  schedule_appointment: 'Booked. The appointment is on your calendar.',
+  add_patient: 'Patient added to your practice.',
+  invite_member: 'Invite sent.',
+  referral: 'Referral letter saved as a draft note. Open the patient chart to finish and print it.',
+  handoff: 'Handoff saved as a draft note on the patient chart.',
+  care_plan: 'Care plan saved and active.',
+  patient_instructions: 'Instructions sent to the patient.',
+};
+
 export const AyahPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, practiceSession } = useAuth();
@@ -361,8 +372,31 @@ export const AyahPage: React.FC = () => {
     draft: DoctorAgentDraft,
     decision: 'approved' | 'rejected',
   ) => {
-    const resolved = await resolveDoctorDraft(draft.id, decision);
+    let resolved: Awaited<ReturnType<typeof resolveDoctorDraft>>;
+    try {
+      resolved = await resolveDoctorDraft(draft.id, decision);
+    } catch (err) {
+      // Approving now really books, adds or invites, so a refusal must be visible.
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-draft-error`,
+          role: 'assistant',
+          content: `That could not be done: ${err instanceof Error ? err.message : 'please try again.'}`,
+          time: formatTime(),
+        },
+      ]);
+      await loadDrafts();
+      return;
+    }
     const draftType = resolved.type ?? draft.type;
+    const outcome = decision === 'approved' && resolved.result ? APPROVED_OUTCOME[draftType] : undefined;
+    if (outcome) {
+      setMessages((prev) => [
+        ...prev,
+        { id: `${Date.now()}-draft-done`, role: 'assistant', content: outcome, time: formatTime() },
+      ]);
+    }
     if (decision === 'approved' && draftType) {
       notifyDraftApproved({
         draftId: draft.id,
