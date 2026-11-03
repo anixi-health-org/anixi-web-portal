@@ -7,6 +7,15 @@ type Props = {
   onResolve: (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => void;
 };
 
+/** Wording the server attaches to Ayah's practice actions (move a visit, sick note, ...). */
+function actionCopy(draft: DoctorAgentDraft): { title?: string; action?: string } {
+  const copy = draft.payload?.copy as { title?: unknown; action?: unknown } | undefined;
+  return {
+    title: typeof copy?.title === 'string' ? copy.title : undefined,
+    action: typeof copy?.action === 'string' ? copy.action : undefined,
+  };
+}
+
 function draftLabel(type: string): string {
   if (type === 'clinical_report') return 'Consultation report (H&P)';
   if (type === 'clinical_note') return 'Clinical note (SOAP)';
@@ -36,7 +45,7 @@ export function AyahDraftReview({ drafts, onResolve }: Props) {
       {drafts.slice(0, 3).map((draft) => (
         <article key={draft.id} className="rounded-xl bg-[#fff8eb] px-3 py-3 ring-1 ring-amber-100">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900">
-            AI-generated draft · {draftLabel(draft.type)}
+            AI-generated draft · {actionCopy(draft).title ?? draftLabel(draft.type)}
           </p>
           <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-[#5b4a2a]">
             {draft.preview || 'Draft is ready. Open it before anything is saved or sent.'}
@@ -48,7 +57,7 @@ export function AyahDraftReview({ drafts, onResolve }: Props) {
               onClick={() => onResolve(draft, 'approved')}
             >
               <CheckIcon className="h-3.5 w-3.5" />
-              {approveLabel(draft.type)}
+              {actionCopy(draft).action ?? approveLabel(draft.type)}
             </button>
             <button
               type="button"
