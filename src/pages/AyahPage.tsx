@@ -390,7 +390,11 @@ export const AyahPage: React.FC = () => {
       return;
     }
     const draftType = resolved.type ?? draft.type;
-    const outcome = decision === 'approved' && resolved.result ? APPROVED_OUTCOME[draftType] : undefined;
+    const serverDone = (resolved.payload?.copy as { done?: unknown } | undefined)?.done;
+    const outcome =
+      decision === 'approved' && resolved.result
+        ? (APPROVED_OUTCOME[draftType] ?? (typeof serverDone === 'string' ? serverDone : undefined))
+        : undefined;
     if (outcome) {
       setMessages((prev) => [
         ...prev,
