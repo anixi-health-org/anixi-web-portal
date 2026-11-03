@@ -432,6 +432,7 @@ export async function djangoResolveDoctorDraft(draftId: string, decision: 'appro
     patientId?: string | null;
     appointmentId?: string | null;
     sent?: boolean;
+    result?: Record<string, unknown> | null;
   }>(res);
 }
 

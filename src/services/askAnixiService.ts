@@ -64,6 +64,8 @@ export type ResolvedDoctorDraftResult = {
   appointmentId?: string | null;
   status?: string;
   sent?: boolean;
+  /** What approving did (for example the appointment or patient it created). */
+  result?: Record<string, unknown> | null;
 };
 
 function normalizeDoctorDraft(row: Record<string, unknown>): DoctorAgentDraft {
@@ -155,6 +157,7 @@ export async function resolveDoctorDraft(
       patientId: result?.patientId ?? null,
       appointmentId: result?.appointmentId ?? null,
       sent: result?.sent,
+      result: result?.result ?? null,
     };
   }
   // Firebase Functions path removed.
