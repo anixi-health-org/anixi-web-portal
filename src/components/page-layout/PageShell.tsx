@@ -1,5 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
+import { portalPageBounds, portalPageScrollPad } from '../../lib/portalGlass';
 
 interface PageShellProps {
   children: React.ReactNode;
@@ -21,7 +22,9 @@ export const PageShell: React.FC<PageShellProps> = ({
   return (
     <div
       className={clsx(
-        'relative mx-auto w-full animate-portal-fade-in px-4 py-4 sm:px-6 sm:py-5 lg:px-8',
+        'relative z-[1] mx-auto w-full animate-portal-fade-in px-4 py-4 sm:px-6 sm:py-5 lg:px-8',
+        portalPageBounds,
+        portalPageScrollPad,
         widthClass,
         className,
       )}

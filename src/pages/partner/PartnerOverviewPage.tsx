@@ -206,8 +206,8 @@ export const PartnerOverviewPage: React.FC = () => {
         )}
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-3">
+      <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-5">
+        <div className="min-w-0 space-y-6 lg:col-span-3">
           {completeness.items.some((item) => !item.done) ? (
             <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5 shadow-soft sm:p-6">
               <div className="flex items-center justify-between gap-3">

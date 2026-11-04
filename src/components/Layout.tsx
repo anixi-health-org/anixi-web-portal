@@ -298,13 +298,20 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
           <main
             className={clsx(
-              'portal-canvas flex-1',
+              'portal-canvas relative z-10 min-w-0 flex-1',
               location.pathname === '/ayah' || location.pathname === '/dashboard'
                 ? 'flex min-h-0 flex-col overflow-hidden'
-                : 'overflow-y-auto',
+                : 'overflow-x-hidden overflow-y-auto',
             )}
           >
-            {children || <Outlet />}
+            <div
+              className={clsx(
+                'min-w-0',
+                location.pathname === '/ayah' ? 'flex min-h-0 flex-1 flex-col' : undefined,
+              )}
+            >
+              {children || <Outlet />}
+            </div>
           </main>
         </div>
       </div>

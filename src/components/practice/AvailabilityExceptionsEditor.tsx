@@ -170,14 +170,16 @@ export const AvailabilityExceptionsEditor: React.FC<Props> = ({
           <p className="text-[12px] text-red-600">{error}</p>
         )}
 
-        <button
-          type="button"
-          onClick={() => void handleSave()}
-          disabled={saving}
-          className="inline-flex h-9 items-center rounded-lg bg-anixi-green px-3.5 text-xs font-semibold text-white hover:bg-[#365c4f] disabled:opacity-50"
-        >
-          {saving ? 'Saving…' : 'Add exception'}
-        </button>
+        <div className="flex justify-end border-t border-[#eef2f6] pt-4">
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={saving}
+            className="inline-flex items-center justify-center rounded-full bg-anixi-green px-6 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {saving ? 'Saving…' : 'Add exception'}
+          </button>
+        </div>
       </div>
 
       {upcoming.length === 0 ? (

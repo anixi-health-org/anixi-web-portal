@@ -97,7 +97,9 @@ export function ClinicAyahCommandBoard({
       <div className="mx-5 mt-3 flex items-center justify-between gap-3 px-1 py-1">
         <button type="button" onClick={onAskRoster} className="min-w-0 text-left">
           <p className="text-sm font-semibold text-[#1b2b2b]">
-            {loading ? '…' : `${stats?.rosterPatients ?? 0} patients on roster`}
+            {loading
+              ? '…'
+              : `${(stats?.rosterPatients ?? 0).toLocaleString()} patients on roster`}
           </p>
           <p className="mt-0.5 text-xs text-[#65758b]">Import charts or bulk CSV from chat</p>
         </button>
@@ -163,7 +165,9 @@ function Metric({
       className={`px-2 py-3 text-center hover:bg-white ${emphasize ? 'bg-amber-50' : ''}`}
     >
       {Icon ? <Icon className="mx-auto mb-0.5 h-4 w-4 text-[#65758b]" /> : null}
-      <p className="text-xl font-semibold tabular-nums text-[#1b2b2b]">{loading ? '…' : value}</p>
+      <p className="text-xl font-semibold tabular-nums text-[#1b2b2b]">
+        {loading ? '…' : value.toLocaleString()}
+      </p>
       <p className="mt-0.5 text-[11px] text-[#65758b]">{label}</p>
     </Link>
   );

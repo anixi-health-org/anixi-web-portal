@@ -170,7 +170,7 @@ export const PartnerOfferingsPage: React.FC = () => {
 
       <PartnerFlash message={message} tone={messageType} />
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-3">
           {rows.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#d9e0da] bg-white px-6 py-14 text-center shadow-soft">
@@ -227,7 +227,7 @@ export const PartnerOfferingsPage: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-6">
+                <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   <div className="sm:col-span-3">
                     <label className={partnerLabelClass}>Name</label>
                     <input
