@@ -17,7 +17,9 @@ import { usePermissions } from '../hooks/usePermissions';
 import {
   practiceMemberGreetingLabel,
   practiceMemberWelcomeName,
+  resolvePracticeMemberDisplayName,
 } from '../lib/practiceMemberDisplay';
+import { getTimeGreeting } from '../lib/greeting';
 import { loadAyahPatientChart } from '../services/ayahPatientChart';
 import {
   formatAskAnixiError,
@@ -166,14 +168,17 @@ export const AyahPage: React.FC = () => {
     },
   });
 
-  const firstName = practiceMemberWelcomeName(user?.displayName, roles);
-  const greetingName = practiceMemberGreetingLabel(user?.displayName, roles);
-  const greeting =
-    new Date().getHours() < 12
-      ? 'Good morning'
-      : new Date().getHours() < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+  const practiceTimezone =
+    practiceSession?.practice?.timezone?.trim() || 'Africa/Johannesburg';
+  const memberDisplayName = resolvePracticeMemberDisplayName({
+    userDisplayName: user?.displayName,
+    memberDisplayName: practiceSession?.member?.displayName,
+    memberEmail: practiceSession?.member?.email,
+    userEmail: user?.email,
+  });
+  const firstName = practiceMemberWelcomeName(memberDisplayName, roles);
+  const greetingName = practiceMemberGreetingLabel(memberDisplayName, roles);
+  const greeting = getTimeGreeting(new Date(), practiceTimezone);
 
   const scrollToBottom = () => {
     requestAnimationFrame(() => {
@@ -849,7 +854,7 @@ export const AyahPage: React.FC = () => {
         onClearPatient={() => applyPatientContext({})}
         onNewConversation={() =>
           resetToWelcome({
-            displayName: user?.displayName,
+            displayName: memberDisplayName,
             patientName: context.patientName,
           })
         }

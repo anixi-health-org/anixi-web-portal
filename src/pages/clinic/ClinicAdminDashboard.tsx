@@ -11,15 +11,28 @@ import {
 import { PageShell } from '../../components/page-layout';
 import { ClinicAdminSetupBanner } from '../../components/clinic/ClinicAdminSetupBanner';
 import { useAuth } from '../../hooks/AuthContext';
+import { usePermissions } from '../../hooks/usePermissions';
 import { useClinicSetupStatus } from '../../hooks/useClinicSetupStatus';
 import {
   getPracticeDashboardStats,
   type PracticeDashboardStats,
 } from '../../services/practiceDashboardService';
 import { PageLoadingState, StatCardsSkeleton, Skeleton } from '../../components/ui';
+import { glassPanelInteractive, glassStat } from '../../lib/portalGlass';
+import clsx from 'clsx';
+
+type QuickLink = {
+  to: string;
+  icon: typeof UserGroupIcon;
+  title: string;
+  description: string;
+  cta: string;
+  permission: 'manageMembers' | 'managePatients' | 'manageAppointments';
+};
 
 export const ClinicAdminDashboard: React.FC = () => {
   const { user, practiceSession } = useAuth();
+  const { can, isOwner, isAdministrator, isPracticeManager } = usePermissions();
   const practice = practiceSession?.practice;
   const practiceId = practice?.id;
   const setup = useClinicSetupStatus(practiceId);
@@ -59,35 +72,74 @@ export const ClinicAdminDashboard: React.FC = () => {
 
   const firstName = user?.displayName?.split(' ')[0] || 'there';
 
+  const canSeeTeam =
+    isOwner || isAdministrator || isPracticeManager || can('manageMembers');
+  const canSeePatients =
+    isOwner || isAdministrator || isPracticeManager || can('managePatients');
+  const canSeeSchedule =
+    isOwner || isAdministrator || isPracticeManager || can('manageAppointments');
+
   const statCards = [
-    {
+    canSeeTeam && {
       label: 'Team members',
       value: teamCount,
       hint: 'Active staff',
       icon: UserGroupIcon,
     },
-    {
+    canSeeTeam && {
       label: 'Pending invites',
       value: pendingInvites,
       hint: 'Awaiting signup',
       icon: UserPlusIcon,
     },
-    {
+    canSeePatients && {
       label: 'Patients',
       value: patientCount,
       hint: 'On clinic roster',
       icon: UsersIcon,
     },
-    {
+    canSeeSchedule && {
       label: 'Today',
       value: stats?.appointmentsToday ?? 0,
       hint: 'Appointments',
       icon: ClockIcon,
     },
-  ];
+  ].filter(Boolean) as {
+    label: string;
+    value: number;
+    hint: string;
+    icon: typeof UserGroupIcon;
+  }[];
+
+  const quickLinks: QuickLink[] = [
+    canSeeTeam && {
+      to: '/clinic/team',
+      icon: UserGroupIcon,
+      title: 'Team & doctors',
+      description: 'Invite clinicians and manage roles.',
+      cta: 'Manage team',
+      permission: 'manageMembers' as const,
+    },
+    canSeePatients && {
+      to: '/clinic/patients',
+      icon: UsersIcon,
+      title: 'Patient roster',
+      description: 'Import patients and send app invites.',
+      cta: 'Manage patients',
+      permission: 'managePatients' as const,
+    },
+    canSeeSchedule && {
+      to: '/clinic/schedule',
+      icon: CalendarDaysIcon,
+      title: 'Schedule',
+      description: 'Book and view appointments across doctors.',
+      cta: 'Open schedule',
+      permission: 'manageAppointments' as const,
+    },
+  ].filter(Boolean) as QuickLink[];
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       <p className="text-sm text-[#65758b]">
         Welcome back, <span className="font-medium text-[#344256]">{firstName}</span>.
         {!loading && (
@@ -111,7 +163,7 @@ export const ClinicAdminDashboard: React.FC = () => {
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}
-                className="rounded-2xl border border-[#e1e7ef] bg-white p-5 shadow-sm"
+                className={clsx(glassStat)}
               >
                 <Skeleton className="h-10 w-10 rounded-xl" />
                 <Skeleton className="mt-4 h-5 w-36" />
@@ -127,7 +179,7 @@ export const ClinicAdminDashboard: React.FC = () => {
         {statCards.map(({ label, value, hint, icon: Icon }) => (
           <div
             key={label}
-            className="flex items-start gap-4 rounded-2xl border border-[#e1e7ef] bg-white p-5 shadow-sm"
+            className={clsx(glassStat, 'flex items-start gap-4')}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eef4f1]">
               <Icon className="h-5 w-5 text-anixi-green" strokeWidth={1.75} />
@@ -143,34 +195,13 @@ export const ClinicAdminDashboard: React.FC = () => {
         ))}
       </div>
 
+      {quickLinks.length > 0 ? (
       <div className="mt-8 grid gap-4 lg:grid-cols-3">
-        {[
-          {
-            to: '/clinic/team',
-            icon: UserGroupIcon,
-            title: 'Team & doctors',
-            description: 'Invite clinicians and manage roles.',
-            cta: 'Manage team',
-          },
-          {
-            to: '/clinic/patients',
-            icon: UsersIcon,
-            title: 'Patient roster',
-            description: 'Import patients and send app invites.',
-            cta: 'Manage patients',
-          },
-          {
-            to: '/clinic/schedule',
-            icon: CalendarDaysIcon,
-            title: 'Schedule',
-            description: 'Book and view appointments across doctors.',
-            cta: 'Open schedule',
-          },
-        ].map(({ to, icon: Icon, title, description, cta }) => (
+        {quickLinks.map(({ to, icon: Icon, title, description, cta }) => (
           <Link
             key={to}
             to={to}
-            className="group flex flex-col rounded-2xl border border-[#e1e7ef] bg-white p-5 shadow-sm transition hover:border-anixi-green/30 hover:shadow-md"
+            className={clsx(glassPanelInteractive, 'group flex flex-col p-5')}
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eef4f1]">
               <Icon className="h-5 w-5 text-anixi-green" strokeWidth={1.75} />
@@ -184,9 +215,10 @@ export const ClinicAdminDashboard: React.FC = () => {
           </Link>
         ))}
       </div>
+      ) : null}
 
-      {pendingInvites > 0 && (
-        <div className="mt-6 rounded-2xl border border-[#e1e7ef] bg-white p-5 shadow-sm">
+      {pendingInvites > 0 && canSeeTeam && (
+        <div className={clsx(glassStat, 'mt-6')}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold text-[#344256]">
@@ -207,7 +239,7 @@ export const ClinicAdminDashboard: React.FC = () => {
       )}
 
       {stats && (
-        <div className="mt-6 rounded-2xl border border-[#e1e7ef] bg-white px-5 py-4 shadow-sm">
+        <div className={clsx(glassStat, 'mt-6 px-5 py-4')}>
           <p className="text-xs font-semibold uppercase tracking-wide text-[#94a3b8]">
             This week
           </p>

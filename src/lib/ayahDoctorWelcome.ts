@@ -53,6 +53,16 @@ export function isAyahWelcomeMessage(message: StoredAyahMessage): boolean {
 }
 
 /** Sessions that only contain an auto-generated morning briefing (pre-welcome UX). */
+/** Refresh the auto welcome when the user has not sent a message yet (keeps greeting in sync). */
+export function applyDoctorWelcomeWhenIdle(
+  messages: StoredAyahMessage[],
+  welcome: StoredAyahMessage,
+): StoredAyahMessage[] {
+  if (ayahChatHasUserMessages(messages)) return messages;
+  const rest = messages.filter((message) => message.id !== AYAH_WELCOME_MESSAGE_ID);
+  return [welcome, ...rest];
+}
+
 export function isLegacyAutoBriefSession(messages: StoredAyahMessage[]): boolean {
   if (messages.length === 0) return false;
   if (messages.some((message) => message.role === 'user')) return false;

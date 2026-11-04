@@ -153,7 +153,7 @@ export const ClinicAdminQueuePage: React.FC = () => {
   };
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       <PageHeader
         title="Front desk queue"
         description="Check patients in, assign rooms, and track who is waiting or with the clinician."
@@ -189,7 +189,7 @@ export const ClinicAdminQueuePage: React.FC = () => {
       {loading ? (
         <QueueTableSkeleton />
       ) : queue.length === 0 ? (
-        <div className="rounded-2xl border border-[#e1e7ef] bg-white px-6 py-14 text-center">
+        <div className="clinic-panel-pad px-6 py-14 text-center">
           <p className="text-base font-semibold text-[#344256]">No one in the queue for today</p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#65758b]">
             Today&apos;s confirmed appointments show up here so you can check patients in and assign
@@ -203,7 +203,7 @@ export const ClinicAdminQueuePage: React.FC = () => {
           </Link>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white">
+        <div className="overflow-hidden clinic-panel-pad">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-[#fafcfb] text-xs font-semibold uppercase tracking-wide text-[#65758b]">
               <tr>

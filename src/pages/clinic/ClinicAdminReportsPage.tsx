@@ -147,7 +147,7 @@ export const ClinicAdminReportsPage: React.FC = () => {
   const apptChartMax = Math.max(apptTotal, apptCompleted, apptPending, apptCancelled, 1);
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       {loading ? <ClinicReportsPageSkeleton /> : null}
 
       {!loading && allFailed ? (
@@ -214,7 +214,7 @@ export const ClinicAdminReportsPage: React.FC = () => {
 
           <div className="grid gap-6 lg:grid-cols-[1fr_minmax(220px,280px)]">
             <RosterClinicalMetricsGrid metrics={clinical} variant="practice" />
-            <div className="rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm">
+            <div className="clinic-panel-pad">
               <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
                 Visits in period
               </p>
@@ -269,7 +269,7 @@ export const ClinicAdminReportsPage: React.FC = () => {
             {statCards.map((card) => (
               <div
                 key={card.label}
-                className="rounded-2xl border border-[#e1e7ef] bg-white p-5 shadow-sm"
+                className="clinic-panel-pad"
               >
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#65758b]">
                   {card.label}
@@ -282,7 +282,7 @@ export const ClinicAdminReportsPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white shadow-sm">
+          <div className="mt-8 overflow-hidden clinic-panel-pad shadow-sm">
             <div className="border-b border-[#eef2f6] px-5 py-3">
               <p className="text-sm font-semibold text-[#1a4d4d]">Room utilization today</p>
               <p className="mt-0.5 text-xs text-[#65758b]">

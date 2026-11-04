@@ -69,6 +69,7 @@ import {
   resolveAyahThreadId,
   resolveClinicAnchors,
 } from '../../lib/buildCompanionContext';
+import { PageShell } from '../../components/page-layout';
 import {
   getPracticeDashboardStats,
   type PracticeDashboardStats,
@@ -174,6 +175,17 @@ export default function ClinicAyahPage() {
     [memberDisplayName, practiceName, practiceTimezone, roles],
   );
 
+  const welcomeSyncKey = useMemo(
+    () =>
+      [
+        memberDisplayName ?? '',
+        practiceName ?? '',
+        practiceTimezone,
+        roles.join(','),
+      ].join('\0'),
+    [memberDisplayName, practiceName, practiceTimezone, roles],
+  );
+
   const greetingName = practiceMemberGreetingLabel(memberDisplayName, roles);
   const greeting = getTimeGreeting(new Date(), practiceTimezone);
 
@@ -184,9 +196,15 @@ export default function ClinicAyahPage() {
       return;
     }
     const loaded = loadClinicAyahChat(user.id);
-    setMessages(applyClinicWelcomeWhenIdle(loaded, welcomeMessage));
+    const welcome = buildAyahClinicWelcomeMessage({
+      displayName: memberDisplayName,
+      practiceRoles: roles,
+      practiceName,
+      timeZone: practiceTimezone,
+    });
+    setMessages(applyClinicWelcomeWhenIdle(loaded, welcome));
     setHydrated(true);
-  }, [user?.id, welcomeMessage]);
+  }, [user?.id, welcomeSyncKey, memberDisplayName, practiceName, practiceTimezone, roles]);
 
   useEffect(() => {
     if (!user?.id || !hydrated) return;
@@ -850,7 +868,7 @@ export default function ClinicAyahPage() {
   const rosterCommand = CLINIC_ADMIN_COMMANDS.find((c) => c.id === 'panel');
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f8faf8] lg:flex-row">
+    <>
       {showAIDisclaimer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="relative mx-4 max-w-lg rounded-2xl bg-white p-6 shadow-xl">
@@ -900,43 +918,49 @@ export default function ClinicAyahPage() {
         </div>
       )}
 
-      <ClinicAyahCommandBoard
-        greeting={greeting}
-        greetingName={greetingName}
-        practiceId={practiceSession?.practice?.id}
-        onAskSetup={() => setupCommand && runCommand(setupCommand)}
-        onAskRoster={() => rosterCommand && runCommand(rosterCommand)}
-      />
+      <PageShell maxWidth="full" className="flex min-h-0 flex-1 flex-col py-4 sm:py-6 lg:py-8">
+        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden lg:min-h-[calc(100dvh-11.5rem)] lg:flex-row">
+          <ClinicAyahCommandBoard
+            greeting={greeting}
+            greetingName={greetingName}
+            practiceId={practiceSession?.practice?.id}
+            onAskSetup={() => setupCommand && runCommand(setupCommand)}
+            onAskRoster={() => rosterCommand && runCommand(rosterCommand)}
+          />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="border-b border-[#e1e7ef] bg-white px-4 py-3 lg:hidden shrink-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
-            {greeting}, {greetingName}
-          </p>
+          <div className="clinic-ayah-chat-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="shrink-0 border-b border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-3 lg:hidden">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
+                {greeting}, {greetingName}
+              </p>
+            </div>
+
+            <AyahWorkspace
+              commandScope="clinic"
+              conversationTitle={practiceName ?? 'Your practice'}
+              context={context}
+              messages={messages}
+              streaming={streaming}
+              hydrated={hydrated}
+              input={input}
+              onInputChange={setInput}
+              onSend={(text) => void handleSendWithFile(text)}
+              onCommand={runCommand}
+              onClearPatient={() =>
+                setContext({ ...contextRef.current, patientId: undefined, patientName: undefined })
+              }
+              onNewConversation={resetToWelcome}
+              onFileUpload={handleFileUpload}
+              scrollRef={scrollRef}
+              pendingUnichart={pendingUnichart}
+              onConfirmUnichart={() => void onConfirmUnichart()}
+              onDismissUnichart={() => setPendingUnichart(null)}
+              pendingDrafts={pendingDrafts}
+              onResolveDraft={(draft, decision) => void resolveDraft(draft, decision)}
+            />
+          </div>
         </div>
-
-        <AyahWorkspace
-          commandScope="clinic"
-          conversationTitle={practiceName ?? 'Your practice'}
-          context={context}
-          messages={messages}
-          streaming={streaming}
-          hydrated={hydrated}
-          input={input}
-          onInputChange={setInput}
-          onSend={(text) => void handleSendWithFile(text)}
-          onCommand={runCommand}
-          onClearPatient={() => setContext({ ...contextRef.current, patientId: undefined, patientName: undefined })}
-          onNewConversation={resetToWelcome}
-          onFileUpload={handleFileUpload}
-          scrollRef={scrollRef}
-          pendingUnichart={pendingUnichart}
-          onConfirmUnichart={() => void onConfirmUnichart()}
-          onDismissUnichart={() => setPendingUnichart(null)}
-          pendingDrafts={pendingDrafts}
-          onResolveDraft={(draft, decision) => void resolveDraft(draft, decision)}
-        />
-      </div>
-    </div>
+      </PageShell>
+    </>
   );
 }

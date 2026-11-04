@@ -10,6 +10,23 @@ export const SA_PROVINCES = [
   { value: 'western cape', label: 'Western Cape' },
 ] as const;
 
+/** Canonical SA province slug for selects (`gauteng`, etc.). Accepts labels from legacy data. */
+export function normalizeSaProvince(value: string | undefined | null): string {
+  const trimmed = String(value ?? '').trim();
+  if (!trimmed) return '';
+  const lower = trimmed.toLowerCase();
+  const byValue = SA_PROVINCES.find((p) => p.value === lower);
+  if (byValue) return byValue.value;
+  const byLabel = SA_PROVINCES.find((p) => p.label.toLowerCase() === lower);
+  return byLabel?.value ?? lower;
+}
+
+export function saProvinceLabel(value: string | undefined | null): string {
+  const normalized = normalizeSaProvince(value);
+  if (!normalized) return '';
+  return SA_PROVINCES.find((p) => p.value === normalized)?.label ?? String(value ?? '').trim();
+}
+
 export const SA_MEDICAL_SCHEMES = [
   'Discovery Health',
   'Bonitas',

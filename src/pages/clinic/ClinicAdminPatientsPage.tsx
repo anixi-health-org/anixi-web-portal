@@ -357,15 +357,15 @@ export const ClinicAdminPatientsPage: React.FC = () => {
   ) : null;
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       {!canManagePatients ? (
-        <div className="mt-2 rounded-2xl border border-[#e1e7ef] bg-white p-5 text-sm text-[#65758b]">
+        <div className="mt-2 clinic-panel-pad p-5 text-sm text-[#65758b]">
           You can view the clinic roster but don&apos;t have permission to import patients.
         </div>
       ) : null}
 
       {practice.clinicCode ? (
-        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[#e1e7ef] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 clinic-panel-pad px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
               Clinic activation code
@@ -470,7 +470,7 @@ export const ClinicAdminPatientsPage: React.FC = () => {
             onClear={clearSelection}
           />
         ) : null}
-        <div className="overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white shadow-sm">
+        <div className="overflow-hidden clinic-panel-pad shadow-sm">
           {loading ? (
             <DataTablePageSkeleton columns={6} rows={8} />
           ) : patients.length === 0 ? (

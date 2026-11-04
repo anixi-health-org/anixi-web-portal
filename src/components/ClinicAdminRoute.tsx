@@ -2,14 +2,26 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { AppShellSkeleton } from './ui/Skeleton';
 import { useAuth } from '../hooks/AuthContext';
-import { isClinicOwner, usesClinicAdminPortal } from '../lib/doctorAccess';
+import {
+  isClinicOwner,
+  professionalHomePath,
+  usesClinicAdminPortal,
+} from '../lib/doctorAccess';
+import type { Doctor } from '../types';
 
 type ClinicAdminRouteProps = {
   children: React.ReactNode;
 };
 
 export const ClinicAdminRoute: React.FC<ClinicAdminRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoading, practiceSession, clinicOnboardingComplete } = useAuth();
+  const {
+    isAuthenticated,
+    isLoading,
+    user,
+    practiceSession,
+    joinIntent,
+    clinicOnboardingComplete,
+  } = useAuth();
 
   if (isLoading) {
     return <AppShellSkeleton />;
@@ -20,7 +32,19 @@ export const ClinicAdminRoute: React.FC<ClinicAdminRouteProps> = ({ children }) 
   }
 
   if (!usesClinicAdminPortal(practiceSession)) {
-    return <Navigate to="/dashboard" replace />;
+    const fallback =
+      user?.role === 'doctor'
+        ? professionalHomePath(user as Doctor, {
+            joinIntent,
+            hasPractice: Boolean(practiceSession),
+            clinicOnboardingComplete,
+            isClinicOwner: isClinicOwner(practiceSession),
+            practiceSession,
+          })
+        : user?.role === 'caregiver'
+          ? '/caregiver'
+          : '/ayah';
+    return <Navigate to={fallback} replace />;
   }
 
   // Staff joining an existing clinic skip the owner's setup wizard.

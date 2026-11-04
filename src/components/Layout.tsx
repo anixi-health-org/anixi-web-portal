@@ -65,7 +65,7 @@ function NavLink({
       className={clsx(
         'group flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-[14px] font-medium leading-snug transition-all duration-200',
         active
-          ? 'bg-white text-[#344256] shadow-sm'
+          ? 'portal-nav-active text-[#344256]'
           : 'text-white/90 hover:bg-white/15 hover:text-white hover:shadow-sm'
       )}
     >
@@ -226,17 +226,17 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f8fafc]">
-      <aside className="hidden md:fixed md:inset-y-0 md:flex md:w-64 md:flex-col bg-anixi-green">
+    <div className="flex h-screen overflow-hidden bg-[var(--portal-bg-base)]">
+      <aside className="portal-sidebar portal-sidebar--desktop fixed inset-y-0 left-0">
         <div className="border-b border-white/10 px-4 py-5">
           <AnixiLogo variant="sidebar" />
         </div>
         {sidebarNav()}
       </aside>
 
-      <div className="flex min-w-0 flex-1 md:pl-64">
+      <div className="flex min-w-0 flex-1 pl-0 md:pl-64">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-[#e1e7ef] bg-white">
+          <header className="glass-header sticky top-0 z-30">
           <div className="flex h-16 items-center gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
             <button
               type="button"
@@ -247,7 +247,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
               <Bars3Icon className="h-5 w-5" />
             </button>
             <div className="min-w-0 flex-1 md:max-w-[min(320px,30vw)] md:flex-none">
-              <h1 className="truncate font-heading text-lg font-bold tracking-tight text-[#1a4d4d] sm:text-xl md:text-2xl">
+              <h1 className="truncate font-heading text-lg font-bold tracking-tight text-[var(--portal-heading)] sm:text-xl md:text-2xl">
                 {practiceName}
               </h1>
             </div>
@@ -274,7 +274,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
               onClick={closeMobile}
               aria-label="Close navigation"
             />
-            <div className="absolute left-0 top-0 flex h-full w-[min(280px,88vw)] flex-col bg-anixi-green shadow-2xl">
+            <div className="portal-sidebar absolute left-0 top-0 flex h-full w-[min(280px,88vw)] flex-col shadow-2xl">
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
                 <AnixiLogo variant="sidebar" linkTo="/ayah" onClick={closeMobile} />
                 <button
@@ -298,7 +298,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
           <main
             className={clsx(
-              'flex-1',
+              'portal-canvas flex-1',
               location.pathname === '/ayah' || location.pathname === '/dashboard'
                 ? 'flex min-h-0 flex-col overflow-hidden'
                 : 'overflow-y-auto',
