@@ -16,10 +16,15 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   badge,
   className,
 }) => (
-  <div className={clsx('mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between', className)}>
+  <div
+    className={clsx(
+      'mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between animate-portal-rise',
+      className,
+    )}
+  >
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-heading text-xl font-bold tracking-tight text-[#344256] sm:text-2xl">
+        <h2 className="font-heading text-xl font-bold tracking-tight text-[var(--portal-heading)] sm:text-2xl">
           {title}
         </h2>
         {badge}

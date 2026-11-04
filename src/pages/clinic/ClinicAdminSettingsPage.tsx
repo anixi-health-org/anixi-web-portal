@@ -288,14 +288,14 @@ export const ClinicAdminSettingsPage: React.FC = () => {
 
   if (authLoading || !practice) {
     return (
-      <PageShell maxWidth="wide" className="py-6 sm:py-8">
+      <PageShell maxWidth="full" className="py-6 sm:py-8">
         <SettingsPageSkeleton />
       </PageShell>
     );
   }
 
   return (
-    <PageShell maxWidth="wide" className="py-6 pb-10 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 pb-10 sm:py-8">
       {toast.visible && (
         <Toast
           message={toast.message}
@@ -328,7 +328,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
           {activeTab === 'profile' && (
             <div className="space-y-6">
               <LetterheadSetupBanner doctor={doctor} practice={practice} className="rounded-2xl" />
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Letterhead & logo
                 </p>
@@ -350,7 +350,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                   </p>
                 )}
               </section>
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Clinic identity
                 </p>
@@ -432,7 +432,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Billing & documents
                 </p>
@@ -486,7 +486,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Patient activation
                 </p>
@@ -541,7 +541,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                 </p>
               </section>
 
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Locations
                 </p>
@@ -686,7 +686,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                 ) : null}
               </div>
 
-              <div className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <div className="clinic-panel-pad p-5">
                 <label className="mb-2 block text-sm font-medium text-[#344256]">
                   Select doctor
                 </label>

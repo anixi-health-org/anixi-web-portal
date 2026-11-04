@@ -89,7 +89,7 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] px-3.5 py-2 text-sm text-[#65758b] transition-all hover:border-[#427160]/40 hover:bg-white hover:text-[#344256]"
+          className="glass-input flex items-center gap-2 px-3.5 py-2 text-sm text-[var(--portal-text-secondary)] transition-all hover:border-[#427160]/35 hover:text-[var(--portal-text)]"
           aria-label="Search patients"
         >
           <MagnifyingGlassIcon className="h-4 w-4 shrink-0" />
@@ -100,8 +100,8 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
       {(open || isExpanded) && (
         <div
           className={clsx(
-            'flex min-w-0 items-center gap-2 overflow-hidden rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] px-3 py-2',
-            isExpanded ? 'h-10 w-full' : 'w-56 sm:w-72 shadow-sm'
+            'glass-input flex min-w-0 items-center gap-2 overflow-hidden px-3 py-2 shadow-soft',
+            isExpanded ? 'h-10 w-full' : 'w-56 sm:w-72'
           )}
         >
           <MagnifyingGlassIcon className="h-4 w-4 shrink-0 text-[#65758b]" />
@@ -138,7 +138,7 @@ export const GlobalPatientSearch: React.FC<GlobalPatientSearchProps> = ({
       {showResults && (
         <div
           className={clsx(
-            'absolute top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white shadow-xl',
+            'glass-panel absolute top-full z-50 mt-2 overflow-hidden rounded-2xl shadow-elevated',
             isExpanded ? 'left-0 right-0' : 'right-0 w-72 sm:w-80'
           )}
         >

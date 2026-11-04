@@ -6,6 +6,7 @@ import {
   ClipboardDocumentListIcon,
   Cog6ToothIcon,
   DocumentTextIcon,
+  BookOpenIcon,
   HomeIcon,
   IdentificationIcon,
   LifebuoyIcon,
@@ -92,6 +93,13 @@ const mainNav: NavItem[] = [
   { section: 'care', name: 'Ayah', href: '/clinic/ayah', icon: SparklesIcon },
   {
     section: 'care',
+    name: 'Content library',
+    href: '/clinic/content',
+    icon: BookOpenIcon,
+    requires: 'manageContent',
+  },
+  {
+    section: 'care',
     name: 'Team & doctors',
     href: '/clinic/team',
     icon: UserGroupIcon,
@@ -123,12 +131,14 @@ const mainNav: NavItem[] = [
     name: 'Reports',
     href: '/clinic/reports',
     icon: ChartBarIcon,
+    requires: 'viewBilling',
   },
   {
     section: 'admin',
     name: 'Clinic settings',
     href: '/clinic/settings',
     icon: Cog6ToothIcon,
+    requires: 'editBookingPolicies',
   },
   {
     section: 'admin',
@@ -165,7 +175,7 @@ function NavLink({
       className={clsx(
         'group flex w-full items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-[14px] font-medium leading-snug transition-all duration-200',
         active
-          ? 'bg-white text-[#344256] shadow-sm'
+          ? 'portal-nav-active text-[#344256]'
           : 'text-white/90 hover:bg-white/15 hover:text-white hover:shadow-sm'
       )}
     >
@@ -209,6 +219,15 @@ const ClinicAdminShell: React.FC = () => {
         }
         if (!item.requires) return true;
         if (isOwner || isPracticeManager) return true;
+        if (item.href === '/clinic/settings') {
+          return (
+            can('editBookingPolicies') ||
+            can('manageMembers') ||
+            can('manageAppointments') ||
+            can('manageSoftBlocks') ||
+            can('viewBilling')
+          );
+        }
         if (item.requires === 'editBookingPolicies' && can('viewBilling')) return true;
         if (item.requires === 'manageAppointments') return can('manageAppointments');
         if (item.requires === 'viewBilling') return can('viewBilling');
@@ -288,16 +307,16 @@ const ClinicAdminShell: React.FC = () => {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f0f4f2]">
-      <aside className="hidden md:fixed md:inset-y-0 md:flex md:w-64 md:flex-col bg-anixi-green">
+    <div className="flex h-screen overflow-hidden bg-[var(--portal-bg-base)]">
+      <aside className="portal-sidebar portal-sidebar--desktop fixed inset-y-0 left-0">
         <div className="border-b border-white/10 px-4 py-5">
           <AnixiLogo variant="sidebar" subtitle="CLINIC ADMIN" linkTo="/clinic" />
         </div>
         {sidebarNav()}
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col md:pl-64">
-        <header className="sticky top-0 z-30 border-b border-[#dfe6e1] bg-white shadow-sm shadow-[#1a4d4d]/5">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-0 md:pl-64">
+        <header className="glass-header sticky top-0 z-30">
           <div className="flex h-[4.25rem] items-center gap-4 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
@@ -308,7 +327,7 @@ const ClinicAdminShell: React.FC = () => {
               <Bars3Icon className="h-5 w-5" />
             </button>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate font-heading text-2xl font-bold tracking-tight text-[#1a4d4d] sm:text-[1.75rem]">
+              <h1 className="truncate font-heading text-2xl font-bold tracking-tight text-[var(--portal-heading)] sm:text-[1.75rem]">
                 {clinicName}
               </h1>
             </div>
@@ -324,7 +343,7 @@ const ClinicAdminShell: React.FC = () => {
               onClick={closeMobile}
               aria-label="Close navigation"
             />
-            <div className="absolute left-0 top-0 flex h-full w-[min(280px,88vw)] flex-col bg-anixi-green shadow-2xl">
+            <div className="portal-sidebar absolute left-0 top-0 flex h-full w-[min(280px,88vw)] flex-col shadow-2xl">
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
                 <AnixiLogo
                   variant="sidebar"
@@ -353,7 +372,7 @@ const ClinicAdminShell: React.FC = () => {
 
         <main
           className={clsx(
-            'flex-1',
+            'portal-canvas flex-1',
             isAyahRoute ? 'flex min-h-0 flex-col overflow-hidden' : 'overflow-y-auto',
           )}
         >

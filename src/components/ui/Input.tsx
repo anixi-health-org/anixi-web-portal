@@ -19,9 +19,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={clsx(
-            'w-full px-4 py-2 text-base rounded-lg border-2 transition-all duration-200',
-            'bg-white text-gray-900 placeholder-gray-400',
-            'border-gray-300 focus:border-[#425950] focus:ring-2 focus:ring-[#425950] focus:ring-opacity-20',
+            'glass-input w-full border px-4 py-2 text-base',
+            'placeholder:text-[var(--portal-text-secondary)]',
+            'focus:ring-2 focus:ring-[#425950]/15',
             error && 'border-red-500 focus:border-red-500 focus:ring-red-500',
             props.disabled && 'bg-gray-100 cursor-not-allowed opacity-60',
             className

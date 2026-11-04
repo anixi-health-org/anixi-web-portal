@@ -17,6 +17,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import React, { useRef, useState, type ComponentType, type SVGProps } from 'react';
+import clsx from 'clsx';
 import type { AskAnixiContext } from '../../services/askAnixiService';
 import type { StoredAyahMessage } from '../../lib/ayahChatStorage';
 import {
@@ -297,8 +298,15 @@ export function AyahWorkspace({
     onVoiceMode,
   };
 
+  const isClinicSurface = commandScope === 'clinic';
+
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#f7f6f3]">
+    <div
+      className={clsx(
+        'flex min-h-0 min-w-0 flex-1 flex-col',
+        isClinicSurface ? 'bg-transparent' : 'bg-[#f7f6f3]',
+      )}
+    >
       <input
         ref={fileInputRef}
         type="file"

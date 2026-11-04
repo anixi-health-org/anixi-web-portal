@@ -72,6 +72,7 @@ import ScreeningDaysPage from './pages/ScreeningDaysPage';
 import ScreeningDayDetailPage from './pages/ScreeningDayDetailPage';
 import ContentLibraryPage from './pages/ContentLibraryPage';
 import { ContentPermissionRoute } from './components/ContentPermissionRoute';
+import { ClinicOperationalSettingsGate } from './components/ClinicOperationalSettingsGate';
 import EmployerDashboardPage from './pages/employer/EmployerDashboardPage';
 import { EmployerRoute } from './components/EmployerRoute';
 import {
@@ -285,7 +286,14 @@ function App() {
                 </ClinicPermissionGate>
               }
             />
-            <Route path="reports" element={<ClinicAdminReportsPage />} />
+            <Route
+              path="reports"
+              element={
+                <ClinicPermissionGate requires="viewBilling">
+                  <ClinicAdminReportsPage />
+                </ClinicPermissionGate>
+              }
+            />
             <Route path="nursing" element={<NursingAgenciesPage />} />
             <Route
               path="audit"
@@ -306,7 +314,14 @@ function App() {
             <Route path="share" element={<Navigate to="/clinic" replace />} />
             <Route path="appointments" element={<Navigate to="/clinic/schedule" replace />} />
             <Route path="calendar" element={<Navigate to="/clinic/schedule" replace />} />
-            <Route path="settings" element={<ClinicAdminSettingsPage />} />
+            <Route
+              path="settings"
+              element={
+                <ClinicOperationalSettingsGate>
+                  <ClinicAdminSettingsPage />
+                </ClinicOperationalSettingsGate>
+              }
+            />
             <Route path="support" element={<Support />} />
             <Route path="change-password" element={<ChangePassword />} />
             <Route path="delete-account" element={<DeleteAccount />} />

@@ -7,10 +7,12 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 export const Card: React.FC<CardProps> = ({ children, className, variant = 'default', ...props }) => {
   const variants = {
-    default: 'bg-white rounded-2xl shadow-card border border-gray-100/80',
-    elevated: 'bg-white rounded-2xl shadow-elevated border border-gray-100',
-    alert: 'bg-red-50 rounded-2xl border-l-4 border-red-500 shadow-soft',
-    success: 'bg-green-50 rounded-2xl border-l-4 border-green-500 shadow-soft',
+    default: 'glass-panel rounded-2xl',
+    elevated: 'glass-panel rounded-2xl shadow-elevated',
+    alert:
+      'rounded-2xl border border-red-200/80 bg-red-50/90 shadow-soft backdrop-blur-md',
+    success:
+      'rounded-2xl border border-emerald-200/80 bg-emerald-50/90 shadow-soft backdrop-blur-md',
   };
   return (
     <div className={clsx(variants[variant], className)} {...props}>
@@ -20,7 +22,14 @@ export const Card: React.FC<CardProps> = ({ children, className, variant = 'defa
 };
 export const CardHeader: React.FC<CardProps> = ({ children, className, variant }) => {
   return (
-    <div className={clsx('px-6 py-4 border-b border-gray-200', variant === 'alert' && 'border-red-200', variant === 'success' && 'border-green-200', className)}>
+    <div
+      className={clsx(
+        'border-b border-[var(--glass-edge)] px-6 py-4',
+        variant === 'alert' && 'border-red-200',
+        variant === 'success' && 'border-green-200',
+        className,
+      )}
+    >
       {children}
     </div>
   );

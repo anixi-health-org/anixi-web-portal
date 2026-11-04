@@ -33,9 +33,9 @@ export const ClinicAdminTeamPage: React.FC = () => {
   ) : null;
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       {!canManage ? (
-        <div className="rounded-2xl border border-[#e1e7ef] bg-white p-5 text-sm text-[#65758b]">
+        <div className="clinic-panel-pad p-5 text-sm text-[#65758b]">
           You don&apos;t have permission to manage the clinic team. Ask a practice manager or owner.
         </div>
       ) : (

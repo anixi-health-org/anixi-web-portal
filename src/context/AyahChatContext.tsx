@@ -11,9 +11,11 @@ import { useAuth } from '../hooks/useAuth';
 import { normalizeMemberRoles } from '../lib/practiceRoles';
 import type { PracticeRole } from '../types';
 import {
+  applyDoctorWelcomeWhenIdle,
   buildAyahDoctorWelcomeMessage,
   isLegacyAutoBriefSession,
 } from '../lib/ayahDoctorWelcome';
+import { resolvePracticeMemberDisplayName } from '../lib/practiceMemberDisplay';
 import { formatAyahMessageContent } from '../lib/formatAyahReply';
 import { loadAyahChat, saveAyahChat, type StoredAyahMessage } from '../lib/ayahChatStorage';
 
@@ -36,10 +38,29 @@ function sanitizeMessages(messages: StoredAyahMessage[]): StoredAyahMessage[] {
 export function AyahChatProvider({ children }: { children: ReactNode }) {
   const { user, practiceSession } = useAuth();
   const practiceMember = practiceSession?.member;
+  const memberRolesKey = practiceMember?.roles?.join(',') ?? '';
   const practiceRoles = useMemo((): PracticeRole[] => {
     if (!practiceMember) return [];
     return normalizeMemberRoles(practiceMember.role, practiceMember.roles);
-  }, [practiceMember]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uid + role + roles key
+  }, [practiceMember?.uid, practiceMember?.role, memberRolesKey]);
+  const practiceTimezone =
+    practiceSession?.practice?.timezone?.trim() || 'Africa/Johannesburg';
+  const memberDisplayName = useMemo(
+    () =>
+      resolvePracticeMemberDisplayName({
+        userDisplayName: user?.displayName,
+        memberDisplayName: practiceMember?.displayName,
+        memberEmail: practiceMember?.email,
+        userEmail: user?.email,
+      }),
+    [
+      practiceMember?.displayName,
+      practiceMember?.email,
+      user?.displayName,
+      user?.email,
+    ],
+  );
   const [messages, setMessages] = useState<StoredAyahMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
@@ -47,13 +68,14 @@ export function AyahChatProvider({ children }: { children: ReactNode }) {
     (options?: { displayName?: string; patientName?: string }) => {
       setMessages([
         buildAyahDoctorWelcomeMessage({
-          displayName: options?.displayName ?? user?.displayName,
+          displayName: options?.displayName ?? memberDisplayName,
           patientName: options?.patientName,
           practiceRoles,
+          timeZone: practiceTimezone,
         }),
       ]);
     },
-    [practiceRoles, user?.displayName],
+    [memberDisplayName, practiceRoles, practiceTimezone],
   );
 
   useEffect(() => {
@@ -65,14 +87,17 @@ export function AyahChatProvider({ children }: { children: ReactNode }) {
 
     const loaded = sanitizeMessages(loadAyahChat(user.id));
     const welcome = buildAyahDoctorWelcomeMessage({
-      displayName: user.displayName,
+      displayName: memberDisplayName,
       practiceRoles,
+      timeZone: practiceTimezone,
     });
-    setMessages(
-      loaded.length === 0 || isLegacyAutoBriefSession(loaded) ? [welcome] : loaded,
-    );
+    if (loaded.length === 0 || isLegacyAutoBriefSession(loaded)) {
+      setMessages([welcome]);
+    } else {
+      setMessages(applyDoctorWelcomeWhenIdle(loaded, welcome));
+    }
     setHydrated(true);
-  }, [practiceRoles, user?.id, user?.displayName]);
+  }, [memberDisplayName, practiceRoles, practiceTimezone, user?.id]);
 
   useEffect(() => {
     if (!user?.id || !hydrated) return;

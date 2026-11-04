@@ -163,14 +163,14 @@ export const ClinicAdminClaimsPage: React.FC = () => {
   if (!practice) return null;
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       <PageHeader
         title="Medical aid claims"
         description="Clinic billing prepares scheme packs from practice invoices."
       />
 
       {!canManage ? (
-        <p className="mt-6 rounded-2xl border border-[#e1e7ef] bg-white p-5 text-sm text-[#65758b]">
+        <p className="mt-6 clinic-panel-pad p-5 text-sm text-[#65758b]">
           You don&apos;t have billing permission to manage claims.
         </p>
       ) : loading ? (
@@ -186,7 +186,7 @@ export const ClinicAdminClaimsPage: React.FC = () => {
           {(form.invoiceId || editingClaimId) && (
             <form
               onSubmit={(event) => void handleSaveForm(event)}
-              className="rounded-2xl border border-[#e1e7ef] bg-white p-5"
+              className="clinic-panel-pad p-5"
             >
               <h2 className="text-lg font-semibold text-[#344256]">
                 {editingClaimId ? 'Edit claim' : 'New claim'}
@@ -289,7 +289,7 @@ export const ClinicAdminClaimsPage: React.FC = () => {
                 No claims yet. Create one from an invoice below, or add invoices first.
               </p>
             ) : (
-              <div className="overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white">
+              <div className="overflow-hidden clinic-panel-pad">
                 <table className="min-w-full text-left text-sm">
                   <thead className="bg-[#fafcfb] text-xs font-semibold uppercase tracking-wide text-[#65758b]">
                     <tr>
@@ -355,7 +355,7 @@ export const ClinicAdminClaimsPage: React.FC = () => {
                 No clinic invoices yet. Create invoices first, then prepare medical aid packs here.
               </p>
             ) : (
-            <div className="overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white">
+            <div className="overflow-hidden clinic-panel-pad">
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-[#fafcfb] text-xs font-semibold uppercase tracking-wide text-[#65758b]">
                   <tr>

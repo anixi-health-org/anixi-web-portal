@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import { PracticePermissions, PracticeRole } from '../types';
 import {
@@ -16,13 +17,21 @@ export const usePermissions = () => {
   const { practiceSession, joinIntent, user } = useAuth();
   const member = practiceSession?.member;
   const role: PracticeRole | null = member?.role ?? null;
-  const roles =
-    member && role != null ? normalizeMemberRoles(role, member.roles) : [];
+  const memberRolesKey = member?.roles?.join(',') ?? '';
+  const roles = useMemo((): PracticeRole[] => {
+    if (!member || role == null) return [];
+    return normalizeMemberRoles(role, member.roles);
+    // member.roles identity changes often; memberRolesKey captures effective roles.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uid + role + roles key
+  }, [member?.uid, role, memberRolesKey]);
   const rawPermissions = member?.permissions;
-  const permissions =
-    roles.length > 0
-      ? normalizePermissions(rawPermissions ?? undefined, roles)
-      : EMPTY_PERMISSIONS;
+  const permissions = useMemo(
+    () =>
+      roles.length > 0
+        ? normalizePermissions(rawPermissions ?? undefined, roles)
+        : EMPTY_PERMISSIONS,
+    [rawPermissions, roles],
+  );
   const orgType = practiceSession?.practice?.orgType ?? 'solo';
   const clinicEmployed = isClinicEmployedClinician(practiceSession, {
     joinIntent,
