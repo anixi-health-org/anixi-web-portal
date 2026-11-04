@@ -7,7 +7,6 @@ import type { StoredAyahMessage } from './ayahChatStorage';
 
 describe('ayahDoctorWelcomeContent', () => {
   it('uses practice timezone for greeting when provided', () => {
-    const at = new Date('2026-03-02T18:31:00.000Z');
     const content = ayahDoctorWelcomeContent({
       greeting: 'Good evening',
       displayName: 'Dr Adama Jarjusey',
