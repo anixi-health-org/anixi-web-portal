@@ -161,6 +161,8 @@ export const AyahPage: React.FC = () => {
           time: formatTime(),
         },
       ]);
+      // "Yes, approve it" on a call runs the draft: refresh the review cards.
+      void loadDrafts();
     },
   });
 

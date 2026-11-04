@@ -5,6 +5,7 @@ import { ClinicAyahCommandBoard } from '../../components/clinic/ClinicAyahComman
 import { useAskAnixi } from '../../context/AskAnixiContext';
 import { useAuth } from '../../hooks/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useAyahPracticeDrafts } from '../../hooks/useAyahPracticeDrafts';
 import {
   applyClinicWelcomeWhenIdle,
   buildAyahClinicWelcomeMessage,
@@ -257,6 +258,17 @@ export default function ClinicAyahPage() {
     [formatTime],
   );
 
+  // Actions Ayah drafted (move a visit, block time, invoices, team roles...) wait here for approval.
+  const onDraftOutcome = useCallback(
+    (text: string) =>
+      setMessages((prev) => [
+        ...prev,
+        { id: `${Date.now()}-draft`, role: 'assistant', content: text, time: formatTime() },
+      ]),
+    [formatTime],
+  );
+  const { pendingDrafts, loadDrafts, resolveDraft } = useAyahPracticeDrafts(onDraftOutcome);
+
   const commitClinicImportSession = useCallback(
     (payload: {
       summary: string;
@@ -390,9 +402,10 @@ export default function ClinicAyahPage() {
       } finally {
         setStreaming(false);
         abortRef.current = null;
+        void loadDrafts();
       }
     },
-    [streaming, user, aiDisclaimerAccepted, practiceTimezone, formatTime],
+    [streaming, user, aiDisclaimerAccepted, practiceTimezone, formatTime, loadDrafts],
   );
 
   const runCommand = useCallback(
@@ -920,6 +933,8 @@ export default function ClinicAyahPage() {
           pendingUnichart={pendingUnichart}
           onConfirmUnichart={() => void onConfirmUnichart()}
           onDismissUnichart={() => setPendingUnichart(null)}
+          pendingDrafts={pendingDrafts}
+          onResolveDraft={(draft, decision) => void resolveDraft(draft, decision)}
         />
       </div>
     </div>
