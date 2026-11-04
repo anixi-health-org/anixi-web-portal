@@ -372,12 +372,21 @@ const ClinicAdminShell: React.FC = () => {
 
         <main
           className={clsx(
-            'portal-canvas flex-1',
-            isAyahRoute ? 'flex min-h-0 flex-col overflow-hidden' : 'overflow-y-auto',
+            'portal-canvas relative z-10 min-w-0 flex-1',
+            isAyahRoute
+              ? 'flex min-h-0 flex-col overflow-hidden'
+              : 'overflow-x-hidden overflow-y-auto',
           )}
         >
           <ClinicErrorBoundary key={location.pathname}>
-            <Outlet />
+            <div
+              className={clsx(
+                'min-w-0',
+                isAyahRoute ? 'flex min-h-0 flex-1 flex-col' : undefined,
+              )}
+            >
+              <Outlet />
+            </div>
           </ClinicErrorBoundary>
         </main>
       </div>

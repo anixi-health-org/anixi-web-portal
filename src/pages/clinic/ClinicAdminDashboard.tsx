@@ -18,7 +18,7 @@ import {
   type PracticeDashboardStats,
 } from '../../services/practiceDashboardService';
 import { PageLoadingState, StatCardsSkeleton, Skeleton } from '../../components/ui';
-import { glassPanelInteractive, glassStat } from '../../lib/portalGlass';
+import { glassPanelInteractive, glassStat, portalStatGridLoose } from '../../lib/portalGlass';
 import clsx from 'clsx';
 
 type QuickLink = {
@@ -175,11 +175,11 @@ export const ClinicAdminDashboard: React.FC = () => {
         </PageLoadingState>
       ) : (
         <>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={clsx('mt-6', portalStatGridLoose)}>
         {statCards.map(({ label, value, hint, icon: Icon }) => (
           <div
             key={label}
-            className={clsx(glassStat, 'flex items-start gap-4')}
+            className={clsx(glassStat, 'flex min-w-0 items-start gap-4')}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eef4f1]">
               <Icon className="h-5 w-5 text-anixi-green" strokeWidth={1.75} />

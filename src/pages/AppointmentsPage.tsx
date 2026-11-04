@@ -237,7 +237,7 @@ export const AppointmentsPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {[
               { label: 'Total', value: stats.total, status: 'All' as StatusFilter, icon: <ClipboardList className="h-3.5 w-3.5" /> },
               { label: 'Confirmed', value: stats.confirmed, status: 'confirmed' as StatusFilter, icon: <CheckCircle2 className="h-3.5 w-3.5" /> },

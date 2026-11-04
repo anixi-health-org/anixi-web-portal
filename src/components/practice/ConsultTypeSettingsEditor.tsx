@@ -297,7 +297,7 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
                       <p className="mb-2 text-[12px] font-semibold text-[#344256]">
                         {duration.label}
                       </p>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-2">
                         {DURATIONS.map((mins) => (
                           <button
                             key={mins}
@@ -318,7 +318,7 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
                     <p className="mb-2 text-[12px] font-semibold text-[#344256]">
                       Break between patients
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {BUFFERS.map((mins) => (
                         <button
                           key={mins}

@@ -140,7 +140,7 @@ const ScreeningDayDetailPage: React.FC = () => {
             badge={event.status === 'cancelled' ? <TonePill tone="bad">Cancelled</TonePill> : undefined}
           />
 
-          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {(
               [
                 ['Invited', event.invitedCount],

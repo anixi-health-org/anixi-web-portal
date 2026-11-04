@@ -329,7 +329,10 @@ export const BookableBlocksEditor: React.FC<Props> = ({
   return (
     <div className="space-y-6">
       {success && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-800">
+        <div
+          role="status"
+          className="sticky top-0 z-20 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-800 shadow-sm"
+        >
           {success}
         </div>
       )}
@@ -644,7 +647,7 @@ export const BookableBlocksEditor: React.FC<Props> = ({
         </button>
 
         {showAdvanced && (
-          <div className="space-y-6 border-t border-[#eef2f6] px-4 py-4">
+          <div className="space-y-6 border-t border-[#eef2f6] px-4 py-5 pb-6">
             {!readOnly && (
               <>
                 <ConsultTypeSettingsEditor
@@ -721,11 +724,11 @@ export const BookableBlocksEditor: React.FC<Props> = ({
                   No bookable slots for this date.
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2 pb-1">
                   {previewSlots.map((slot) => (
                     <span
                       key={slot.startAt.toISOString()}
-                      className="rounded-md border border-[#e1e7ef] bg-white px-2.5 py-1 text-[12px] font-medium text-[#0E2340]"
+                      className="rounded-md border border-[#e1e7ef] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#0E2340]"
                     >
                       {slot.startAt.toLocaleTimeString([], {
                         timeZone: slot.timeZone,
@@ -740,6 +743,7 @@ export const BookableBlocksEditor: React.FC<Props> = ({
           </div>
         )}
       </div>
+      <div className="h-2 shrink-0" aria-hidden />
     </div>
   );
 };

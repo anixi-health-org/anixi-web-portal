@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { PageShell } from '../../components/page-layout';
+import { portalStatGridLoose } from '../../lib/portalGlass';
 import { ClinicReportsPageSkeleton } from '../../components/ui';
 import { useAuth } from '../../hooks/AuthContext';
 import {
@@ -212,9 +213,11 @@ export const ClinicAdminReportsPage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[1fr_minmax(220px,280px)]">
-            <RosterClinicalMetricsGrid metrics={clinical} variant="practice" />
-            <div className="clinic-panel-pad">
+          <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(220px,280px)]">
+            <div className="min-w-0">
+              <RosterClinicalMetricsGrid metrics={clinical} variant="practice" />
+            </div>
+            <div className="min-w-0 clinic-panel-pad">
               <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
                 Visits in period
               </p>
@@ -265,11 +268,11 @@ export const ClinicAdminReportsPage: React.FC = () => {
               Live diary counts, check-ins, invoices, and claims, useful for daily huddles.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={portalStatGridLoose}>
             {statCards.map((card) => (
               <div
                 key={card.label}
-                className="clinic-panel-pad"
+                className="min-w-0 clinic-panel-pad"
               >
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#65758b]">
                   {card.label}

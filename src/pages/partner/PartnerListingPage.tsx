@@ -235,8 +235,8 @@ export const PartnerListingPage: React.FC = () => {
 
       <PartnerFlash message={message} tone={messageType} />
 
-      <form onSubmit={(e) => void onSubmit(e)} className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-5 lg:col-span-3">
+      <form onSubmit={(e) => void onSubmit(e)} className="grid min-w-0 gap-6 lg:grid-cols-5">
+        <div className="min-w-0 space-y-5 lg:col-span-3">
           <Section
             title="Business identity"
             description="Name and story that appear at the top of your Market detail page."

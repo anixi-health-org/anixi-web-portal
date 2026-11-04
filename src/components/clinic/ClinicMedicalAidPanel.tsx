@@ -255,30 +255,30 @@ export const ClinicMedicalAidPanel: React.FC<Props> = ({
                 </div>
               </div>
             ) : null}
-          </section>
 
-          {canEdit ? (
-            <div className="flex flex-col gap-3 border-t border-[#eef2f6] pt-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-[#65758b]">
-                Saving updates the patient app, marketplace, and all employed doctors.
-              </p>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleSave()}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-anixi-green px-8 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
-              >
-                {saving ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                    Saving…
-                  </>
-                ) : (
-                  'Save medical aid schemes'
-                )}
-              </button>
-            </div>
-          ) : null}
+            {canEdit ? (
+              <div className="mt-6 flex flex-col gap-3 border-t border-[#eef2f6] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-[#65758b]">
+                  Saving updates the patient app, marketplace, and all employed doctors.
+                </p>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleSave()}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-anixi-green px-8 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                      Saving…
+                    </>
+                  ) : (
+                    'Save medical aid schemes'
+                  )}
+                </button>
+              </div>
+            ) : null}
+          </section>
         </>
       ) : (
         <div className="rounded-2xl border border-dashed border-[#d1ddd8] bg-[#fafcfb] px-5 py-8 text-center">

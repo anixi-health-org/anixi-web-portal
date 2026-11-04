@@ -98,6 +98,7 @@ export const Login: React.FC = () => {
         <Toast
           message={toast.message}
           type="error"
+          placement="auth"
           onClose={() => setToast({ message: '', visible: false })}
         />
       )}

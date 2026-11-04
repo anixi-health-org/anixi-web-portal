@@ -69,7 +69,6 @@ import {
   resolveAyahThreadId,
   resolveClinicAnchors,
 } from '../../lib/buildCompanionContext';
-import { PageShell } from '../../components/page-layout';
 import {
   getPracticeDashboardStats,
   type PracticeDashboardStats,
@@ -918,8 +917,8 @@ export default function ClinicAyahPage() {
         </div>
       )}
 
-      <PageShell maxWidth="full" className="flex min-h-0 flex-1 flex-col py-4 sm:py-6 lg:py-8">
-        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden lg:min-h-[calc(100dvh-11.5rem)] lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6 sm:py-4 lg:px-8">
+        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
           <ClinicAyahCommandBoard
             greeting={greeting}
             greetingName={greetingName}
@@ -960,7 +959,7 @@ export default function ClinicAyahPage() {
             />
           </div>
         </div>
-      </PageShell>
+      </div>
     </>
   );
 }

@@ -122,30 +122,23 @@ export const SoftBlocksEditor: React.FC<Props> = ({
   return (
     <div className="space-y-4">
       {success && (
-        <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+        <p
+          role="status"
+          className="sticky top-0 z-20 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700 shadow-sm"
+        >
           {success}
         </p>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900">
-            {readOnly ? 'Blocked time' : 'Soft Blocks'}
-          </h3>
-          <p className="text-xs text-gray-500 mt-0.5">
-            {readOnly
-              ? 'Time blocked by your clinic administrator'
-              : 'Non-bookable time - never visible to patients'}
-          </p>
-        </div>
-        {!readOnly && (
-          <button
-            onClick={() => setShowForm((s) => !s)}
-            className="px-4 py-2.5 text-sm bg-[#516059] text-white rounded-lg hover:bg-[#45524D] transition-colors w-full sm:w-auto"
-          >
-            {showForm ? 'Cancel' : '+ Add Soft Block'}
-          </button>
-        )}
+      <div>
+        <h3 className="text-base font-semibold text-[#0E2340]">
+          {readOnly ? 'Blocked time' : 'Soft blocks'}
+        </h3>
+        <p className="mt-1 text-[13px] text-[#65758b]">
+          {readOnly
+            ? 'Time blocked by your clinic administrator.'
+            : 'Non-bookable time. Never visible to Warriors when booking.'}
+        </p>
       </div>
 
       {!readOnly && showForm && (
@@ -290,6 +283,18 @@ export const SoftBlocksEditor: React.FC<Props> = ({
                 </div>
               );
             })}
+        </div>
+      )}
+
+      {!readOnly && (
+        <div className="flex justify-end border-t border-[#eef2f6] pt-4">
+          <button
+            type="button"
+            onClick={() => setShowForm((s) => !s)}
+            className="inline-flex items-center justify-center rounded-full border border-[#e1e7ef] bg-white px-6 py-2.5 text-sm font-semibold text-[#344256] hover:bg-[#f6f8fa]"
+          >
+            {showForm ? 'Cancel' : '+ Add soft block'}
+          </button>
         </div>
       )}
     </div>

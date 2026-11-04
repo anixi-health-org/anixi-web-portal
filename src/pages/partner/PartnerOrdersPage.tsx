@@ -202,7 +202,7 @@ export const PartnerOrdersPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-5">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-5">
         <div className="lg:col-span-3">
           {loading || listingLoading ? (
             <div className="h-40 animate-pulse rounded-2xl bg-[#dfe6e1]" />

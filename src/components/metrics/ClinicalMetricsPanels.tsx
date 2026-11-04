@@ -4,6 +4,7 @@ import {
   type PatientClinicalMetrics,
   type RosterClinicalMetrics,
 } from '../../services/clinicalMetricsService';
+import { portalStatGrid } from '../../lib/portalGlass';
 import { VitalSeverityBadge } from '../vitals/VitalSeverityBadge';
 
 const Card: React.FC<{ label: string; value: string | number; hint?: string }> = ({
@@ -11,9 +12,9 @@ const Card: React.FC<{ label: string; value: string | number; hint?: string }> =
   value,
   hint,
 }) => (
-  <div className="rounded-[12px] border border-[#e1e7ef] bg-white p-4 shadow-sm">
+  <div className="min-w-0 rounded-[12px] border border-[#e1e7ef] bg-white p-4 shadow-sm">
     <p className="text-xs font-medium uppercase tracking-wide text-[#65758b]">{label}</p>
-    <p className="mt-1.5 text-2xl font-bold text-[#344256]">{value}</p>
+    <p className="mt-1.5 break-words text-2xl font-bold tabular-nums text-[#344256]">{value}</p>
     {hint && <p className="mt-1 text-xs text-[#94a3b8]">{hint}</p>}
   </div>
 );
@@ -34,7 +35,7 @@ export const RosterClinicalMetricsGrid: React.FC<{
         : '—';
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+    <div className={portalStatGrid}>
       <Card
         label="Roster size"
         value={metrics.patientCount.toLocaleString()}
@@ -96,7 +97,7 @@ export const PatientClinicalMetricsPanel: React.FC<{
         </p>
       </div>
     )}
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div className={portalStatGrid}>
       <Card
         label="Adherence"
         value={`${metrics.adherence.rate}%`}

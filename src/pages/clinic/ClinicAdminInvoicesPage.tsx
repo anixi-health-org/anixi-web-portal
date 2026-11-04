@@ -172,7 +172,7 @@ export const ClinicAdminInvoicesPage: React.FC = () => {
   };
 
   return (
-    <PageShell>
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       <div className="mb-6 flex justify-end">
         <button
           type="button"
@@ -217,7 +217,7 @@ export const ClinicAdminInvoicesPage: React.FC = () => {
             className="mb-6 rounded-2xl border border-[#dfe6e1] bg-white p-4"
           >
             <p className="text-sm font-semibold text-[#1a4d4d]">Create invoice</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {practiceId ? (
                 <PracticePatientPicker
                   practiceId={practiceId}
