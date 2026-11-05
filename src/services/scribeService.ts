@@ -59,6 +59,74 @@ export type NoteTemplate = {
   basedOn: string;
 };
 
+export type ClinicianTask = {
+  id: string;
+  title: string;
+  notes: string;
+  dueOn: string | null;
+  status: 'open' | 'done';
+  source: string;
+  patientId: string | null;
+  patientName: string | null;
+  sessionId: string | null;
+  createdAt: string;
+};
+
+export type DocumentKind =
+  | 'referral_letter'
+  | 'sick_note'
+  | 'patient_handout'
+  | 'specialist_reply'
+  | 'motivation_letter'
+  | 'work_fitness';
+
+export const DOCUMENT_KINDS: { kind: DocumentKind; label: string }[] = [
+  { kind: 'referral_letter', label: 'Referral letter' },
+  { kind: 'sick_note', label: 'Sick note' },
+  { kind: 'patient_handout', label: 'Patient handout' },
+  { kind: 'motivation_letter', label: 'Medical aid motivation' },
+  { kind: 'specialist_reply', label: 'Letter to referring doctor' },
+  { kind: 'work_fitness', label: 'Fitness to work' },
+];
+
+export type EvidenceCitation = { n: number; url: string; title: string; quote: string };
+export type EvidenceAnswer = {
+  id: string;
+  question: string;
+  answer: string;
+  citations: EvidenceCitation[];
+  saved: boolean;
+  patientId: string | null;
+  createdAt: string;
+};
+
+export type InboxItem = {
+  id: string;
+  patientId: string;
+  patientName: string;
+  fileTitle: string;
+  createdAt: string;
+  review: {
+    category: string;
+    title: string;
+    date: string | null;
+    summary: string;
+    findings: string[];
+    actions: string[];
+    urgency: 'routine' | 'soon' | 'urgent';
+  };
+};
+
+export type EhrConnector = {
+  name: string;
+  url: string;
+  enabled: boolean;
+  lastStatus: string;
+  lastSentAt: string | null;
+  signatureHeader: string;
+  signingSecret?: string;
+};
+
 export type NoteStyle = { preferences: string; learned: string; learningEnabled: boolean; editsSeen: number };
 
 const base = '/api/v1/scribe';
@@ -98,6 +166,39 @@ export const scribeApi = {
   updateTemplate: (key: string, body: Partial<NoteTemplate>) =>
     djangoRequest<NoteTemplate>(`${base}/templates/${key}/`, { method: 'PATCH', body }),
   deleteTemplate: (key: string) => djangoRequest<{ deleted: boolean }>(`${base}/templates/${key}/`, { method: 'DELETE' }),
+  tasks: (status: 'open' | 'done' = 'open') => djangoRequest<ClinicianTask[]>(`${base}/tasks/?status=${status}`),
+  addTask: (body: { title: string; patientId?: string; dueOn?: string }) =>
+    djangoRequest<ClinicianTask>(`${base}/tasks/`, { method: 'POST', body }),
+  updateTask: (id: string, body: Partial<ClinicianTask>) =>
+    djangoRequest<ClinicianTask>(`${base}/tasks/${id}/`, { method: 'PATCH', body }),
+  tasksFromSession: (id: string, titles: string[]) =>
+    djangoRequest<ClinicianTask[]>(`${base}/sessions/${id}/tasks/`, { method: 'POST', body: { titles } }),
+  draftDocument: (id: string, kind: DocumentKind, instructions = '') =>
+    djangoRequest<{ kind: DocumentKind; title: string; text: string }>(`${base}/sessions/${id}/documents/`, {
+      method: 'POST',
+      body: { kind, instructions },
+    }),
+  saveDocument: (id: string, kind: DocumentKind, title: string, text: string) =>
+    djangoRequest<{ noteId: string }>(`${base}/sessions/${id}/documents/`, {
+      method: 'POST',
+      body: { kind, title, text, save: true },
+    }),
+  askEvidence: (question: string, patientId?: string) =>
+    djangoRequest<EvidenceAnswer>(`${base}/evidence/`, { method: 'POST', body: { question, patientId } }),
+  evidenceHistory: (saved = false) => djangoRequest<EvidenceAnswer[]>(`${base}/evidence/${saved ? '?saved=1' : ''}`),
+  saveEvidence: (id: string, saved: boolean) =>
+    djangoRequest<EvidenceAnswer>(`${base}/evidence/${id}/`, { method: 'PATCH', body: { saved } }),
+  inbox: () => djangoRequest<InboxItem[]>(`${base}/inbox/`),
+  markSeen: (fileId: string) => djangoRequest<{ seen: boolean }>(`${base}/inbox/${fileId}/seen/`, { method: 'POST', body: {} }),
+  ehrConnector: () => djangoRequest<EhrConnector | null>(`${base}/ehr-connector/`),
+  saveEhrConnector: (body: { url: string; enabled?: boolean; name?: string; rotateSecret?: boolean }) =>
+    djangoRequest<EhrConnector>(`${base}/ehr-connector/`, { method: 'PUT', body }),
+  brief: (id: string) => djangoRequest<{ brief: string }>(`${base}/sessions/${id}/brief/`),
+  analytics: () =>
+    djangoRequest<{
+      days: number;
+      clinicians: { clinicianId: string; name: string; sessions: number; notes: number; minutesRecorded: number }[];
+    }>(`${base}/analytics/`),
   style: () => djangoRequest<NoteStyle>(`${base}/style/`),
   updateStyle: (body: Partial<NoteStyle> & { clearLearned?: boolean }) =>
     djangoRequest<NoteStyle>(`${base}/style/`, { method: 'PATCH', body }),
