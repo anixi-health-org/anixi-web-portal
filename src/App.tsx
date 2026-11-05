@@ -6,6 +6,8 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import AppointmentsPage from './pages/AppointmentsPage';
 import { Dashboard } from './pages/Dashboard';
 import AyahPage from './pages/AyahPage';
+import ScribePage from './pages/ScribePage';
+import ScribeTemplatesPage from './pages/ScribeTemplatesPage';
 import AppointmentSummary from './pages/AppointmentSummary';
 import TeleconsultPage from './pages/TeleconsultPage';
 import { Login } from './pages/Login';
@@ -368,6 +370,9 @@ function App() {
                     <Route path="/onboarding" element={<DoctorOnboardingPage />} />
                     <Route path="/account-review" element={<AccountUnderReviewPage />} />
                     <Route path="/ayah" element={<AyahPage />} />
+                    <Route path="/scribe" element={<ScribePage />} />
+                    <Route path="/scribe/templates" element={<ScribeTemplatesPage />} />
+                    <Route path="/scribe/:sessionId" element={<ScribePage />} />
                     <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="/patient-list" element={<Navigate to="/patients" replace />} />
                     <Route path="/patient-profile/:patientId" element={<PatientProfile />} />

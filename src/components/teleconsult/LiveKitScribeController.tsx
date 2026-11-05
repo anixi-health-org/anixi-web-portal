@@ -6,6 +6,8 @@ import {
   ensureRemoteAudioSubscribed,
 } from '../../lib/livekitScribeAudio';
 import { transcribeConsultChunk } from '../../services/consultScribeService';
+import { useLiveScribe } from '../../hooks/useLiveScribe';
+import { scribeApi, type ScribeSession } from '../../services/scribeService';
 
 const CHUNK_MS = 22_000;
 
@@ -25,7 +27,20 @@ export type LiveKitScribeState = {
 type Props = {
   enabled: boolean;
   onStateChange?: (state: LiveKitScribeState) => void;
+  /** With these, the call streams to Ayah's live scribe (words appear as people speak). */
+  appointmentId?: string;
+  patientId?: string;
 };
+
+function labelledTranscript(session: ScribeSession): string {
+  const name = (speaker: string) => {
+    const role = session.speakerRoles?.[speaker];
+    return role === 'clinician' ? 'Doctor' : role === 'patient' ? 'Patient' : speaker ? `Speaker ${speaker}` : '';
+  };
+  return (session.segments ?? [])
+    .map((s) => (name(s.speaker) ? `${name(s.speaker)}: ${s.text}` : s.text))
+    .join('\n');
+}
 
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -44,7 +59,7 @@ function blobToBase64(blob: Blob): Promise<string> {
 }
 
 export const LiveKitScribeController = forwardRef<LiveKitScribeHandle, Props>(
-  function LiveKitScribeController({ enabled, onStateChange }, ref) {
+  function LiveKitScribeController({ enabled, onStateChange, appointmentId, patientId }, ref) {
     const room = useRoomContext();
     const connectionState = useConnectionState();
 
@@ -62,6 +77,14 @@ export const LiveKitScribeController = forwardRef<LiveKitScribeHandle, Props>(
     const processingRef = useRef(false);
     const enabledRef = useRef(enabled);
     const startingChunkRef = useRef(false);
+    const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
+    const streamingRef = useRef(false);
+    const live = useLiveScribe(liveSessionId, (segments) => {
+      const text = segments.map((s) => s.text).join(' ');
+      transcriptRef.current = transcriptRef.current ? `${transcriptRef.current}\n${text}` : text;
+      setTranscript(transcriptRef.current);
+      setSegmentCount((count) => count + segments.length);
+    });
 
     useEffect(() => {
       enabledRef.current = enabled;
@@ -171,11 +194,53 @@ export const LiveKitScribeController = forwardRef<LiveKitScribeHandle, Props>(
       }
 
       setListening(true);
+      if (appointmentId) {
+        try {
+          // The doctor confirmed the patient's consent to Ayah notes before the scribe turned on.
+          const session = await scribeApi.create({
+            mode: 'teleconsult',
+            appointmentId,
+            patientId,
+            language: 'en-ZA',
+          });
+          await scribeApi.consent(session.id, 'verbal');
+          streamingRef.current = true;
+          setLiveSessionId(session.id);
+          return;
+        } catch {
+          streamingRef.current = false; // fall back to transcribing in chunks
+        }
+      }
       await startChunk();
-    }, [connectionState, room, startChunk]);
+    }, [appointmentId, connectionState, patientId, room, startChunk]);
+
+    // Start streaming once the session exists and the call audio is ready.
+    useEffect(() => {
+      if (liveSessionId && streamingRef.current && mixerRef.current?.stream && live.state === 'idle') {
+        void live.start(mixerRef.current.stream);
+      }
+    }, [live, liveSessionId]);
+
+    useEffect(() => {
+      if (live.error) setError(live.error);
+    }, [live.error]);
 
     const stopCapture = useCallback(async () => {
       setListening(false);
+      if (streamingRef.current && liveSessionId) {
+        await live.stop();
+        mixerRef.current?.dispose();
+        mixerRef.current = null;
+        try {
+          // Ayah marks who said what, so the note knows the doctor from the patient.
+          const labelled = await scribeApi.labelSpeakers(liveSessionId);
+          const text = labelledTranscript(labelled);
+          if (text) transcriptRef.current = text;
+        } catch {
+          /* the unlabelled transcript still works */
+        }
+        return transcriptRef.current.trim();
+      }
       stopRecorder();
       mixerRef.current?.dispose();
       mixerRef.current = null;
@@ -183,7 +248,7 @@ export const LiveKitScribeController = forwardRef<LiveKitScribeHandle, Props>(
         await new Promise((resolve) => window.setTimeout(resolve, 120));
       }
       return transcriptRef.current.trim();
-    }, [stopRecorder]);
+    }, [live, liveSessionId, stopRecorder]);
 
     useImperativeHandle(ref, () => ({
       stop: stopCapture,
