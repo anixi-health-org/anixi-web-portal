@@ -32,6 +32,7 @@ import { formatAppointmentStatusLabel, needsDoctorConfirmation } from '../../ser
 import { useAskAnixiOptional } from '../../context/AskAnixiContext';
 import { usesClinicAdminPortal } from '../../lib/doctorAccess';
 import { toDateKey } from '../calendar/calendarDateUtils';
+import { calendarDateKeyInTimeZone } from '../../lib/timezones';
 
 interface AppointmentDetailsProps {
   appointment: Appointment;
@@ -939,7 +940,10 @@ export const AppointmentDetails: React.FC<AppointmentDetailsProps> = ({
                   type="date"
                   value={rescheduleDate}
                   onChange={(e) => setRescheduleDate(e.target.value)}
-                  min={new Date().toISOString().split('T')[0]}
+                  min={calendarDateKeyInTimeZone(
+                    new Date(),
+                    appointment.timezone || practiceSession?.practice?.timezone || 'Africa/Johannesburg',
+                  )}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>

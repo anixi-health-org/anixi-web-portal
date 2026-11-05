@@ -10,6 +10,7 @@ import { sendPatientNotification } from '../../services/notificationService';
 import { useAuth } from '../../hooks/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useNavigate } from 'react-router-dom';
+import { calendarDateKeyInTimeZone } from '../../lib/timezones';
 
 interface Props {
   appointment: Appointment;
@@ -69,8 +70,10 @@ export const ManageAppointmentModal: React.FC<Props> = ({ appointment, onClose, 
   const { can } = usePermissions();
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [showReschedule, setShowReschedule] = useState(false);
-  const [rescheduleDate, setRescheduleDate] = useState(
-    () => (appointment.startAt ?? appointment.date).toISOString().split('T')[0]
+  // Calendar days are the practice's, not UTC's (a 01:00 SAST visit is still "today" there).
+  const timeZone = appointment.timezone || practiceSession?.practice?.timezone || 'Africa/Johannesburg';
+  const [rescheduleDate, setRescheduleDate] = useState(() =>
+    calendarDateKeyInTimeZone(appointment.startAt ?? appointment.date, timeZone)
   );
   const [rescheduleTime, setRescheduleTime] = useState(() => convertTo24Hour(appointment.time));
   const [error, setError] = useState<string | null>(null);
@@ -385,7 +388,7 @@ export const ManageAppointmentModal: React.FC<Props> = ({ appointment, onClose, 
               <input
                 type="date"
                 value={rescheduleDate}
-                min={new Date().toISOString().split('T')[0]}
+                min={calendarDateKeyInTimeZone(new Date(), timeZone)}
                 onChange={(e) => setRescheduleDate(e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-anixi-green/30"
               />
