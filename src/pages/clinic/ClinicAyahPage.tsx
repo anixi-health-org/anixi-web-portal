@@ -77,14 +77,17 @@ import {
 export default function ClinicAyahPage() {
   const { user, practiceSession } = useAuth();
   const { roles } = usePermissions();
-  const { context, setContext } = useAskAnixi();
+  const { context, setContext, initialPrompt, autoSend, clearSessionPrompt } = useAskAnixi();
 
   const [messages, setMessages] = useState<StoredAyahMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
-  const [showAIDisclaimer, setShowAIDisclaimer] = useState(false);
-  const [aiDisclaimerAccepted, setAIDisclaimerAccepted] = useState(false);
+  // Read on first render, so a prompt handed over from another page is not blocked by a stale "not accepted".
+  const [aiDisclaimerAccepted, setAIDisclaimerAccepted] = useState(
+    () => localStorage.getItem('ayah_clinic_ai_disclaimer_accepted') === 'true',
+  );
+  const [showAIDisclaimer, setShowAIDisclaimer] = useState(() => !aiDisclaimerAccepted);
   const [pendingUnichart, setPendingUnichart] = useState<UnichartPreview | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -217,15 +220,6 @@ export default function ClinicAyahPage() {
     setContext(next);
     contextRef.current = next;
   }, [practiceSession?.practice?.id, setContext]);
-
-  useEffect(() => {
-    const hasAccepted = localStorage.getItem('ayah_clinic_ai_disclaimer_accepted');
-    if (hasAccepted) {
-      setAIDisclaimerAccepted(true);
-    } else {
-      setShowAIDisclaimer(true);
-    }
-  }, []);
 
   const scrollToBottom = () => {
     requestAnimationFrame(() => {
@@ -424,6 +418,13 @@ export default function ClinicAyahPage() {
     },
     [streaming, user, aiDisclaimerAccepted, practiceTimezone, formatTime, loadDrafts],
   );
+
+  // "Ask Ayah how to..." from elsewhere in the clinic portal arrives here with its prompt.
+  useEffect(() => {
+    if (!autoSend || !initialPrompt || !user || !hydrated || !aiDisclaimerAccepted || streaming) return;
+    void sendMessage(initialPrompt);
+    clearSessionPrompt();
+  }, [autoSend, initialPrompt, user, hydrated, aiDisclaimerAccepted, streaming, sendMessage, clearSessionPrompt]);
 
   const runCommand = useCallback(
     (command: AyahCommand) => {
@@ -955,7 +956,7 @@ export default function ClinicAyahPage() {
               onConfirmUnichart={() => void onConfirmUnichart()}
               onDismissUnichart={() => setPendingUnichart(null)}
               pendingDrafts={pendingDrafts}
-              onResolveDraft={(draft, decision) => void resolveDraft(draft, decision)}
+              onResolveDraft={resolveDraft}
             />
           </div>
         </div>
