@@ -88,7 +88,7 @@ type Props = {
   onNewConversation?: () => void;
   onFileUpload?: (upload: AyahFileUpload) => void;
   pendingDrafts?: DoctorAgentDraft[];
-  onResolveDraft?: (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => void;
+  onResolveDraft?: (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => void | Promise<unknown>;
   scrollRef?: React.RefObject<HTMLDivElement | null>;
   onVoiceMode?: () => void;
   pendingUnichart?: UnichartPreview | null;

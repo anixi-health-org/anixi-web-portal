@@ -92,8 +92,11 @@ export const AyahPage: React.FC = () => {
   const [streaming, setStreaming] = useState(false);
   const [voiceModeOpen, setVoiceModeOpen] = useState(false);
   const [pendingDrafts, setPendingDrafts] = useState<DoctorAgentDraft[]>([]);
-  const [showAIDisclaimer, setShowAIDisclaimer] = useState(false);
-  const [aiDisclaimerAccepted, setAIDisclaimerAccepted] = useState(false);
+  // Read on first render, so a prompt handed over from another page is not blocked by a stale "not accepted".
+  const [aiDisclaimerAccepted, setAIDisclaimerAccepted] = useState(
+    () => localStorage.getItem('ayah_ai_disclaimer_accepted') === 'true',
+  );
+  const [showAIDisclaimer, setShowAIDisclaimer] = useState(() => !aiDisclaimerAccepted);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastFileUploadRef = useRef<AyahFileUpload | null>(null);
@@ -200,15 +203,6 @@ export const AyahPage: React.FC = () => {
   useEffect(() => {
     void loadDrafts();
   }, [loadDrafts]);
-
-  useEffect(() => {
-    const hasAccepted = localStorage.getItem('ayah_ai_disclaimer_accepted');
-    if (hasAccepted) {
-      setAIDisclaimerAccepted(true);
-    } else {
-      setShowAIDisclaimer(true);
-    }
-  }, []);
 
   const handleAcceptAIDisclaimer = () => {
     localStorage.setItem('ayah_ai_disclaimer_accepted', 'true');
@@ -370,10 +364,11 @@ export const AyahPage: React.FC = () => {
   }, [practiceSession?.practice?.id, applyPatientContext]);
 
   useEffect(() => {
-    if (!autoSend || !initialPrompt || !user) return;
+    // Keep the handed-over prompt until it can really be sent (disclaimer accepted, nothing streaming).
+    if (!autoSend || !initialPrompt || !user || !hydrated || !aiDisclaimerAccepted || streaming) return;
     void sendMessage(initialPrompt);
     clearSessionPrompt();
-  }, [autoSend, initialPrompt, user, sendMessage, clearSessionPrompt]);
+  }, [autoSend, initialPrompt, user, hydrated, aiDisclaimerAccepted, streaming, sendMessage, clearSessionPrompt]);
 
   const onResolveDraft = async (
     draft: DoctorAgentDraft,
@@ -860,7 +855,7 @@ export const AyahPage: React.FC = () => {
         }
         onFileUpload={handleFileUpload}
         pendingDrafts={pendingDrafts}
-        onResolveDraft={(draft, decision) => void onResolveDraft(draft, decision)}
+        onResolveDraft={onResolveDraft}
         scrollRef={scrollRef}
         onVoiceMode={() => {
           setVoiceModeOpen(true);
