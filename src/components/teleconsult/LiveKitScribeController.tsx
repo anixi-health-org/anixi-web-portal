@@ -79,6 +79,8 @@ export const LiveKitScribeController = forwardRef<LiveKitScribeHandle, Props>(
     const startingChunkRef = useRef(false);
     const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
     const streamingRef = useRef(false);
+    // Transcript from earlier stretches of this call, kept when Ayah is paused and turned on again.
+    const priorTranscriptRef = useRef('');
     const live = useLiveScribe(liveSessionId, (segments) => {
       const text = segments.map((s) => s.text).join(' ');
       transcriptRef.current = transcriptRef.current ? `${transcriptRef.current}\n${text}` : text;
@@ -205,6 +207,7 @@ export const LiveKitScribeController = forwardRef<LiveKitScribeHandle, Props>(
           });
           await scribeApi.consent(session.id, 'verbal');
           streamingRef.current = true;
+          priorTranscriptRef.current = transcriptRef.current.trim();
           setLiveSessionId(session.id);
           return;
         } catch {
@@ -216,7 +219,12 @@ export const LiveKitScribeController = forwardRef<LiveKitScribeHandle, Props>(
 
     // Start streaming once the session exists and the call audio is ready.
     useEffect(() => {
-      if (liveSessionId && streamingRef.current && mixerRef.current?.stream && live.state === 'idle') {
+      if (
+        liveSessionId &&
+        streamingRef.current &&
+        mixerRef.current?.stream &&
+        (live.state === 'idle' || live.state === 'stopped')
+      ) {
         void live.start(mixerRef.current.stream);
       }
     }, [live, liveSessionId]);
@@ -225,17 +233,26 @@ export const LiveKitScribeController = forwardRef<LiveKitScribeHandle, Props>(
       if (live.error) setError(live.error);
     }, [live.error]);
 
-    const stopCapture = useCallback(async () => {
+    const stopInFlightRef = useRef<Promise<string> | null>(null);
+    const finishCapture = useCallback(async () => {
       setListening(false);
       if (streamingRef.current && liveSessionId) {
+        const sessionId = liveSessionId;
+        streamingRef.current = false;
         await live.stop();
+        // Turning Ayah on again later starts a fresh session.
+        setLiveSessionId(null);
         mixerRef.current?.dispose();
         mixerRef.current = null;
         try {
           // Ayah marks who said what, so the note knows the doctor from the patient.
-          const labelled = await scribeApi.labelSpeakers(liveSessionId);
+          const labelled = await scribeApi.labelSpeakers(sessionId);
           const text = labelledTranscript(labelled);
-          if (text) transcriptRef.current = text;
+          if (text) {
+            const prior = priorTranscriptRef.current;
+            transcriptRef.current = prior ? `${prior}\n${text}` : text;
+            setTranscript(transcriptRef.current);
+          }
         } catch {
           /* the unlabelled transcript still works */
         }
@@ -249,6 +266,16 @@ export const LiveKitScribeController = forwardRef<LiveKitScribeHandle, Props>(
       }
       return transcriptRef.current.trim();
     }, [live, liveSessionId, stopRecorder]);
+
+    // Pausing Ayah and ending the call can both ask to stop; they share one stop.
+    const stopCapture = useCallback(() => {
+      if (!stopInFlightRef.current) {
+        stopInFlightRef.current = finishCapture().finally(() => {
+          stopInFlightRef.current = null;
+        });
+      }
+      return stopInFlightRef.current;
+    }, [finishCapture]);
 
     useImperativeHandle(ref, () => ({
       stop: stopCapture,

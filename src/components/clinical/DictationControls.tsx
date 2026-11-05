@@ -51,7 +51,11 @@ export const DictationControls: React.FC<Props> = ({
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
   const live = useLiveScribe(liveSessionId, (segments) => {
     const text = segments.map((s) => s.text).join(' ').trim();
-    if (text) onChange(appendDictation(valueRef.current, text));
+    if (!text) return;
+    // Update the ref now: a second final can arrive before the parent re-renders with the new value.
+    const next = appendDictation(valueRef.current, text);
+    valueRef.current = next;
+    onChange(next);
   });
   const pendingLiveStartRef = useRef(false);
 
@@ -142,7 +146,9 @@ export const DictationControls: React.FC<Props> = ({
         setError('Could not understand the recording. Try again in a quieter place.');
         return;
       }
-      onChange(appendDictation(valueRef.current, transcript));
+      const next = appendDictation(valueRef.current, transcript);
+      valueRef.current = next;
+      onChange(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Dictation failed. Try again.');
     } finally {

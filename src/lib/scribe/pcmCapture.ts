@@ -63,36 +63,48 @@ export async function startPcmCapture(
     (await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
     }));
-  const context = new AudioContext();
-  const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-  await context.audioWorklet.addModule(url);
-  URL.revokeObjectURL(url);
-  const source = context.createMediaStreamSource(stream);
-  const node = new AudioWorkletNode(context, 'anixi-pcm');
-  let paused = false;
-  node.port.onmessage = (event: MessageEvent<{ pcm: ArrayBuffer; level: number }>) => {
-    options.onLevel?.(paused ? 0 : event.data.level);
-    if (!paused) onFrame(event.data.pcm);
-  };
-  source.connect(node);
-  // The node must reach the destination to run in some browsers; it outputs silence.
-  const mute = context.createGain();
-  mute.gain.value = 0;
-  node.connect(mute).connect(context.destination);
+  let created: AudioContext | null = null;
+  try {
+    const context = new AudioContext();
+    created = context;
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+    try {
+      await context.audioWorklet.addModule(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+    const source = context.createMediaStreamSource(stream);
+    const node = new AudioWorkletNode(context, 'anixi-pcm');
+    let paused = false;
+    node.port.onmessage = (event: MessageEvent<{ pcm: ArrayBuffer; level: number }>) => {
+      options.onLevel?.(paused ? 0 : event.data.level);
+      if (!paused) onFrame(event.data.pcm);
+    };
+    source.connect(node);
+    // The node must reach the destination to run in some browsers; it outputs silence.
+    const mute = context.createGain();
+    mute.gain.value = 0;
+    node.connect(mute).connect(context.destination);
 
-  return {
-    pause: () => {
-      paused = true;
-    },
-    resume: () => {
-      paused = false;
-    },
-    stop: async () => {
-      node.port.onmessage = null;
-      source.disconnect();
-      node.disconnect();
-      if (!options.stream) stream.getTracks().forEach((track) => track.stop());
-      await context.close();
-    },
-  };
+    return {
+      pause: () => {
+        paused = true;
+      },
+      resume: () => {
+        paused = false;
+      },
+      stop: async () => {
+        node.port.onmessage = null;
+        source.disconnect();
+        node.disconnect();
+        if (!options.stream) stream.getTracks().forEach((track) => track.stop());
+        await context.close();
+      },
+    };
+  } catch (err) {
+    // Do not leave the microphone or the audio engine running if the capture could not start.
+    if (!options.stream) stream.getTracks().forEach((track) => track.stop());
+    void (created as AudioContext | null)?.close().catch(() => undefined);
+    throw err;
+  }
 }
