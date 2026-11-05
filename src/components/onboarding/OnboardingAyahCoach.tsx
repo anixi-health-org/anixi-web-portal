@@ -13,9 +13,10 @@ type Props = {
 
 const STARTERS: Record<string, string[]> = {
   'clinic:1': ['What belongs in clinic details?', 'Which timezone should I use?'],
-  'clinic:2': ['How do I invite doctors?', 'What columns does the CSV need?'],
-  'clinic:3': ['How do I import patients?', 'What is the clinic activation code?'],
-  'clinic:4': ['What happens after I launch?', 'What should I set up next?'],
+  'clinic:2': ['Which medical schemes should we accept?', 'Do all doctors inherit these schemes?'],
+  'clinic:3': ['How do I invite doctors?', 'What columns does the doctor CSV need?'],
+  'clinic:4': ['How do I import patients?', 'What is the clinic activation code?'],
+  'clinic:5': ['What happens after I launch?', 'What should I set up next?'],
   'solo:1': ['What HPCSA details do I need?', 'What goes in the practice step?'],
   'solo:2': ['What happens during review?', 'How long does approval take?'],
   'market_partner:1': [

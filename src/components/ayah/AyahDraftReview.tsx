@@ -40,7 +40,9 @@ export function AyahDraftReview({ drafts, onResolve }: Props) {
   const [resolving, setResolving] = useState<ReadonlySet<string>>(() => new Set());
   const inFlightRef = useRef(new Set<string>());
 
-  if (drafts.length === 0) return null;
+  // Clinic setup drafts fill in the setup form; they are saved there, not approved here.
+  const reviewable = drafts.filter((draft) => draft.type !== 'clinic_onboarding');
+  if (reviewable.length === 0) return null;
 
   const resolve = async (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => {
     // The ref catches a second click that lands before React re-renders the disabled buttons.
@@ -64,7 +66,7 @@ export function AyahDraftReview({ drafts, onResolve }: Props) {
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
         For your review
       </p>
-      {drafts.slice(0, 3).map((draft) => {
+      {reviewable.slice(0, 3).map((draft) => {
         const busy = resolving.has(draft.id);
         return (
           <article key={draft.id} className="rounded-xl bg-[#fff8eb] px-3 py-3 ring-1 ring-amber-100">

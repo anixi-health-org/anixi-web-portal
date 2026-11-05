@@ -20,6 +20,7 @@ export type AskAnixiContext = {
   onboardingFlow?: string;
   onboardingStep?: string | number;
   onboardingStepLabel?: string;
+  onboardingStepId?: string;
   /** When set, Ayah returns here after the doctor approves a clinical_report draft. */
   returnPath?: string;
   /** Signals Ayah to run the H&P report drafting workflow. */
