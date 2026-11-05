@@ -4,7 +4,7 @@ import {
   ExclamationTriangleIcon,
   XCircleIcon,
 } from '@heroicons/react/24/outline';
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { AttentionItem, DoctorBriefingSnapshot } from '../../hooks/useDoctorBriefingData';
 import type { DoctorAgentDraft } from '../../services/askAnixiService';
@@ -21,7 +21,7 @@ type Props = {
   onPrepareNext: () => void;
   onAttention: (item: AttentionItem) => void;
   onAskPanel: () => void;
-  onResolveDraft: (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => void;
+  onResolveDraft: (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => void | Promise<void>;
 };
 
 function minutesUntil(date?: Date | string | null): string | null {
@@ -51,7 +51,22 @@ export function AyahCommandBoard({
   const next = snapshot.nextAppointment;
   const nextWhen = minutesUntil(next?.startAt ?? next?.scheduledAt ?? next?.date);
   const pendingActivation = snapshot.patients.filter((patient) => patient.status === 'pending').length;
-  const hasQueue = snapshot.attentionItems.length > 0 || pendingDrafts.length > 0;
+  // Clinic setup drafts are saved on the setup form, not approved from here.
+  const reviewableDrafts = pendingDrafts.filter((draft) => draft.type !== 'clinic_onboarding');
+  const [resolvingIds, setResolvingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const resolve = (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => {
+    // One click, one action: approving books, sends or adds for real.
+    if (resolvingIds.has(draft.id)) return;
+    setResolvingIds((prev) => new Set(prev).add(draft.id));
+    void Promise.resolve(onResolveDraft(draft, decision)).finally(() =>
+      setResolvingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(draft.id);
+        return next;
+      }),
+    );
+  };
+  const hasQueue = snapshot.attentionItems.length > 0 || reviewableDrafts.length > 0;
 
   return (
     <aside className="flex max-h-[42vh] w-full shrink-0 flex-col overflow-y-auto border-b border-[#e1e7ef] bg-white lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-r xl:w-[360px]">
@@ -158,7 +173,7 @@ export function AyahCommandBoard({
             <p className="text-sm text-[#65758b]">Nothing waiting on you right now.</p>
           ) : null}
 
-          {pendingDrafts.slice(0, 3).map((draft) => (
+          {reviewableDrafts.slice(0, 3).map((draft) => (
             <div key={draft.id} className="rounded-xl bg-amber-50 px-3 py-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900">
                 {draft.type.replace(/_/g, ' ')}
@@ -167,16 +182,18 @@ export function AyahCommandBoard({
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#427160] px-2.5 py-1 text-xs font-semibold text-white"
-                  onClick={() => onResolveDraft(draft, 'approved')}
+                  disabled={resolvingIds.has(draft.id)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#427160] px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
+                  onClick={() => resolve(draft, 'approved')}
                 >
                   <CheckIcon className="h-3.5 w-3.5" />
                   Approve
                 </button>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#65758b] ring-1 ring-[#e1e7ef]"
-                  onClick={() => onResolveDraft(draft, 'rejected')}
+                  disabled={resolvingIds.has(draft.id)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#65758b] ring-1 ring-[#e1e7ef] disabled:opacity-50"
+                  onClick={() => resolve(draft, 'rejected')}
                 >
                   <XCircleIcon className="h-3.5 w-3.5" />
                   Reject

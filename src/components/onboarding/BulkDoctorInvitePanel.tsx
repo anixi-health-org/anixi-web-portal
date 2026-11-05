@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Download, FileSpreadsheet, Loader2, Upload, X } from 'lucide-react';
 import { ROLE_LABELS } from '../../lib/practiceRoles';
 import {
@@ -16,6 +16,8 @@ type BulkDoctorInvitePanelProps = {
   invitedBy: string;
   invitedByName?: string;
   onComplete?: () => void;
+  /** People the owner asked Ayah to invite; listed for them to check and send. */
+  suggestedRows?: BulkDoctorRow[];
 };
 
 export const BulkDoctorInvitePanel: React.FC<BulkDoctorInvitePanelProps> = ({
@@ -24,6 +26,7 @@ export const BulkDoctorInvitePanel: React.FC<BulkDoctorInvitePanelProps> = ({
   invitedBy,
   invitedByName,
   onComplete,
+  suggestedRows,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -32,6 +35,20 @@ export const BulkDoctorInvitePanel: React.FC<BulkDoctorInvitePanelProps> = ({
   const [saving, setSaving] = useState(false);
   const [summary, setSummary] = useState<{ sent: number; failed: number } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+
+  // Ayah's suggestions join the list (by email); nothing is sent until the owner taps Send.
+  const suggestedKey = (suggestedRows ?? []).map((r) => `${r.email}:${r.role}:${r.displayName ?? ''}`).join('|');
+  useEffect(() => {
+    if (!suggestedRows?.length) return;
+    setSummary(null);
+    setRows((current) => {
+      const byEmail = new Map(current.map((row) => [row.email.toLowerCase(), row]));
+      for (const row of suggestedRows) byEmail.set(row.email.toLowerCase(), { ...byEmail.get(row.email.toLowerCase()), ...row });
+      return Array.from(byEmail.values());
+    });
+    // suggestedRows is rebuilt on every render; the key captures its content.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestedKey]);
 
   const handleFile = async (file: File) => {
     setSummary(null);

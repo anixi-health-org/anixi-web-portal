@@ -9,12 +9,15 @@ type Props = {
   practice: Practice;
   onContinue: () => void;
   onRefreshPractice?: () => Promise<void>;
+  /** Schemes the owner told Ayah about; ticked for them to check before saving. */
+  suggestedSchemeSlugs?: string[];
 };
 
 export const PracticeMedicalAidOnboardingStep: React.FC<Props> = ({
   practice,
   onContinue,
   onRefreshPractice,
+  suggestedSchemeSlugs,
 }) => {
   const [acceptsMedicalAid, setAcceptsMedicalAid] = useState(
     practice.publicListing?.acceptsMedicalAid ?? true,
@@ -27,6 +30,8 @@ export const PracticeMedicalAidOnboardingStep: React.FC<Props> = ({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [editorKey, setEditorKey] = useState(0);
+  const [ayahTicked, setAyahTicked] = useState(0);
 
   // Reset only when the saved selection changes. The practice object is rebuilt on every
   // session refresh, so depending on its arrays wiped the admin's ticks immediately.
@@ -37,6 +42,17 @@ export const PracticeMedicalAidOnboardingStep: React.FC<Props> = ({
     setSchemeSlugs(savedSchemesKey ? savedSchemesKey.split('|') : []);
     setPlanSlugs(savedPlansKey ? savedPlansKey.split('|') : []);
   }, [practice.id, practice.publicListing?.acceptsMedicalAid, savedSchemesKey, savedPlansKey]);
+
+  // Ayah's suggestions are added to the ticks (never saved here): the owner checks and saves.
+  const suggestedKey = (suggestedSchemeSlugs ?? []).join('|');
+  useEffect(() => {
+    if (!suggestedKey) return;
+    const suggested = suggestedKey.split('|');
+    setAcceptsMedicalAid(true);
+    setSchemeSlugs((current) => Array.from(new Set([...current, ...suggested])));
+    setAyahTicked(suggested.length);
+    setEditorKey((key) => key + 1);
+  }, [suggestedKey]);
 
   const handleContinue = async () => {
     setError('');
@@ -92,6 +108,7 @@ export const PracticeMedicalAidOnboardingStep: React.FC<Props> = ({
           </label>
 
           <AcceptedMedicalSchemesEditor
+            key={editorKey}
             practiceId={practice.id}
             acceptsMedicalAid={acceptsMedicalAid}
             initialSlugs={schemeSlugs}
@@ -104,6 +121,12 @@ export const PracticeMedicalAidOnboardingStep: React.FC<Props> = ({
           />
         </div>
       </div>
+
+      {ayahTicked > 0 ? (
+        <p className="rounded-xl bg-[#eef4f1] px-4 py-3 text-sm text-[#344256]">
+          Ayah ticked {ayahTicked} scheme{ayahTicked === 1 ? '' : 's'} from your chat. Check them, then save.
+        </p>
+      ) : null}
 
       {error ? (
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
