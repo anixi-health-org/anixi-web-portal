@@ -2,8 +2,22 @@ import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from '@heroicons/reac
 import clsx from 'clsx';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AyahWritingPreferences } from '../components/scribe/AyahWritingPreferences';
+import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
+import { TemplateListCard } from '../components/scribe/TemplateListCard';
 import { PageShell } from '../components/page-layout';
 import { useAuth } from '../hooks/AuthContext';
+import {
+  scribeBtnDanger,
+  scribeBtnGhost,
+  scribeBtnPrimary,
+  scribeBtnSecondary,
+  scribeBtnSm,
+  scribeFieldLabel,
+  scribeInput,
+  scribeTextarea,
+} from '../lib/scribeUi';
+import { SCRIBE_SPECIALTY_LABELS, scribeSpecialtyLabel } from '../lib/scribeSpecialties';
 import {
   scribeApi,
   type EhrConnector,
@@ -44,15 +58,30 @@ export default function ScribeTemplatesPage() {
   const [templates, setTemplates] = useState<NoteTemplate[]>([]);
   const [specialty, setSpecialty] = useState('');
   const [specialties, setSpecialties] = useState<string[]>([]);
+  const [specialtyLabels, setSpecialtyLabels] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [style, setStyle] = useState<NoteStyle | null>(null);
+  const [defaultKey, setDefaultKey] = useState('soap_consult');
 
   const load = useCallback(async () => {
     const data = await scribeApi.templates();
     setTemplates(data.templates);
     setSpecialties(data.specialties);
+    setSpecialtyLabels(data.specialtyLabels ?? {});
+    if (data.defaultKey) setDefaultKey(data.defaultKey);
   }, []);
+
+  const makeDefault = async (key: string) => {
+    setError(null);
+    try {
+      const next = await scribeApi.updateStyle({ defaultTemplateKey: key });
+      setStyle(next);
+      setDefaultKey(next.defaultTemplateKey || key);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The default could not be changed.');
+    }
+  };
 
   useEffect(() => {
     void load().catch(() => setError('Templates could not be loaded.'));
@@ -91,135 +120,98 @@ export default function ScribeTemplatesPage() {
     });
 
   const shown = templates.filter((t) => !specialty || t.specialty === specialty);
+  // Custom templates can use a specialty the library does not.
+  const specialtyOptions = Array.from(
+    new Set([...specialties, ...templates.map((t) => t.specialty).filter(Boolean)]),
+  ).sort((a, b) => scribeSpecialtyLabel(a, specialtyLabels).localeCompare(scribeSpecialtyLabel(b, specialtyLabels)));
+  const specialtyChoices = { ...SCRIBE_SPECIALTY_LABELS, ...specialtyLabels };
 
   return (
-    <PageShell maxWidth="wide">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <Link to="/scribe" className="text-xs font-semibold text-[#427160]">
-            Back to Scribe
+    <PageShell maxWidth="wide" className="flex min-h-0 flex-1 flex-col !pb-0 sm:!pb-0">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
+          <Link to="/scribe" className={clsx(scribeBtnSecondary, scribeBtnSm, 'inline-flex items-center gap-1')}>
+            ← Back to Scribe
           </Link>
-          <h1 className="text-lg font-semibold text-[#1d2939]">Note templates</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() =>
-            setDraft({ name: '', description: '', specialty: '', guidance: '', visibility: 'private', sections: [{ ...EMPTY_SECTION }] })
-          }
-          className="inline-flex items-center gap-1 rounded-xl bg-[#427160] px-3 py-2 text-sm font-semibold text-white"
-        >
-          <PlusIcon className="h-4 w-4" /> New template
-        </button>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-        <section>
-          <select
-            value={specialty}
-            onChange={(e) => setSpecialty(e.target.value)}
-            className="mb-3 rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+          <button
+            type="button"
+            onClick={() =>
+              setDraft({
+                name: '',
+                description: '',
+                specialty: '',
+                guidance: '',
+                visibility: 'private',
+                sections: [{ ...EMPTY_SECTION }],
+              })
+            }
+            className={clsx(scribeBtnSecondary, scribeBtnSm, 'inline-flex items-center gap-1')}
           >
-            <option value="">All specialties</option>
-            {specialties.map((s) => (
-              <option key={s} value={s}>
-                {s.replace(/_/g, ' ')}
-              </option>
-            ))}
-          </select>
-          {error && !draft ? <p className="mb-3 text-sm text-red-700">{error}</p> : null}
-          <ul className="space-y-2">
-            {shown.map((t) => {
-              const mine = t.ownerId === user?.id;
-              return (
-                <li key={t.key} className="rounded-xl bg-white p-3 ring-1 ring-[#e1e7ef]">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-semibold text-[#1d2939]">{t.name}</p>
-                      <p className="text-xs text-[#65758b]">
-                        {t.builtIn ? 'Anixi library' : t.visibility === 'practice' ? 'Shared with your practice' : 'Only you'}
-                        {t.specialty ? ` · ${t.specialty.replace(/_/g, ' ')}` : ''} · {t.sections.length} sections
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 gap-2 text-xs font-semibold">
-                      {mine ? (
-                        <button type="button" onClick={() => setDraft(toDraft(t))} className="text-[#427160]">
-                          Edit
-                        </button>
-                      ) : null}
-                      <button type="button" onClick={() => setDraft(toDraft(t, true))} className="text-[#427160]">
-                        Duplicate
-                      </button>
-                      {mine ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!window.confirm(`Delete the template "${t.name}"? This cannot be undone.`)) return;
-                            setError(null);
-                            void scribeApi
-                              .deleteTemplate(t.key)
-                              .then(load)
-                              .catch((err: unknown) =>
-                                setError(err instanceof Error ? err.message : 'The template could not be deleted.'),
-                              );
-                          }}
-                          className="text-[#b42318]"
-                        >
-                          Delete
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                  <p className="mt-1 text-xs text-[#475467]">{t.sections.map((s) => s.title).join(' · ')}</p>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+            <PlusIcon className="h-3.5 w-3.5" aria-hidden /> New template
+          </button>
+        </div>
 
-        <section className="space-y-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-6">
           {draft ? (
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e1e7ef]">
-              <h2 className="text-base font-semibold text-[#1d2939]">{draft.key ? 'Edit template' : 'New template'}</h2>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <div className="clinic-panel mx-auto max-w-6xl overflow-hidden">
+              <ClinicPanelHeader
+                eyebrow="Scribe"
+                title={draft.key ? 'Edit template' : 'New template'}
+              />
+              <div className="clinic-panel-pad !pt-4">
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
                 <input
                   value={draft.name}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                   placeholder="Template name"
-                  className="rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                  className={scribeInput}
                 />
                 <select
                   value={draft.visibility}
                   onChange={(e) => setDraft({ ...draft, visibility: e.target.value as Draft['visibility'] })}
-                  className="rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                  className={scribeInput}
                 >
                   <option value="private">Only me</option>
                   <option value="practice">Share with my practice</option>
                 </select>
-                <input
+                <select
                   value={draft.specialty}
                   onChange={(e) => setDraft({ ...draft, specialty: e.target.value })}
-                  placeholder="Specialty (optional)"
-                  className="rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
-                />
+                  aria-label="Specialty"
+                  className={scribeInput}
+                >
+                  <option value="">No specialty</option>
+                  {Object.entries(specialtyChoices)
+                    .concat(
+                      draft.specialty && !specialtyChoices[draft.specialty]
+                        ? [[draft.specialty, scribeSpecialtyLabel(draft.specialty)]]
+                        : [],
+                    )
+                    .map(([code, label]) => (
+                      <option key={code} value={code}>
+                        {label}
+                      </option>
+                    ))}
+                </select>
                 <input
                   value={draft.description}
                   onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                   placeholder="When to use it (optional)"
-                  className="rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                  className={scribeInput}
                 />
                 <textarea
                   value={draft.guidance}
                   onChange={(e) => setDraft({ ...draft, guidance: e.target.value })}
                   placeholder="Guidance for the whole note, e.g. Write in third person. Use metric units."
                   rows={2}
-                  className="rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm md:col-span-2"
+                  className={clsx(scribeTextarea, 'md:col-span-2')}
                 />
               </div>
-              <h3 className="mt-4 text-sm font-semibold text-[#1d2939]">Sections</h3>
+              <h3 className={clsx(scribeFieldLabel, 'mt-5')}>Sections</h3>
               <ol className="mt-2 space-y-2">
                 {draft.sections.map((section, index) => (
-                  <li key={index} className="rounded-lg bg-[#f6f8f7] p-2">
-                    <div className="flex gap-2">
+                  <li key={index} className="rounded-xl border border-[var(--glass-edge)] bg-[#f6f8f7]/80 p-3">
+                    <div className="flex flex-wrap gap-2">
                       <input
                         value={section.title}
                         onChange={(e) =>
@@ -229,7 +221,7 @@ export default function ScribeTemplatesPage() {
                           })
                         }
                         placeholder="Section title"
-                        className="flex-1 rounded-md border border-[#d0d5dd] px-2 py-1 text-sm"
+                        className={clsx(scribeInput, 'min-w-[12rem] flex-1 !mt-0')}
                       />
                       <select
                         value={section.style}
@@ -241,23 +233,24 @@ export default function ScribeTemplatesPage() {
                             ),
                           })
                         }
-                        className="rounded-md border border-[#d0d5dd] px-2 py-1 text-xs"
+                        className={clsx(scribeInput, 'w-auto !mt-0 !py-1.5 text-xs')}
                       >
                         <option value="prose">Paragraph</option>
                         <option value="bullets">Bullets</option>
                       </select>
-                      <button type="button" aria-label="Move up" onClick={() => moveSection(index, -1)}>
+                      <button type="button" aria-label="Move up" className="btn-secondary !p-2" onClick={() => moveSection(index, -1)}>
                         <ArrowUpIcon className="h-4 w-4 text-[#65758b]" />
                       </button>
-                      <button type="button" aria-label="Move down" onClick={() => moveSection(index, 1)}>
+                      <button type="button" aria-label="Move down" className="btn-secondary !p-2" onClick={() => moveSection(index, 1)}>
                         <ArrowDownIcon className="h-4 w-4 text-[#65758b]" />
                       </button>
                       <button
                         type="button"
                         aria-label="Remove section"
+                        className={clsx(scribeBtnDanger, '!p-2')}
                         onClick={() => setDraft({ ...draft, sections: draft.sections.filter((_, i) => i !== index) })}
                       >
-                        <TrashIcon className="h-4 w-4 text-[#b42318]" />
+                        <TrashIcon className="h-4 w-4" />
                       </button>
                     </div>
                     <input
@@ -269,7 +262,7 @@ export default function ScribeTemplatesPage() {
                         })
                       }
                       placeholder="What belongs here (Ayah follows this)"
-                      className="mt-1 w-full rounded-md border border-[#d0d5dd] px-2 py-1 text-xs"
+                      className={clsx(scribeInput, '!mt-2 !py-1.5 text-xs')}
                     />
                   </li>
                 ))}
@@ -277,66 +270,112 @@ export default function ScribeTemplatesPage() {
               <button
                 type="button"
                 onClick={() => setDraft({ ...draft, sections: [...draft.sections, { ...EMPTY_SECTION }] })}
-                className="mt-2 text-xs font-semibold text-[#427160]"
+                className={clsx(scribeBtnGhost, 'mt-2 text-xs font-semibold')}
               >
-                Add section
+                + Add section
               </button>
-              {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void save()}
-                  className="rounded-lg bg-[#427160] px-3 py-1.5 text-sm font-semibold text-white"
-                >
+              {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" onClick={() => void save()} className={scribeBtnPrimary}>
                   Save template
                 </button>
-                <button type="button" onClick={() => setDraft(null)} className="text-sm text-[#65758b]">
+                <button type="button" onClick={() => setDraft(null)} className={scribeBtnSecondary}>
                   Cancel
                 </button>
+              </div>
               </div>
             </div>
           ) : null}
 
-          <EhrConnectorCard />
-          <ScribeUsageCard />
-          {style ? (
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e1e7ef]">
-              <h2 className="text-base font-semibold text-[#1d2939]">How Ayah writes for you</h2>
-              <p className="mt-1 text-xs text-[#65758b]">
-                Tell Ayah your preferences, and let her learn from the changes you make to her drafts.
-              </p>
-              <textarea
-                value={style.preferences}
-                onChange={(e) => setStyle({ ...style, preferences: e.target.value })}
-                onBlur={() => void scribeApi.updateStyle({ preferences: style.preferences }).then(setStyle)}
-                rows={3}
-                placeholder="e.g. Use 'pt' for patient. Plan as a numbered list. Leave out normal findings."
-                className="mt-2 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
-              />
-              <label className="mt-2 flex items-center gap-2 text-sm text-[#344054]">
-                <input
-                  type="checkbox"
-                  checked={style.learningEnabled}
-                  onChange={(e) => void scribeApi.updateStyle({ learningEnabled: e.target.checked }).then(setStyle)}
+          <section className="clinic-panel mx-auto flex max-w-6xl flex-col overflow-hidden">
+            <ClinicPanelHeader
+              eyebrow="Scribe"
+              title="Template library"
+              description={
+                <details className="group mt-0.5">
+                  <summary className="cursor-pointer text-xs font-semibold text-anixi-green hover:underline">
+                    How templates work
+                  </summary>
+                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-[#475467]">
+                    <li>
+                      Pick a template when you start a session, or set your default so new sessions use it
+                      automatically.
+                    </li>
+                    <li>
+                      After recording, choose Write note. Ayah fills each section from the transcript and your context
+                      only.
+                    </li>
+                    <li>Switch template on an active session to rewrite the same visit in a different layout.</li>
+                    <li>Duplicate a library template or create your own; share with your practice if you need to.</li>
+                  </ol>
+                </details>
+              }
+              actions={
+                <label className="block min-w-[10rem]">
+                  <span className={scribeFieldLabel}>Specialty</span>
+                  <select
+                    value={specialty}
+                    onChange={(e) => setSpecialty(e.target.value)}
+                    className={clsx(scribeInput, '!mt-1')}
+                  >
+                    <option value="">All specialties</option>
+                    {specialtyOptions.map((s) => (
+                      <option key={s} value={s}>
+                        {scribeSpecialtyLabel(s, specialtyLabels)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              }
+            />
+            {error && !draft ? (
+              <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700 sm:px-5">{error}</p>
+            ) : null}
+            <ul className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:gap-4 sm:p-5">
+            {shown.map((t) => {
+              const mine = t.ownerId === user?.id;
+              return (
+                <TemplateListCard
+                  key={t.key}
+                  template={t}
+                  specialtyLabel={scribeSpecialtyLabel(t.specialty, specialtyLabels)}
+                  mine={mine}
+                  isDefault={t.key === defaultKey}
+                  onMakeDefault={() => void makeDefault(t.key)}
+                  onEdit={() => setDraft(toDraft(t))}
+                  onDuplicate={() => setDraft(toDraft(t, true))}
+                  onDelete={() => {
+                    if (!window.confirm(`Delete the template "${t.name}"? This cannot be undone.`)) return;
+                    setError(null);
+                    void scribeApi
+                      .deleteTemplate(t.key)
+                      .then(load)
+                      .catch((err: unknown) =>
+                        setError(err instanceof Error ? err.message : 'The template could not be deleted.'),
+                      );
+                  }}
                 />
-                Learn from my edits
-              </label>
-              <div className={clsx('mt-2 rounded-lg bg-[#f6f8f7] p-3 text-sm', !style.learned && 'text-[#65758b]')}>
-                {style.learned ||
-                  `Ayah has seen ${style.editsSeen} of your edits. She starts learning your style after three.`}
-              </div>
-              {style.learned ? (
-                <button
-                  type="button"
-                  onClick={() => void scribeApi.updateStyle({ clearLearned: true }).then(setStyle)}
-                  className="mt-2 text-xs font-semibold text-[#b42318]"
-                >
-                  Forget what Ayah learned
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </section>
+              );
+            })}
+            </ul>
+          </section>
+
+          <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-2">
+            <EhrConnectorCard />
+            <ScribeUsageCard />
+          </div>
+        </div>
+
+        {style ? (
+          <AyahWritingPreferences
+            variant="footer"
+            style={style}
+            onChange={setStyle}
+            onSavePreferences={(preferences) => void scribeApi.updateStyle({ preferences }).then(setStyle)}
+            onToggleLearning={(learningEnabled) => void scribeApi.updateStyle({ learningEnabled }).then(setStyle)}
+            onClearLearned={() => void scribeApi.updateStyle({ clearLearned: true }).then(setStyle)}
+          />
+        ) : null}
       </div>
     </PageShell>
   );
@@ -375,19 +414,21 @@ function EhrConnectorCard() {
   };
 
   return (
-    <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e1e7ef]">
-      <h2 className="text-base font-semibold text-[#1d2939]">Send notes to your EHR</h2>
-      <p className="mt-1 text-xs text-[#65758b]">
-        Every note you save is sent as a FHIR R4 DocumentReference, signed with HMAC-SHA256 in the {connector?.signatureHeader ?? 'X-Anixi-Signature'} header.
+    <div className="clinic-panel overflow-hidden">
+      <ClinicPanelHeader title="Send notes to your EHR" />
+      <div className="px-4 py-4 sm:px-5">
+      <p className="text-xs leading-relaxed text-[#65758b]">
+        Every note you save is sent as a FHIR R4 DocumentReference, signed with HMAC-SHA256 in the{' '}
+        {connector?.signatureHeader ?? 'X-Anixi-Signature'} header.
       </p>
-      <div className="mt-2 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <input
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://your-ehr.example/fhir/DocumentReference"
-          className="flex-1 rounded-lg border border-[#d0d5dd] px-3 py-1.5 text-sm"
+          className={clsx(scribeInput, 'min-w-[12rem] flex-1 !mt-0')}
         />
-        <button type="button" onClick={() => void save()} className="rounded-lg bg-[#427160] px-3 py-1.5 text-xs font-semibold text-white">
+        <button type="button" onClick={() => void save()} className={clsx(scribeBtnPrimary, scribeBtnSm)}>
           Save
         </button>
       </div>
@@ -395,7 +436,7 @@ function EhrConnectorCard() {
         <p className="mt-2 text-xs text-[#475467]">
           Last sent: {connector.lastSentAt ? new Date(connector.lastSentAt).toLocaleString() : 'not yet'}
           {connector.lastStatus ? ` (${connector.lastStatus})` : ''} ·{' '}
-          <button type="button" className="font-semibold text-[#427160]" onClick={() => void save(true)}>
+          <button type="button" className={clsx(scribeBtnGhost, '!inline !px-0 text-xs font-semibold')} onClick={() => void save(true)}>
             New signing secret
           </button>
         </p>
@@ -406,6 +447,7 @@ function EhrConnectorCard() {
         </p>
       ) : null}
       {message ? <p className="mt-1 text-xs text-[#475467]">{message}</p> : null}
+      </div>
     </div>
   );
 }
@@ -423,8 +465,11 @@ function ScribeUsageCard() {
   }, []);
   if (!rows) return null;
   return (
-    <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e1e7ef]">
-      <h2 className="text-base font-semibold text-[#1d2939]">Scribe use in your practice (30 days)</h2>
+    <div className="clinic-table-shell">
+      <div className="clinic-table-head px-4 py-3 sm:px-5">
+        <h2 className="font-heading text-sm font-bold text-[#1a4d4d]">Scribe use in your practice (30 days)</h2>
+      </div>
+      <div className="px-4 py-3 sm:px-5">
       {rows.length ? (
         <table className="mt-2 w-full text-sm">
           <thead>
@@ -447,8 +492,9 @@ function ScribeUsageCard() {
           </tbody>
         </table>
       ) : (
-        <p className="mt-2 text-sm text-[#65758b]">No scribe sessions yet.</p>
+        <p className="text-sm text-[#65758b]">No scribe sessions yet.</p>
       )}
+      </div>
     </div>
   );
 }
