@@ -542,6 +542,8 @@ export const TeleconsultPage: React.FC = () => {
               ref={scribeRef}
               enabled={scribeEnabled}
               onStateChange={setScribeState}
+              appointmentId={appointmentId}
+              patientId={appointment?.patientId}
             />
             <TeleconsultStage
               patientName={appointment?.patientName || 'Patient'}

@@ -1830,6 +1830,24 @@ const doctor = user?.role === 'doctor' ? user : null;
                   patientId={appointment?.patientId}
                   appointmentId={appointment?.id}
                 />
+                {appointment ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(
+                        `/scribe?${new URLSearchParams({
+                          mode: 'in_person',
+                          appointmentId: appointment.id,
+                          ...(appointment.patientId ? { patientId: appointment.patientId } : {}),
+                          patientName: appointment.patientName ?? '',
+                        }).toString()}`,
+                      )
+                    }
+                    className="mt-2 text-xs font-semibold text-anixi-green"
+                  >
+                    Seeing them in person? Let Ayah scribe the visit
+                  </button>
+                ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <button
                     type="button"

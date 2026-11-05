@@ -186,6 +186,11 @@ export function isDjangoApiEnabled(): boolean {
   return enabled();
 }
 
+/** A fresh access token for WebSocket connections (which cannot send headers). */
+export async function djangoAccessToken(): Promise<string> {
+  return resolveAccessToken();
+}
+
 function slimCompanionContext(
   context?: Record<string, unknown>,
 ): Record<string, unknown> | undefined {
