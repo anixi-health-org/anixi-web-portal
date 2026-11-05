@@ -10,11 +10,23 @@ export default function EvidencePage() {
   const [answers, setAnswers] = useState<EvidenceAnswer[]>([]);
 
   useEffect(() => {
+    // Switching tabs quickly must not let the slower, older request win.
+    let ignore = false;
     void scribeApi
       .evidenceHistory(tab === 'saved')
-      .then(setAnswers)
-      .catch(() => setAnswers([]));
+      .then((rows) => {
+        if (!ignore) setAnswers(rows);
+      })
+      .catch(() => {
+        if (!ignore) setAnswers([]);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [tab]);
+
+  // My library only shows saved answers, including after one is unsaved or a new one is asked here.
+  const visible = tab === 'saved' ? answers.filter((a) => a.saved) : answers;
 
   const replace = (next: EvidenceAnswer) => setAnswers((prev) => prev.map((a) => (a.id === next.id ? next : a)));
 
@@ -42,10 +54,10 @@ export default function EvidencePage() {
         ))}
       </nav>
       <div className="mt-3 space-y-3">
-        {answers.map((answer) => (
+        {visible.map((answer) => (
           <EvidenceAnswerView key={answer.id} answer={answer} onSaved={replace} />
         ))}
-        {!answers.length ? <p className="text-sm text-[#65758b]">Nothing here yet.</p> : null}
+        {!visible.length ? <p className="text-sm text-[#65758b]">Nothing here yet.</p> : null}
       </div>
     </PageShell>
   );

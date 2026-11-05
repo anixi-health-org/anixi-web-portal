@@ -126,6 +126,7 @@ export default function ScribeTemplatesPage() {
               </option>
             ))}
           </select>
+          {error && !draft ? <p className="mb-3 text-sm text-red-700">{error}</p> : null}
           <ul className="space-y-2">
             {shown.map((t) => {
               const mine = t.ownerId === user?.id;
@@ -151,7 +152,16 @@ export default function ScribeTemplatesPage() {
                       {mine ? (
                         <button
                           type="button"
-                          onClick={() => void scribeApi.deleteTemplate(t.key).then(load)}
+                          onClick={() => {
+                            if (!window.confirm(`Delete the template "${t.name}"? This cannot be undone.`)) return;
+                            setError(null);
+                            void scribeApi
+                              .deleteTemplate(t.key)
+                              .then(load)
+                              .catch((err: unknown) =>
+                                setError(err instanceof Error ? err.message : 'The template could not be deleted.'),
+                              );
+                          }}
                           className="text-[#b42318]"
                         >
                           Delete
