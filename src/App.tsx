@@ -8,6 +8,7 @@ import { Dashboard } from './pages/Dashboard';
 import AyahPage from './pages/AyahPage';
 import ScribePage from './pages/ScribePage';
 import ScribeTemplatesPage from './pages/ScribeTemplatesPage';
+import EvidencePage from './pages/EvidencePage';
 import AppointmentSummary from './pages/AppointmentSummary';
 import TeleconsultPage from './pages/TeleconsultPage';
 import { Login } from './pages/Login';
@@ -373,6 +374,7 @@ function App() {
                     <Route path="/scribe" element={<ScribePage />} />
                     <Route path="/scribe/templates" element={<ScribeTemplatesPage />} />
                     <Route path="/scribe/:sessionId" element={<ScribePage />} />
+                    <Route path="/evidence" element={<EvidencePage />} />
                     <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="/patient-list" element={<Navigate to="/patients" replace />} />
                     <Route path="/patient-profile/:patientId" element={<PatientProfile />} />

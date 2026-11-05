@@ -14,6 +14,7 @@ import {
   QuestionMarkCircleIcon,
   SparklesIcon,
   MicrophoneIcon,
+  BookOpenIcon,
   UserGroupIcon,
   WrenchScrewdriverIcon,
   XMarkIcon,
@@ -148,6 +149,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   const primaryNav: NavItem[] = [
     { name: 'Ayah', href: '/ayah', icon: SparklesIcon },
     { name: 'Scribe', href: '/scribe', icon: MicrophoneIcon },
+    { name: 'Evidence', href: '/evidence', icon: BookOpenIcon },
     { name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
     {
       name: 'Patients',

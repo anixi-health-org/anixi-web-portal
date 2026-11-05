@@ -4,7 +4,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageShell } from '../components/page-layout';
 import { useAuth } from '../hooks/AuthContext';
-import { scribeApi, type NoteStyle, type NoteTemplate, type TemplateSection } from '../services/scribeService';
+import {
+  scribeApi,
+  type EhrConnector,
+  type NoteStyle,
+  type NoteTemplate,
+  type TemplateSection,
+} from '../services/scribeService';
 
 type Draft = {
   key?: string;
@@ -281,6 +287,8 @@ export default function ScribeTemplatesPage() {
             </div>
           ) : null}
 
+          <EhrConnectorCard />
+          <ScribeUsageCard />
           {style ? (
             <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e1e7ef]">
               <h2 className="text-base font-semibold text-[#1d2939]">How Ayah writes for you</h2>
@@ -321,5 +329,116 @@ export default function ScribeTemplatesPage() {
         </section>
       </div>
     </PageShell>
+  );
+}
+
+/** Practice owners and managers: send every signed note to the practice's own EHR. */
+function EhrConnectorCard() {
+  const [connector, setConnector] = useState<EhrConnector | null>(null);
+  const [allowed, setAllowed] = useState(true);
+  const [url, setUrl] = useState('');
+  const [secret, setSecret] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    void scribeApi
+      .ehrConnector()
+      .then((row) => {
+        setConnector(row);
+        setUrl(row?.url ?? '');
+      })
+      .catch(() => setAllowed(false));
+  }, []);
+
+  if (!allowed) return null;
+
+  const save = async (rotateSecret = false) => {
+    setMessage(null);
+    try {
+      const row = await scribeApi.saveEhrConnector({ url, enabled: true, rotateSecret });
+      setConnector(row);
+      if (row.signingSecret) setSecret(row.signingSecret);
+      setMessage('Saved. Signed notes are sent to this address.');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Could not save.');
+    }
+  };
+
+  return (
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e1e7ef]">
+      <h2 className="text-base font-semibold text-[#1d2939]">Send notes to your EHR</h2>
+      <p className="mt-1 text-xs text-[#65758b]">
+        Every note you save is sent as a FHIR R4 DocumentReference, signed with HMAC-SHA256 in the {connector?.signatureHeader ?? 'X-Anixi-Signature'} header.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <input
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://your-ehr.example/fhir/DocumentReference"
+          className="flex-1 rounded-lg border border-[#d0d5dd] px-3 py-1.5 text-sm"
+        />
+        <button type="button" onClick={() => void save()} className="rounded-lg bg-[#427160] px-3 py-1.5 text-xs font-semibold text-white">
+          Save
+        </button>
+      </div>
+      {connector ? (
+        <p className="mt-2 text-xs text-[#475467]">
+          Last sent: {connector.lastSentAt ? new Date(connector.lastSentAt).toLocaleString() : 'not yet'}
+          {connector.lastStatus ? ` (${connector.lastStatus})` : ''} ·{' '}
+          <button type="button" className="font-semibold text-[#427160]" onClick={() => void save(true)}>
+            New signing secret
+          </button>
+        </p>
+      ) : null}
+      {secret ? (
+        <p className="mt-2 rounded-lg bg-[#fff8eb] p-2 text-xs text-amber-900">
+          Signing secret (shown once, put it in your EHR’s receiver): <code className="break-all">{secret}</code>
+        </p>
+      ) : null}
+      {message ? <p className="mt-1 text-xs text-[#475467]">{message}</p> : null}
+    </div>
+  );
+}
+
+/** Practice owners and managers: who uses the scribe, last 30 days. */
+function ScribeUsageCard() {
+  const [rows, setRows] = useState<
+    { clinicianId: string; name: string; sessions: number; notes: number; minutesRecorded: number }[] | null
+  >(null);
+  useEffect(() => {
+    void scribeApi
+      .analytics()
+      .then((data) => setRows(data.clinicians))
+      .catch(() => setRows(null));
+  }, []);
+  if (!rows) return null;
+  return (
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e1e7ef]">
+      <h2 className="text-base font-semibold text-[#1d2939]">Scribe use in your practice (30 days)</h2>
+      {rows.length ? (
+        <table className="mt-2 w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-[#65758b]">
+              <th className="py-1">Clinician</th>
+              <th>Sessions</th>
+              <th>Notes saved</th>
+              <th>Minutes recorded</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.clinicianId} className="border-t border-[#eef2f6]">
+                <td className="py-1">{r.name}</td>
+                <td>{r.sessions}</td>
+                <td>{r.notes}</td>
+                <td>{r.minutesRecorded}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="mt-2 text-sm text-[#65758b]">No scribe sessions yet.</p>
+      )}
+    </div>
   );
 }
