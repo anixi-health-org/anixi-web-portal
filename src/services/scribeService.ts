@@ -127,7 +127,14 @@ export type EhrConnector = {
   signingSecret?: string;
 };
 
-export type NoteStyle = { preferences: string; learned: string; learningEnabled: boolean; editsSeen: number };
+export type NoteStyle = {
+  preferences: string;
+  learned: string;
+  learningEnabled: boolean;
+  editsSeen: number;
+  /** The template new sessions start with. */
+  defaultTemplateKey?: string;
+};
 
 const base = '/api/v1/scribe';
 
@@ -160,7 +167,15 @@ export const scribeApi = {
       body: { sections },
     }),
   consentScript: () => djangoRequest<{ version: string; script: string }>(`${base}/consent-script/`),
-  templates: () => djangoRequest<{ templates: NoteTemplate[]; specialties: string[] }>(`${base}/templates/`),
+  templates: () =>
+    djangoRequest<{
+      templates: NoteTemplate[];
+      specialties: string[];
+      specialtyLabels?: Record<string, string>;
+      defaultKey?: string;
+    }>(
+      `${base}/templates/`,
+    ),
   createTemplate: (body: Partial<NoteTemplate> & { basedOn?: string }) =>
     djangoRequest<NoteTemplate>(`${base}/templates/`, { method: 'POST', body }),
   updateTemplate: (key: string, body: Partial<NoteTemplate>) =>

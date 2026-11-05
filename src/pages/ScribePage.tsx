@@ -11,9 +11,26 @@ import {
 } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ScribeNewSessionForm } from '../components/scribe/ScribeNewSessionForm';
+import { ScribeSidebar } from '../components/scribe/ScribeSidebar';
 import { PracticePatientPicker } from '../components/clinic/PracticePatientPicker';
+import { TemplateSelect } from '../components/scribe/TemplateSelect';
 import { PageShell } from '../components/page-layout';
+import {
+  scribeBtnPrimary,
+  scribeBtnSecondary,
+  scribeBtnGhost,
+  scribeBtnSm,
+  scribeFieldLabel,
+  scribeInput,
+  scribeChip,
+  scribeTextarea,
+} from '../lib/scribeUi';
+import { AyahBottomDock } from '../components/ayah/AyahBottomDock';
+import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
+import { SCRIBE_CONTEXT_PHRASES } from '../lib/scribeComposerPhrases';
+import { TabBar, TabPill } from '../components/ui/TabPill';
 import { useAuth } from '../hooks/AuthContext';
 import { getDoctorAppointments } from '../services/appointmentService';
 import type { Appointment } from '../types';
@@ -83,6 +100,7 @@ export default function ScribePage() {
   const navigate = useNavigate();
   const [sessions, setSessions] = useState<ScribeSession[]>([]);
   const [templates, setTemplates] = useState<NoteTemplate[]>([]);
+  const [defaultKey, setDefaultKey] = useState('soap_consult');
 
   const loadSessions = useCallback(async () => {
     try {
@@ -96,57 +114,38 @@ export default function ScribePage() {
     void loadSessions();
     void scribeApi
       .templates()
-      .then((data) => setTemplates(data.templates))
+      .then((data) => {
+        setTemplates(data.templates);
+        if (data.defaultKey) setDefaultKey(data.defaultKey);
+      })
       .catch(() => setTemplates([]));
   }, [loadSessions]);
 
+  const recentSessions = sessions.map((row) => ({
+    id: row.id,
+    patientName: row.patientName || 'Unnamed patient',
+    createdAt: new Date(row.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+    statusLabel: STATUS_LABEL[row.status] ?? row.status,
+  }));
+
   return (
-    <PageShell maxWidth="wide">
-      <div className="flex flex-col gap-4 lg:flex-row">
-        <aside className="w-full shrink-0 lg:w-64">
-          <div className="mb-3 flex items-center justify-between">
-            <h1 className="text-lg font-semibold text-[#1d2939]">Scribe</h1>
-            <Link to="/scribe/templates" className="text-xs font-semibold text-[#427160]">
-              Templates
-            </Link>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/scribe')}
-            className="mb-3 w-full rounded-xl bg-[#427160] px-3 py-2 text-sm font-semibold text-white"
-          >
-            New session
-          </button>
-          <TodaySchedule />
-          <InboxPanel />
-          <TaskPanel refreshKey={sessions.length} />
-          <h2 className="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-[#65758b]">Recent sessions</h2>
-          <ul className="space-y-1">
-            {sessions.map((row) => (
-              <li key={row.id}>
-                <Link
-                  to={`/scribe/${row.id}`}
-                  className={clsx(
-                    'block rounded-lg px-3 py-2 text-sm',
-                    row.id === sessionId ? 'bg-[#eef4f1] text-[#1d2939]' : 'text-[#475467] hover:bg-[#f6f8f7]',
-                  )}
-                >
-                  <span className="block truncate font-medium">{row.patientName || 'Unnamed patient'}</span>
-                  <span className="text-xs text-[#65758b]">
-                    {new Date(row.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
-                    {STATUS_LABEL[row.status] ?? row.status}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </aside>
-        <main className="min-w-0 flex-1">
+    <PageShell maxWidth="wide" className="flex min-h-0 flex-1 flex-col !pb-0 sm:!pb-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:items-stretch">
+        <ScribeSidebar
+          activeSessionId={sessionId}
+          onNewSession={() => navigate('/scribe')}
+          schedule={<TodaySchedule />}
+          inbox={<InboxPanel />}
+          tasks={<TaskPanel refreshKey={sessions.length} />}
+          sessions={recentSessions}
+        />
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {sessionId ? (
             <SessionView
               key={sessionId}
               sessionId={sessionId}
               templates={templates}
+              defaultKey={defaultKey}
               onChanged={loadSessions}
               onDiscarded={() => {
                 void loadSessions();
@@ -154,8 +153,9 @@ export default function ScribePage() {
               }}
             />
           ) : (
-            <NewSession
+            <ScribeNewSessionForm
               templates={templates}
+              defaultKey={defaultKey}
               onCreated={(id) => {
                 void loadSessions();
                 navigate(`/scribe/${id}`);
@@ -168,179 +168,22 @@ export default function ScribePage() {
   );
 }
 
-function NewSession({ templates, onCreated }: { templates: NoteTemplate[]; onCreated: (id: string) => void }) {
-  const { practiceSession } = useAuth();
-  const [params] = useSearchParams();
-  const practiceId = practiceSession?.practice?.id ?? '';
-  const [patientId, setPatientId] = useState(params.get('patientId') ?? '');
-  const [patientLabel, setPatientLabel] = useState(params.get('patientName') ?? '');
-  const [mode, setMode] = useState<ScribeMode>((params.get('mode') as ScribeMode) || 'in_person');
-  const [language, setLanguage] = useState('en-ZA');
-  const [templateKey, setTemplateKey] = useState('');
-  const [contextNotes, setContextNotes] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const create = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const session = await scribeApi.create({
-        patientId: patientId || undefined,
-        patientLabel: patientLabel || undefined,
-        appointmentId: params.get('appointmentId') ?? undefined,
-        practiceId: practiceId || undefined,
-        mode,
-        language,
-        templateKey: templateKey || undefined,
-        contextNotes,
-      });
-      onCreated(session.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start the session.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <section className="rounded-2xl bg-white p-5 ring-1 ring-[#e1e7ef]">
-      <h2 className="text-base font-semibold text-[#1d2939]">Start a session</h2>
-      <p className="mt-1 text-sm text-[#65758b]">
-        Ayah listens to the visit and writes your note in the template you choose. You review everything before it is
-        saved. Audio is never stored.
-      </p>
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <label className="block text-sm">
-          <span className="font-medium text-[#344054]">Patient</span>
-          {practiceId ? (
-            <PracticePatientPicker
-              practiceId={practiceId}
-              value={patientId}
-              onChange={(id, patient) => {
-                setPatientId(id);
-                setPatientLabel(patient?.displayName ?? '');
-              }}
-              placeholder="Search your patients"
-              className="mt-1"
-            />
-          ) : null}
-          <input
-            value={patientLabel}
-            onChange={(e) => setPatientLabel(e.target.value)}
-            placeholder={practiceId ? 'Or type a name (not on Anixi yet)' : 'Patient name'}
-            className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="font-medium text-[#344054]">Language spoken</span>
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2"
-          >
-            {SCRIBE_LANGUAGES.map((row) => (
-              <option key={row.code} value={row.code}>
-                {row.label}
-              </option>
-            ))}
-          </select>
-          <span className="mt-1 block text-xs text-[#65758b]">The note is always written in English.</span>
-        </label>
-        <fieldset className="text-sm">
-          <legend className="font-medium text-[#344054]">Visit</legend>
-          <div className="mt-1 space-y-1">
-            {MODES.map((row) => (
-              <label key={row.value} className="flex items-start gap-2">
-                <input type="radio" checked={mode === row.value} onChange={() => setMode(row.value)} className="mt-1" />
-                <span>
-                  {row.label}
-                  <span className="block text-xs text-[#65758b]">{row.hint}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label className="block text-sm">
-          <span className="font-medium text-[#344054]">Template</span>
-          <TemplateSelect templates={templates} value={templateKey} onChange={setTemplateKey} />
-        </label>
-        <label className="block text-sm md:col-span-2">
-          <span className="font-medium text-[#344054]">Context (optional)</span>
-          <textarea
-            value={contextNotes}
-            onChange={(e) => setContextNotes(e.target.value)}
-            rows={3}
-            placeholder="Anything Ayah should know: reason for visit, results to review, what you already examined."
-            className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2"
-          />
-        </label>
-      </div>
-      {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void create()}
-        className="mt-4 rounded-xl bg-[#427160] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-      >
-        {busy ? 'Starting...' : 'Continue'}
-      </button>
-    </section>
-  );
-}
-
-function TemplateSelect({
-  templates,
-  value,
-  onChange,
-}: {
-  templates: NoteTemplate[];
-  value: string;
-  onChange: (key: string) => void;
-}) {
-  const builtIn = templates.filter((t) => t.builtIn);
-  const mine = templates.filter((t) => !t.builtIn);
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
-    >
-      <option value="">Default (SOAP consult)</option>
-      {mine.length ? (
-        <optgroup label="Your and your practice’s templates">
-          {mine.map((t) => (
-            <option key={t.key} value={t.key}>
-              {t.name}
-            </option>
-          ))}
-        </optgroup>
-      ) : null}
-      <optgroup label="Anixi library">
-        {builtIn.map((t) => (
-          <option key={t.key} value={t.key}>
-            {t.name}
-          </option>
-        ))}
-      </optgroup>
-    </select>
-  );
-}
-
 function SessionView({
   sessionId,
   templates,
+  defaultKey,
   onChanged,
   onDiscarded,
 }: {
   sessionId: string;
   templates: NoteTemplate[];
+  defaultKey: string;
   onChanged: () => void;
   onDiscarded: () => void;
 }) {
   const [session, setSession] = useState<ScribeSession | null>(null);
   const [segments, setSegments] = useState<TranscriptSegment[]>([]);
-  const [tab, setTab] = useState<'transcript' | 'context' | 'note'>('transcript');
+  const [tab, setTab] = useState<'transcript' | 'note'>('transcript');
   const [script, setScript] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -385,7 +228,14 @@ function SessionView({
   }, []);
 
   useEffect(() => {
-    void scribeApi.get(sessionId).then(apply).catch(() => setError('This session could not be opened.'));
+    void scribeApi
+      .get(sessionId)
+      .then((next) => {
+        apply(next);
+        // A session with a note opens on it.
+        if (next.note?.sections?.length) setTab('note');
+      })
+      .catch(() => setError('This session could not be opened.'));
     void scribeApi
       .consentScript()
       .then((data) => setScript(data.script))
@@ -436,81 +286,128 @@ function SessionView({
 
   const noteText = sections.map((s) => `${s.title}\n${s.text}`).join('\n\n');
 
-  return (
-    <section className="rounded-2xl bg-white p-5 ring-1 ring-[#e1e7ef]">
-      <header className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-semibold text-[#1d2939]">{session.patientName || 'Unnamed patient'}</h2>
-          <p className="text-xs text-[#65758b]">
-            {MODES.find((m) => m.value === session.mode)?.label ?? 'Video visit'} ·{' '}
-            {SCRIBE_LANGUAGES.find((l) => l.code === session.language)?.label ?? session.language} ·{' '}
-            {STATUS_LABEL[session.status] ?? session.status}
-          </p>
-        </div>
-        {!recordingLocked ? (
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm('Discard this session? The transcript and draft are deleted.')) {
-                void run('discard', async () => {
-                  await stopLive();
-                  await scribeApi.discard(session.id);
-                  onDiscarded();
-                });
-              }
-            }}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#65758b] ring-1 ring-[#e1e7ef]"
-          >
-            <TrashIcon className="h-4 w-4" /> Discard
-          </button>
-        ) : null}
-      </header>
+  const templateName =
+    templates.find((t) => t.key === session.templateKey)?.name ?? session.note?.templateName ?? 'SOAP consult';
+  /** Before a note exists this only sets the layout; afterwards Ayah rewrites the note in the new one. */
+  const chooseTemplate = (key: string) => {
+    if (!key || key === session.templateKey) return;
+    if (!sections.length) {
+      void run('template', () => scribeApi.update(session.id, { templateKey: key }));
+      return;
+    }
+    const name = templates.find((t) => t.key === key)?.name ?? 'this template';
+    if (window.confirm(`Rewrite the note as ${name}? Ayah writes it again from the visit, and changes you made to this draft are replaced.`)) {
+      void generate(key);
+    }
+  };
 
-      {session.patientId && session.status !== 'finalised' ? <PreVisitBrief sessionId={session.id} /> : null}
+  const modeLabel = MODES.find((m) => m.value === session.mode)?.label ?? 'Visit';
+  const languageLabel =
+    SCRIBE_LANGUAGES.find((l) => l.code === session.language)?.label ?? session.language;
+  const statusLabel = STATUS_LABEL[session.status] ?? session.status;
+
+  return (
+    <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden">
+      <ClinicPanelHeader
+        eyebrow="Active session"
+        title={session.patientName || 'Unnamed patient'}
+        titleExtra={
+          <span className={scribeChip}>{statusLabel}</span>
+        }
+        description={`${modeLabel} · ${languageLabel} · ${templateName}`}
+        actions={
+          !recordingLocked ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Discard this session? The transcript and draft are deleted.')) {
+                  void run('discard', async () => {
+                    await stopLive();
+                    await scribeApi.discard(session.id);
+                    onDiscarded();
+                  });
+                }
+              }}
+              className={clsx(scribeBtnSecondary, scribeBtnSm, 'inline-flex items-center gap-1.5')}
+            >
+              <TrashIcon className="h-4 w-4" /> Discard
+            </button>
+          ) : null
+        }
+      />
+
+      {session.patientId && session.status !== 'finalised' ? (
+        <div className="shrink-0 border-b border-[var(--glass-edge)] px-4 py-2 sm:px-5">
+          <PreVisitBrief sessionId={session.id} />
+        </div>
+      ) : null}
 
       {needsConsent ? (
-        <div className="mt-4 rounded-xl bg-[#fff8eb] p-4 ring-1 ring-amber-100">
-          <p className="text-sm font-semibold text-amber-900">Ask the patient before Ayah listens</p>
-          <p className="mt-2 text-sm leading-relaxed text-[#5b4a2a]">“{script}”</p>
-          {session.consent?.requestedAt && !session.consent.agreed ? (
-            <p className="mt-2 text-xs text-amber-900">Waiting for the patient to answer in their app.</p>
-          ) : null}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void run('consent', () => scribeApi.consent(session.id, 'verbal'))}
-              className="rounded-lg bg-[#427160] px-3 py-1.5 text-xs font-semibold text-white"
-            >
-              The patient agreed
-            </button>
-            {session.patientId ? (
+        <div className="shrink-0 border-b border-amber-200/80 bg-amber-50/70 px-4 py-3 sm:px-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-amber-950">Confirm consent before recording</p>
+              <details className="mt-1 text-sm text-amber-900/90">
+                <summary className="cursor-pointer select-none font-medium text-anixi-green hover:underline">
+                  Read consent script to the patient
+                </summary>
+                {script ? (
+                  <p className="mt-2 rounded-xl border border-amber-200/60 bg-white/70 px-3 py-2.5 text-sm leading-relaxed italic text-[#344256]">
+                    {script}
+                  </p>
+                ) : null}
+              </details>
+              {session.consent?.requestedAt && !session.consent.agreed ? (
+                <p className="mt-1.5 text-xs text-amber-900">Waiting for the patient in their Anixi app.</p>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => void run('consent', () => scribeApi.consent(session.id, 'patient_app'))}
-                className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#427160] ring-1 ring-[#cfe0d8]"
+                onClick={() => void run('consent', () => scribeApi.consent(session.id, 'verbal'))}
+                className={clsx(scribeBtnPrimary, scribeBtnSm)}
               >
-                Ask in their Anixi app
+                Patient agreed
               </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => void scribeApi.get(session.id).then(apply)}
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#65758b]"
-            >
-              Check again
-            </button>
+              {session.patientId ? (
+                <button
+                  type="button"
+                  onClick={() => void run('consent', () => scribeApi.consent(session.id, 'patient_app'))}
+                  className={clsx(scribeBtnSecondary, scribeBtnSm)}
+                >
+                  Ask in app
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void scribeApi.get(session.id).then(apply)}
+                className={clsx(scribeBtnGhost, scribeBtnSm)}
+              >
+                Refresh
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
 
       {!needsConsent && !recordingLocked ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#f6f8f7] p-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--glass-edge)] bg-white/30 px-4 py-2.5 sm:gap-3 sm:px-5">
           {live.state === 'recording' ? (
-            <button type="button" onClick={live.pause} className="rounded-full bg-white p-3 ring-1 ring-[#e1e7ef]" aria-label="Pause">
-              <PauseIcon className="h-5 w-5 text-[#1d2939]" />
+            <button
+              type="button"
+              onClick={live.pause}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-[var(--glass-edge)]"
+              aria-label="Pause"
+            >
+              <PauseIcon className="h-5 w-5 text-[#344256]" />
             </button>
           ) : live.state === 'paused' ? (
-            <button type="button" onClick={live.resume} className="rounded-full bg-[#427160] p-3" aria-label="Resume">
+            <button
+              type="button"
+              onClick={live.resume}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-anixi-green"
+              aria-label="Resume"
+            >
               <PlayIcon className="h-5 w-5 text-white" />
             </button>
           ) : (
@@ -519,18 +416,25 @@ function SessionView({
                 type="button"
                 disabled={live.state === 'connecting'}
                 onClick={() => void live.start()}
-                className="inline-flex items-center gap-2 rounded-full bg-[#427160] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                className={clsx(
+                  scribeBtnPrimary,
+                  'inline-flex items-center gap-2 !rounded-full !px-4 !py-2 disabled:opacity-60',
+                )}
               >
                 <MicrophoneIcon className="h-5 w-5" />
-                {live.state === 'connecting' ? 'Connecting...' : segments.length ? 'Continue recording' : 'Start recording'}
+                {live.state === 'connecting'
+                  ? 'Connecting…'
+                  : segments.length
+                    ? 'Resume'
+                    : 'Start recording'}
               </button>
               {session.mode === 'phone' && live.state !== 'connecting' ? (
                 <button
                   type="button"
                   onClick={() => void startFromOtherApp()}
-                  className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-[#427160] ring-1 ring-[#cfe0d8]"
+                  className={clsx(scribeBtnSecondary, '!rounded-full !px-4 !py-2 text-sm')}
                 >
-                  Capture a call in another tab
+                  Other tab audio
                 </button>
               ) : null}
             </>
@@ -541,114 +445,136 @@ function SessionView({
               onClick={() =>
                 void run('stop', async () => {
                   await stopLive();
-                  // Mark who said what, so the transcript reads as a conversation.
                   return scribeApi.labelSpeakers(session.id);
                 })
               }
-              className="rounded-full bg-white p-3 ring-1 ring-[#e1e7ef]"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-[var(--glass-edge)]"
               aria-label="Stop"
             >
-              <StopIcon className="h-5 w-5 text-[#b42318]" />
+              <StopIcon className="h-5 w-5 text-red-600" />
             </button>
           ) : null}
-          <span className="font-mono text-sm text-[#344054]">{clock(session.recordedSeconds + live.seconds)}</span>
-          <div className="h-2 w-24 overflow-hidden rounded-full bg-[#e1e7ef]" aria-hidden>
-            <div className="h-full bg-[#427160] transition-all" style={{ width: `${Math.min(100, live.level * 160)}%` }} />
+          <span className="font-mono text-sm tabular-nums text-[#344256]">
+            {clock(session.recordedSeconds + live.seconds)}
+          </span>
+          <div
+            className="h-2 w-20 overflow-hidden rounded-full bg-white/80 ring-1 ring-[var(--glass-edge)]"
+            aria-hidden
+          >
+            <div
+              className="h-full bg-anixi-green transition-all"
+              style={{ width: `${Math.min(100, live.level * 160)}%` }}
+            />
           </div>
-          <div className="flex-1" />
+          <div className="hidden flex-1 sm:block" />
+          <div className="w-full sm:w-56">
+            <TemplateSelect
+              templates={templates}
+              value={session.templateKey}
+              defaultKey={defaultKey}
+              disabled={busy === 'generate'}
+              onChange={chooseTemplate}
+            />
+          </div>
           <button
             type="button"
+            title={!segments.length && !context.trim() ? 'Record the visit or add context first' : undefined}
             disabled={busy === 'generate' || (!segments.length && !context.trim())}
-            onClick={() => void generate()}
-            className="rounded-xl bg-[#1d2939] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            onClick={() => {
+              const edited = sections.some((s, i) => s.text !== session.note?.sections?.[i]?.text);
+              if (edited && !window.confirm('Rewrite the note? Changes you made to this draft are replaced.')) return;
+              void generate();
+            }}
+            className={clsx(scribeBtnPrimary, 'ml-auto disabled:opacity-50 sm:ml-0')}
           >
-            {busy === 'generate' ? 'Ayah is writing...' : session.note?.sections?.length ? 'Rewrite note' : 'Write note'}
+            {busy === 'generate'
+              ? 'Writing note…'
+              : session.note?.sections?.length
+                ? 'Rewrite note'
+                : 'Write note'}
           </button>
         </div>
       ) : null}
-      {live.error || error ? <p className="mt-2 text-sm text-red-700">{live.error ?? error}</p> : null}
 
-      <nav className="mt-4 flex gap-4 border-b border-[#e1e7ef] text-sm">
-        {(['transcript', 'context', 'note'] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={clsx(
-              '-mb-px border-b-2 pb-2 font-semibold capitalize',
-              tab === key ? 'border-[#427160] text-[#1d2939]' : 'border-transparent text-[#65758b]',
-            )}
-          >
-            {key}
-          </button>
-        ))}
-      </nav>
+      {live.error || error ? (
+        <p className="shrink-0 border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700 sm:px-5">
+          {live.error ?? error}
+        </p>
+      ) : null}
 
-      {tab === 'transcript' ? (
-        <div className="mt-3">
-          {speakers.length > 1 ? (
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#475467]">
-              Which voice is yours?
-              {speakers.map((speaker) => (
-                <button
-                  key={speaker}
-                  type="button"
-                  onClick={() => setRole(speaker, 'clinician')}
-                  className={clsx(
-                    'rounded-full px-2 py-1 ring-1',
-                    session.speakerRoles?.[speaker] === 'clinician'
-                      ? 'bg-[#427160] text-white ring-[#427160]'
-                      : 'ring-[#e1e7ef]',
-                  )}
-                >
-                  Speaker {speaker}
-                </button>
-              ))}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-3 sm:px-5 sm:py-4">
+        <TabBar className="w-full max-w-lg shrink-0">
+          {(['transcript', 'note'] as const).map((key) => (
+            <TabPill key={key} active={tab === key} onClick={() => setTab(key)} className="capitalize">
+              {key}
+            </TabPill>
+          ))}
+        </TabBar>
+
+        <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+          {tab === 'transcript' ? (
+            <div className="flex min-h-[min(420px,50vh)] flex-col">
+              {speakers.length > 1 ? (
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#65758b]">
+                  <span className="font-medium">Your voice:</span>
+                  {speakers.map((speaker) => (
+                    <button
+                      key={speaker}
+                      type="button"
+                      onClick={() => setRole(speaker, 'clinician')}
+                      className={clsx(
+                        'rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition',
+                        session.speakerRoles?.[speaker] === 'clinician'
+                          ? 'bg-anixi-green text-white ring-anixi-green'
+                          : 'bg-white/60 ring-[var(--glass-edge)] text-[#344256] hover:bg-white',
+                      )}
+                    >
+                      Speaker {speaker}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {session.transcriptPurged ? (
+                <p className="text-sm text-[#65758b]">Transcript removed after retention.</p>
+              ) : null}
+              <div className="glass-stat min-h-0 flex-1 rounded-2xl p-4 sm:p-5">
+                <div className="space-y-3">
+                  {segments.map((segment) => (
+                    <p key={segment.id} className="text-sm leading-relaxed text-[#1a4d4d]">
+                      <span className="mr-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
+                        {speakerLabel(session, segment.speaker)}
+                      </span>
+                      {segment.text}
+                    </p>
+                  ))}
+                  {live.partial ? (
+                    <p className="text-sm italic text-[#65758b]">{live.partial}</p>
+                  ) : null}
+                </div>
+                {!segments.length && !live.partial ? (
+                  <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
+                    <MicrophoneIcon className="h-10 w-10 text-anixi-green/40" />
+                    <p className="mt-3 text-sm font-medium text-[#344256]">Ready to capture the visit</p>
+                    <p className="mt-1 max-w-sm text-xs text-[#65758b]">
+                      {needsConsent
+                        ? 'Confirm consent, then start recording.'
+                        : 'Start recording. Lines appear here as you speak.'}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
             </div>
           ) : null}
-          {session.transcriptPurged ? (
-            <p className="text-sm text-[#65758b]">The transcript was deleted after the retention period.</p>
-          ) : null}
-          <div className="max-h-[50vh] space-y-2 overflow-y-auto">
-            {segments.map((segment) => (
-              <p key={segment.id} className="text-sm leading-relaxed text-[#1d2939]">
-                <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-[#427160]">
-                  {speakerLabel(session, segment.speaker)}
-                </span>
-                {segment.text}
-              </p>
-            ))}
-            {live.partial ? <p className="text-sm italic text-[#98a2b3]">{live.partial}</p> : null}
-            {!segments.length && !live.partial ? (
-              <p className="text-sm text-[#65758b]">The transcript appears here as you talk.</p>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
 
-      {tab === 'context' ? (
-        <div className="mt-3">
-          <textarea
-            value={context}
-            onChange={(e) => setContext(e.target.value)}
-            onBlur={() => void scribeApi.update(session.id, { contextNotes: context }).catch(() => undefined)}
-            rows={8}
-            placeholder="Your own notes: examination findings, results, things not said out loud. Ayah folds them into the note."
-            className="w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
-          />
-        </div>
-      ) : null}
-
-      {tab === 'note' ? (
-        <div className="mt-3 space-y-4">
+          {tab === 'note' ? (
+        <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="w-64">
-              <TemplateSelect
-                templates={templates}
-                value={session.templateKey}
-                onChange={(key) => void generate(key || 'soap_consult')}
-              />
-            </div>
+            {sections.length ? (
+              <span className="text-xs text-[#65758b]">
+                {session.note?.templateName || templateName}
+                {recordingLocked ? '' : ' · switch template above to rewrite it'}
+              </span>
+            ) : null}
             <button
               type="button"
               onClick={() => void copy(noteText)}
@@ -662,7 +588,7 @@ function SessionView({
                 disabled={busy === 'finalise' || !session.patientId}
                 title={session.patientId ? undefined : 'Link the patient to save to a chart'}
                 onClick={() => void run('finalise', () => scribeApi.finalise(session.id, sections))}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#427160] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                className={clsx(scribeBtnPrimary, scribeBtnSm, 'disabled:opacity-50')}
               >
                 <CheckCircleIcon className="h-4 w-4" /> Save to chart
               </button>
@@ -671,6 +597,13 @@ function SessionView({
               <span className="text-xs font-semibold text-[#427160]">Saved to the chart</span>
             ) : null}
           </div>
+          {!session.patientId && !recordingLocked && sections.length ? (
+            <LinkPatient
+              onLink={(patientId, name) =>
+                void run('link', () => scribeApi.update(session.id, { patientId, patientLabel: name }))
+              }
+            />
+          ) : null}
           {extras.red_flags && !/^-?\s*none/i.test(extras.red_flags.trim()) ? (
             <div className="flex gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-900 ring-1 ring-red-100">
               <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
@@ -678,7 +611,9 @@ function SessionView({
             </div>
           ) : null}
           {!sections.length ? (
-            <p className="text-sm text-[#65758b]">Record the visit, then choose Write note.</p>
+            <p className="text-sm text-[#65758b]">
+              Record the visit, then choose Write note. Ayah writes it as {templateName}, one heading per section.
+            </p>
           ) : null}
           {sections.map((section, index) => (
             <div key={section.key}>
@@ -696,7 +631,7 @@ function SessionView({
                 }
                 onBlur={() => void scribeApi.update(session.id, { sections }).catch(() => undefined)}
                 rows={Math.min(14, Math.max(3, section.text.split('\n').length + 1))}
-                className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm leading-relaxed"
+                className={clsx(scribeTextarea, 'mt-1')}
               />
             </div>
           ))}
@@ -758,8 +693,47 @@ function SessionView({
             </p>
           ) : null}
         </div>
+          ) : null}
+        </div>
+      </div>
+
+      {recordingLocked ? null : (
+      <AyahBottomDock
+        value={context}
+        onChange={setContext}
+        onCommit={(notes) =>
+          void scribeApi.update(session.id, { contextNotes: notes }).catch(() => undefined)
+        }
+        typewriterPhrases={SCRIBE_CONTEXT_PHRASES}
+        placeholder="Exam findings, results, or details not said aloud. Ayah weaves these into the note."
+        hint="Auto-saved when you leave the field · Used when writing the note"
+      />
+      )}
+    </div>
+  );
+}
+
+/** A visit started without a roster patient: link one so the note can go into their chart. */
+function LinkPatient({ onLink }: { onLink: (patientId: string, name: string) => void }) {
+  const { practiceSession } = useAuth();
+  const practiceId = practiceSession?.practice?.id;
+  return (
+    <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-100">
+      <p className="font-semibold">This visit is not linked to a patient</p>
+      <p className="mt-0.5 text-xs">
+        {practiceId
+          ? 'Find them on the roster to save the note to their chart, or copy the note instead.'
+          : 'Copy the note into your own records, or start the session from a patient on your roster.'}
+      </p>
+      {practiceId ? (
+        <PracticePatientPicker
+          className="mt-2"
+          practiceId={practiceId}
+          value=""
+          onChange={(id, patient) => onLink(id, patient?.displayName ?? '')}
+        />
       ) : null}
-    </section>
+    </div>
   );
 }
 
@@ -828,8 +802,8 @@ function TaskPanel({ refreshKey }: { refreshKey: number }) {
     }
   };
   return (
-    <div className="rounded-xl bg-white p-3 ring-1 ring-[#e1e7ef]">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-[#65758b]">My tasks</h2>
+    <div className="border-t border-[var(--glass-edge)] pt-3">
+      <h2 className={scribeFieldLabel}>My tasks</h2>
       <ul className="mt-2 space-y-1">
         {tasks.map((task) => (
           <li key={task.id} className="flex items-start gap-2 text-sm">
@@ -859,7 +833,7 @@ function TaskPanel({ refreshKey }: { refreshKey: number }) {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Add a task"
-          className="w-full rounded-lg border border-[#d0d5dd] px-2 py-1 text-xs"
+          className={clsx(scribeInput, '!mt-2 !py-1.5 !text-xs')}
         />
       </form>
       {taskError ? <p className="mt-2 text-xs text-red-700">{taskError}</p> : null}
@@ -1082,8 +1056,8 @@ function TodaySchedule() {
   }, [practiceSession?.practice?.id, user?.id]);
   if (!rows.length) return null;
   return (
-    <div className="mb-3 rounded-xl bg-white p-3 ring-1 ring-[#e1e7ef]">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-[#65758b]">Today</h2>
+    <div className="border-t border-[var(--glass-edge)] pt-3">
+      <h2 className={scribeFieldLabel}>Today</h2>
       <ul className="mt-2 space-y-1">
         {rows.map((a) => (
           <li key={a.id}>
@@ -1130,8 +1104,8 @@ function InboxPanel() {
   useEffect(load, [load]);
   if (!items.length) return null;
   return (
-    <div className="mb-3 rounded-xl bg-white p-3 ring-1 ring-[#e1e7ef]">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-[#65758b]">Documents to review ({items.length})</h2>
+    <div className="border-t border-[var(--glass-edge)] pt-3">
+      <h2 className={scribeFieldLabel}>Documents to review ({items.length})</h2>
       <ul className="mt-2 space-y-2">
         {items.map((item) => (
           <li key={item.id} className={clsx('rounded-lg p-2 text-sm ring-1', URGENCY_STYLE[item.review.urgency])}>
@@ -1176,7 +1150,7 @@ function PreVisitBrief({ sessionId }: { sessionId: string }) {
   const [loading, setLoading] = useState(false);
   return (
     <details
-      className="mt-4 rounded-xl bg-[#f6f8f7] p-3 text-sm"
+      className="rounded-xl border border-[var(--glass-edge)] bg-white/40 px-3 py-2 text-sm"
       onToggle={(e) => {
         if ((e.target as HTMLDetailsElement).open && brief === null && !loading) {
           setLoading(true);
@@ -1188,8 +1162,10 @@ function PreVisitBrief({ sessionId }: { sessionId: string }) {
         }
       }}
     >
-      <summary className="cursor-pointer font-semibold text-[#1d2939]">Before the visit</summary>
-      <p className="mt-2 whitespace-pre-wrap text-[#344054]">{loading ? 'Ayah is reading the chart...' : brief}</p>
+      <summary className="cursor-pointer font-semibold text-anixi-green">Before the visit</summary>
+      <p className="mt-2 whitespace-pre-wrap text-[#344256]">
+        {loading ? 'Ayah is reading the chart…' : brief}
+      </p>
     </details>
   );
 }
