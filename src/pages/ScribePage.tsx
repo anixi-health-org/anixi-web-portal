@@ -355,15 +355,27 @@ function SessionView({
     otherAppRef.current?.();
     otherAppRef.current = null;
   };
+  const stopOtherApp = useCallback(() => {
+    otherAppRef.current?.();
+    otherAppRef.current = null;
+  }, []);
   const startFromOtherApp = async () => {
     try {
       const capture = await captureOtherAppWithMic();
       otherAppRef.current = capture.stop;
-      await live.start(capture.stream);
+      const started = await live.start(capture.stream);
+      // Never leave the screen share and microphone running when Ayah is not recording.
+      if (!started) stopOtherApp();
     } catch (err) {
+      stopOtherApp();
       setError(err instanceof Error ? err.message : 'Could not capture the other app.');
     }
   };
+  // The server can end recording on its own (consent withdrawn, connection lost): end the share too.
+  useEffect(() => {
+    if (live.state === 'stopped') stopOtherApp();
+  }, [live.state, stopOtherApp]);
+  useEffect(() => stopOtherApp, [stopOtherApp]);
 
   const apply = useCallback((next: ScribeSession) => {
     setSession(next);
@@ -782,6 +794,7 @@ function Extra({
 function TaskPanel({ refreshKey }: { refreshKey: number }) {
   const [tasks, setTasks] = useState<ClinicianTask[]>([]);
   const [title, setTitle] = useState('');
+  const [taskError, setTaskError] = useState<string | null>(null);
   const load = useCallback(() => {
     void scribeApi
       .tasks()
@@ -789,6 +802,31 @@ function TaskPanel({ refreshKey }: { refreshKey: number }) {
       .catch(() => setTasks([]));
   }, []);
   useEffect(load, [load, refreshKey]);
+
+  const toggleTask = async (task: ClinicianTask) => {
+    const status: ClinicianTask['status'] = task.status === 'done' ? 'open' : 'done';
+    setTaskError(null);
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status } : t)));
+    try {
+      await scribeApi.updateTask(task.id, { status });
+      load();
+    } catch (err) {
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status: task.status } : t)));
+      setTaskError(err instanceof Error ? err.message : 'The task could not be updated.');
+    }
+  };
+
+  const addTask = async () => {
+    if (!title.trim()) return;
+    setTaskError(null);
+    try {
+      await scribeApi.addTask({ title });
+      setTitle('');
+      load();
+    } catch (err) {
+      setTaskError(err instanceof Error ? err.message : 'The task could not be added.');
+    }
+  };
   return (
     <div className="rounded-xl bg-white p-3 ring-1 ring-[#e1e7ef]">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-[#65758b]">My tasks</h2>
@@ -799,7 +837,8 @@ function TaskPanel({ refreshKey }: { refreshKey: number }) {
               type="checkbox"
               className="mt-1"
               aria-label={`Done: ${task.title}`}
-              onChange={() => void scribeApi.updateTask(task.id, { status: 'done' }).then(load)}
+              checked={task.status === 'done'}
+              onChange={() => void toggleTask(task)}
             />
             <span>
               {task.title}
@@ -813,11 +852,7 @@ function TaskPanel({ refreshKey }: { refreshKey: number }) {
         className="mt-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!title.trim()) return;
-          void scribeApi.addTask({ title }).then(() => {
-            setTitle('');
-            load();
-          });
+          void addTask();
         }}
       >
         <input
@@ -827,6 +862,7 @@ function TaskPanel({ refreshKey }: { refreshKey: number }) {
           className="w-full rounded-lg border border-[#d0d5dd] px-2 py-1 text-xs"
         />
       </form>
+      {taskError ? <p className="mt-2 text-xs text-red-700">{taskError}</p> : null}
     </div>
   );
 }
@@ -945,6 +981,7 @@ function InvoicePanel({ session, codes }: { session: ScribeSession; codes?: stri
         .filter((code): code is string => Boolean(code && /^[A-Z][0-9]{2}(\.[0-9A-Z]{1,4})?$/.test(code))),
     [codes],
   );
+  const { user, practiceSession } = useAuth();
   const [description, setDescription] = useState('Consultation');
   const [amount, setAmount] = useState('');
   const [message, setMessage] = useState<string | null>(null);
@@ -959,12 +996,15 @@ function InvoicePanel({ session, codes }: { session: ScribeSession; codes?: stri
       await djangoRequest('/api/v1/billing/invoices/', {
         method: 'POST',
         body: {
+          practiceId: practiceSession?.practice?.id,
           patientId: session.patientId,
+          doctorId: user?.id,
           appointmentId: session.appointmentId ?? undefined,
           status: 'draft',
-          // Invoice amounts are in cents.
+          currency: 'ZAR',
+          // The invoice total is in cents; line item amounts are in rands, as everywhere else.
           amountCents: Math.round(rands * 100),
-          lineItems: [{ description, amount: Math.round(rands * 100), quantity: 1, icd10Codes: parsed }],
+          lineItems: [{ description, amount: rands, quantity: 1, procedureCode: '0190', icd10Codes: parsed }],
           metadata: { icd10Codes: parsed, scribeSessionId: session.id },
         },
       });

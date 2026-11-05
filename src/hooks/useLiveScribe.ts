@@ -10,6 +10,11 @@ const CLOSE_REASONS: Record<number, string> = {
   4409: 'The patient withdrew consent. Recording stopped.',
 };
 
+/** Waits between reconnect attempts after the connection drops mid-visit. */
+const RECONNECT_DELAYS_MS = [1500, 3000, 6000, 12000];
+/** The server can take up to 20 seconds to transcribe and save the last words after "stop". */
+const STOP_WAIT_MS = 25000;
+
 /**
  * Live scribe for one session: microphone (or a call's audio) to the server, transcript back.
  * Reconnects by itself if the connection drops mid-visit; nothing said while reconnecting is lost
@@ -21,16 +26,54 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
+  const [reconnecting, setReconnecting] = useState(false);
+  const [trackedSessionId, setTrackedSessionId] = useState(sessionId);
   const socketRef = useRef<WebSocket | null>(null);
   const captureRef = useRef<PcmCapture | null>(null);
-  const streamRef = useRef<MediaStream | undefined>(undefined);
   const wantRef = useRef(false);
+  // Bumped on every start, stop, session change and unmount, so work still in flight from an
+  // older run can tell it is no longer wanted and clean up after itself.
+  const runRef = useRef(0);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const sessionIdRef = useRef(sessionId);
+  sessionIdRef.current = sessionId;
   const onSegmentsRef = useRef(onSegments);
   onSegmentsRef.current = onSegments;
+  const onDropRef = useRef<(code: number, run: number) => void>(() => undefined);
 
-  const connect = useCallback(async () => {
-    if (!sessionId) return;
-    const socket = await openScribeSocket(sessionId);
+  // A new session starts from scratch, even if the previous one was stopped.
+  if (trackedSessionId !== sessionId) {
+    setTrackedSessionId(sessionId);
+    setState('idle');
+    setSeconds(0);
+    setPartial('');
+    setLevel(0);
+    setError(null);
+    setReconnecting(false);
+  }
+
+  const clearReconnectTimer = useCallback(() => {
+    if (reconnectTimerRef.current != null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+  }, []);
+
+  const releaseCapture = useCallback(async () => {
+    const capture = captureRef.current;
+    captureRef.current = null;
+    await capture?.stop();
+  }, []);
+
+  /** Opens the socket for this run. Resolves null when the run was cancelled while connecting. */
+  const connect = useCallback(async (run: number): Promise<WebSocket | null> => {
+    const id = sessionIdRef.current;
+    if (!id) throw new Error('No scribe session.');
+    const socket = await openScribeSocket(id);
+    if (run !== runRef.current) {
+      socket.close();
+      return null;
+    }
     socketRef.current = socket;
     socket.onmessage = (event) => {
       const message = JSON.parse(String(event.data));
@@ -42,55 +85,139 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
       if (message.type === 'error') setError(message.message ?? 'Live transcription had a problem.');
       if (message.type === 'consent_withdrawn') setError(CLOSE_REASONS[4409]);
     };
-    socket.onclose = (event) => {
+    let opened = false;
+    await new Promise<void>((resolve, reject) => {
+      socket.onopen = () => {
+        opened = true;
+        resolve();
+      };
+      socket.onerror = () => reject(new Error('Could not reach the scribe service.'));
+      socket.onclose = (event) => {
+        if (socketRef.current === socket) socketRef.current = null;
+        if (!opened) {
+          reject(new Error('Could not reach the scribe service.'));
+          return;
+        }
+        if (run === runRef.current) onDropRef.current(event.code, run);
+      };
+    });
+    if (run !== runRef.current) {
+      socket.close();
+      return null;
+    }
+    return socket;
+  }, []);
+
+  const giveUp = useCallback(
+    (message: string) => {
+      wantRef.current = false;
+      runRef.current += 1;
+      clearReconnectTimer();
+      void releaseCapture();
+      const socket = socketRef.current;
       socketRef.current = null;
-      if (CLOSE_REASONS[event.code]) {
-        wantRef.current = false;
-        setError(CLOSE_REASONS[event.code]);
-        void captureRef.current?.stop();
-        captureRef.current = null;
-        setState('stopped');
+      socket?.close();
+      setReconnecting(false);
+      setPartial('');
+      setLevel(0);
+      setError(message);
+      setState('stopped');
+    },
+    [clearReconnectTimer, releaseCapture],
+  );
+
+  const scheduleReconnect = useCallback(
+    (run: number, attempt: number) => {
+      if (attempt >= RECONNECT_DELAYS_MS.length) {
+        giveUp('Lost the connection to Ayah. Recording stopped. Start again to continue.');
         return;
       }
-      if (wantRef.current) {
-        // Dropped mid-visit: try again shortly.
-        setError('Connection lost. Reconnecting...');
-        window.setTimeout(() => {
-          if (wantRef.current) void connect().then(() => setError(null));
-        }, 1500);
-      }
-    };
-    await new Promise<void>((resolve, reject) => {
-      socket.onopen = () => resolve();
-      socket.onerror = () => reject(new Error('Could not reach the scribe service.'));
-    });
-  }, [sessionId]);
+      setReconnecting(true);
+      setError('Connection lost. Reconnecting...');
+      clearReconnectTimer();
+      reconnectTimerRef.current = window.setTimeout(() => {
+        reconnectTimerRef.current = null;
+        if (!wantRef.current || run !== runRef.current) return;
+        connect(run)
+          .then((socket) => {
+            if (!socket) return;
+            setReconnecting(false);
+            setError(null);
+          })
+          .catch(() => {
+            if (wantRef.current && run === runRef.current) scheduleReconnect(run, attempt + 1);
+          });
+      }, RECONNECT_DELAYS_MS[attempt]);
+    },
+    [clearReconnectTimer, connect, giveUp],
+  );
 
+  onDropRef.current = (code, run) => {
+    if (CLOSE_REASONS[code]) {
+      giveUp(CLOSE_REASONS[code]);
+      return;
+    }
+    // Dropped mid-visit: try again shortly.
+    if (wantRef.current) scheduleReconnect(run, 0);
+  };
+
+  /** Stops everything without waiting for the server. Used on unmount and session change. */
+  const teardown = useCallback(() => {
+    runRef.current += 1;
+    wantRef.current = false;
+    clearReconnectTimer();
+    void releaseCapture();
+    const socket = socketRef.current;
+    socketRef.current = null;
+    socket?.close();
+  }, [clearReconnectTimer, releaseCapture]);
+
+  /** Resolves true once recording is under way, false if it could not start or was cancelled. */
   const start = useCallback(
-    async (stream?: MediaStream) => {
-      if (!sessionId) return;
+    async (stream?: MediaStream): Promise<boolean> => {
+      if (!sessionIdRef.current) return false;
+      teardown();
+      const run = runRef.current;
+      const cancelled = () => run !== runRef.current || !wantRef.current;
       setError(null);
+      setReconnecting(false);
+      setPartial('');
+      setSeconds(0);
       setState('connecting');
       wantRef.current = true;
-      streamRef.current = stream;
       try {
-        await connect();
-        captureRef.current = await startPcmCapture(
+        const socket = await connect(run);
+        if (!socket || cancelled()) {
+          socket?.close();
+          return false;
+        }
+        const capture = await startPcmCapture(
           (pcm) => {
-            const socket = socketRef.current;
-            if (socket && socket.readyState === WebSocket.OPEN) socket.send(pcm);
+            const current = socketRef.current;
+            if (current && current.readyState === WebSocket.OPEN) current.send(pcm);
           },
           { stream, onLevel: setLevel },
         );
+        if (cancelled()) {
+          // Stopped or unmounted while the browser was asking for the microphone.
+          await capture.stop();
+          return false;
+        }
+        captureRef.current = capture;
         setState('recording');
+        return true;
       } catch (err) {
+        if (run !== runRef.current) return false;
         wantRef.current = false;
-        socketRef.current?.close();
+        const socket = socketRef.current;
+        socketRef.current = null;
+        socket?.close();
         setError(err instanceof Error ? err.message : 'Could not start recording.');
         setState('idle');
+        return false;
       }
     },
-    [connect, sessionId],
+    [connect, teardown],
   );
 
   const pause = useCallback(() => {
@@ -104,14 +231,16 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
   }, []);
 
   const stop = useCallback(async () => {
+    runRef.current += 1;
     wantRef.current = false;
-    await captureRef.current?.stop();
-    captureRef.current = null;
+    clearReconnectTimer();
+    setReconnecting(false);
+    await releaseCapture();
     const socket = socketRef.current;
     if (socket?.readyState === WebSocket.OPEN) {
       // The server sends "done" once the last words are transcribed and saved.
       await new Promise<void>((resolve) => {
-        const timer = window.setTimeout(resolve, 10000);
+        const timer = window.setTimeout(resolve, STOP_WAIT_MS);
         socket.addEventListener('message', (event) => {
           if (JSON.parse(String(event.data)).type === 'done') {
             window.clearTimeout(timer);
@@ -125,11 +254,14 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
         socket.send(JSON.stringify({ type: 'stop' }));
       });
     }
+    if (socketRef.current === socket) socketRef.current = null;
     socket?.close();
     setPartial('');
     setLevel(0);
+    // The server adds this run's time to the session's recorded seconds.
+    setSeconds(0);
     setState('stopped');
-  }, []);
+  }, [clearReconnectTimer, releaseCapture]);
 
   useEffect(() => {
     if (state !== 'recording') return undefined;
@@ -137,14 +269,8 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
     return () => window.clearInterval(timer);
   }, [state]);
 
-  useEffect(
-    () => () => {
-      wantRef.current = false;
-      void captureRef.current?.stop();
-      socketRef.current?.close();
-    },
-    [],
-  );
+  // Unmount or a different session: let go of the microphone and the connection.
+  useEffect(() => teardown, [sessionId, teardown]);
 
-  return { state, partial, level, error, seconds, start, pause, resume, stop };
+  return { state, partial, level, error, seconds, reconnecting, start, pause, resume, stop };
 }
