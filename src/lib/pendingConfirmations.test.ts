@@ -38,7 +38,8 @@ describe('pendingConfirmationAppointments', () => {
   });
 
   it('builds focus href for notifications and nav', () => {
-    expect(appointmentsPageHref(true)).toBe(`/appointments?focus=${APPOINTMENTS_FOCUS_PENDING}`);
-    expect(appointmentsPageHref(false)).toBe('/appointments');
+    // Appointments live in a tab on the Patients hub.
+    expect(appointmentsPageHref(true)).toBe(`/patients?tab=appointments&focus=${APPOINTMENTS_FOCUS_PENDING}`);
+    expect(appointmentsPageHref(false)).toBe('/patients?tab=appointments');
   });
 });

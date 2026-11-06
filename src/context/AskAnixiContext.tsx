@@ -7,9 +7,10 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { isClinicOwner, usesClinicAdminPortal } from '../lib/doctorAccess';
+import { derivePageContext } from '../lib/pageContext';
 import type { AskAnixiContext } from '../services/askAnixiService';
 
 type AskAnixiOpenOptions = {
@@ -44,6 +45,7 @@ const Ctx = createContext<AskAnixiContextValue | null>(null);
 
 export function AskAnixiProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { practiceSession } = useAuth();
   const [context, setContext] = useState<AskAnixiContext>({});
   const [initialPrompt, setInitialPrompt] = useState('');
@@ -53,8 +55,10 @@ export function AskAnixiProvider({ children }: { children: ReactNode }) {
   const openAskAnixi = useCallback(
     (options?: AskAnixiOpenOptions) => {
       const practiceId = options?.context?.practiceId ?? practiceSession?.practice?.id;
+      // Ayah opens on the full page, knowing which screen the person came from.
       setContext({
         ...(practiceId ? { practiceId } : {}),
+        pageContext: derivePageContext(location.pathname, location.search),
         ...(options?.context ?? {}),
       });
       setInitialPrompt(options?.prompt ?? '');
@@ -63,7 +67,7 @@ export function AskAnixiProvider({ children }: { children: ReactNode }) {
       const clinicPortal = isClinicOwner(practiceSession) || usesClinicAdminPortal(practiceSession);
       navigate(clinicPortal ? '/clinic/ayah' : '/ayah');
     },
-    [navigate, practiceSession],
+    [location.pathname, location.search, navigate, practiceSession],
   );
 
   const setAskContext = useCallback((next: AskAnixiContext) => {
