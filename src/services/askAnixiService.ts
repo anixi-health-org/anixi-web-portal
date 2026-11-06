@@ -5,7 +5,42 @@ import {
   isDjangoApiEnabled,
 } from './djangoApiService';
 
+/** Record ids on the open screen. Keys match what the server accepts in `pageContext.ids`. */
+export type PageContextIds = {
+  patientId?: string;
+  appointmentId?: string;
+  invoiceId?: string;
+  claimId?: string;
+  referralId?: string;
+  prescriptionId?: string;
+  medicationId?: string;
+  sessionId?: string;
+  conversationId?: string;
+  memberId?: string;
+  roomId?: string;
+  screeningDayId?: string;
+  programmeId?: string;
+  orderId?: string;
+  documentId?: string;
+  noteId?: string;
+  formId?: string;
+  shiftId?: string;
+  agencyId?: string;
+  planId?: string;
+  goalId?: string;
+  entryId?: string;
+};
+
+/** Which screen the person has open, so "this" and "here" mean something to Ayah. */
+export type PageContext = {
+  route: string;
+  screen: string;
+  ids: PageContextIds;
+};
+
 export type AskAnixiContext = {
+  /** The screen open when the message was sent. Sent unchanged to the companion stream. */
+  pageContext?: PageContext;
   patientId?: string;
   appointmentId?: string;
   patientName?: string;
