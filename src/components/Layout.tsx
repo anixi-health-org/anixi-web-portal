@@ -246,7 +246,6 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
     pendingAppointments,
     pendingRecordShares,
     pendingRequests,
-    practiceSession?.practice?.id,
     unreadMessages,
     isClinicEmployedClinician,
   ]);
