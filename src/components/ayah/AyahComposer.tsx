@@ -25,6 +25,9 @@ type Props = {
   onClearFile?: () => void;
   onPickFile?: () => void;
   onVoiceMode?: () => void;
+  /** Context / note fields: no send button (ChatGPT-style dock without submit). */
+  hideSubmit?: boolean;
+  onBlur?: (value: string) => void;
   className?: string;
 };
 
@@ -38,7 +41,7 @@ type TextareaProps = {
   canSend: boolean;
   focused: boolean;
   onFocus: () => void;
-  onBlur: () => void;
+  onBlur?: (value: string) => void;
   rows: number;
   className: string;
   typewriterClassName: string;
@@ -58,7 +61,8 @@ function AyahComposerTextarea({
   rows,
   className,
   typewriterClassName,
-}: TextareaProps) {
+  enterToSend = true,
+}: TextareaProps & { enterToSend?: boolean }) {
   const showTypewriter =
     Boolean(typewriterPhrases?.length) && !input && !focused && !streaming;
 
@@ -75,8 +79,9 @@ function AyahComposerTextarea({
         value={input}
         onChange={(event) => onInputChange(event.target.value)}
         onFocus={onFocus}
-        onBlur={onBlur}
+        onBlur={() => onBlur?.(input)}
         onKeyDown={(event) => {
+          if (!enterToSend) return;
           if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
             if (canSend) onSend();
@@ -106,6 +111,8 @@ export function AyahComposer({
   onClearFile,
   onPickFile,
   onVoiceMode,
+  hideSubmit,
+  onBlur,
   className,
 }: Props) {
   const [focused, setFocused] = useState(false);
@@ -143,8 +150,12 @@ export function AyahComposer({
             typewriterPhrases={typewriterPhrases}
             canSend={canSend}
             focused={focused}
+            enterToSend={!hideSubmit}
             onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            onBlur={() => {
+              setFocused(false);
+              onBlur?.(input);
+            }}
             rows={1}
             typewriterClassName={dense ? 'px-0 py-1' : 'px-0 py-2'}
             className={clsx(
@@ -154,19 +165,21 @@ export function AyahComposer({
                 : 'max-h-24 min-h-[40px] py-2 text-[15px] leading-relaxed',
             )}
           />
-          <button
-            type="submit"
-            disabled={!canSend}
-            className={clsx(
-              'mb-0.5 flex shrink-0 items-center justify-center rounded-full text-white transition-all duration-200',
-              dense ? 'h-7 w-7' : 'h-9 w-9',
-              canSend
-                ? 'bg-[#427160] hover:scale-105 hover:bg-[#365c4e] active:scale-95'
-                : 'bg-[#c5ccd3]',
-            )}
-          >
-            <ArrowRightIcon className={dense ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
-          </button>
+          {hideSubmit ? null : (
+            <button
+              type="submit"
+              disabled={!canSend}
+              className={clsx(
+                'mb-0.5 flex shrink-0 items-center justify-center rounded-full text-white transition-all duration-200',
+                dense ? 'h-7 w-7' : 'h-9 w-9',
+                canSend
+                  ? 'bg-[#427160] hover:scale-105 hover:bg-[#365c4e] active:scale-95'
+                  : 'bg-[#c5ccd3]',
+              )}
+            >
+              <ArrowRightIcon className={dense ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+            </button>
+          )}
         </div>
       </form>
     );
@@ -219,7 +232,10 @@ export function AyahComposer({
           canSend={canSend}
           focused={focused}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.(input);
+          }}
           rows={tall ? 5 : 3}
           typewriterClassName="px-5 pt-4"
           className={clsx(

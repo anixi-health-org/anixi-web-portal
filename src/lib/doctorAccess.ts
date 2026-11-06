@@ -153,7 +153,7 @@ export function clinicAdminHomePath(session?: PracticeSession | null): string {
   if (session?.member) {
     const roles = normalizeMemberRoles(session.member.role, session.member.roles);
     if (roles.length === 1 && roles[0] === 'content_creator') {
-      return '/clinic/content';
+      return '/clinic/programs?tab=content';
     }
   }
   return '/clinic';
@@ -189,7 +189,7 @@ export function authRoleForPracticeInvite(invite: {
 export function postPracticeInviteAcceptPath(roles: PracticeRole[]): string {
   const normalized = normalizeMemberRoles('delegate', roles);
   if (normalized.length === 1 && normalized[0] === 'content_creator') {
-    return '/clinic/content';
+    return '/clinic/programs?tab=content';
   }
   if (normalized.includes('doctor')) {
     return '/onboarding';

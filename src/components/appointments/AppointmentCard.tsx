@@ -78,7 +78,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className={`grid w-full items-center gap-3 border-b border-[#eef2f6] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[#f4f7f5] sm:gap-4 sm:px-4 ${
+      className={`grid w-full items-center gap-3 border-b border-[var(--glass-edge)] px-3 py-2.5 text-left transition-all duration-200 last:border-b-0 hover:bg-white/55 hover:backdrop-blur-sm sm:gap-4 sm:px-4 ${
         showDoctor
           ? 'grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto]'
           : 'grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto]'

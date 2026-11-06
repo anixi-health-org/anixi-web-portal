@@ -1,11 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { DoctorAgentDraft } from '../services/askAnixiService';
 import { useNavigate } from 'react-router-dom';
 import { Building2, CheckCircle2, Loader2, MapPin, Rocket } from 'lucide-react';
 import { PracticeMedicalAidOnboardingStep } from '../components/practice/PracticeMedicalAidOnboardingStep';
 import { BulkDoctorInvitePanel } from '../components/onboarding/BulkDoctorInvitePanel';
+import type { BulkDoctorRow } from '../services/bulkInviteService';
 import { BulkPatientImportPanel } from '../components/onboarding/BulkPatientImportPanel';
+import { clinicDetailsFromDraft } from '../components/onboarding/clinicOnboardingDraftPreview';
 import { OnboardingShell } from '../components/onboarding/OnboardingShell';
 import { getOnboardingStepMeta } from '../components/onboarding/OnboardingProgress';
+import { useAyahPracticeDrafts } from '../hooks/useAyahPracticeDrafts';
 import { AppShellSkeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../hooks/AuthContext';
 import { defaultPracticeTimezone, PRACTICE_TIMEZONES } from '../lib/timezones';
@@ -62,6 +66,78 @@ export const ClinicSetupPage: React.FC = () => {
   const [step, setStep] = useState<ClinicStep>(1);
   const [hasInitialised, setHasInitialised] = useState(false);
 
+  // Only dismissing used-up setup drafts goes through here; a failed dismissal changes nothing
+  // for the owner (the saved form is what counts), so it is not surfaced.
+  const { pendingDrafts, loadDrafts, resolveDraft } = useAyahPracticeDrafts(() => {});
+
+  const clinicOnboardingDrafts = useMemo(() => {
+    const onboarding = pendingDrafts.filter((d) => d.type === 'clinic_onboarding');
+    const latestByStep = new Map<string, DoctorAgentDraft>();
+    for (const draft of onboarding) {
+      const stepKey = String(draft.payload?.step ?? 'clinic_details');
+      if (!latestByStep.has(stepKey)) {
+        latestByStep.set(stepKey, draft);
+      }
+    }
+    return Array.from(latestByStep.values());
+  }, [pendingDrafts]);
+
+  const clinicDetailsDraft = useMemo(
+    () => clinicOnboardingDrafts.find((d) => d.payload?.step === 'clinic_details'),
+    [clinicOnboardingDrafts],
+  );
+
+  const medicalAidDraft = useMemo(
+    () => clinicOnboardingDrafts.find((d) => d.payload?.step === 'medical_aid'),
+    [clinicOnboardingDrafts],
+  );
+  const inviteDraft = useMemo(
+    () => clinicOnboardingDrafts.find((d) => d.payload?.step === 'invite_doctors'),
+    [clinicOnboardingDrafts],
+  );
+  const suggestedSchemeSlugs = useMemo(() => {
+    const slugs = medicalAidDraft?.payload?.schemeSlugs;
+    return Array.isArray(slugs) ? slugs.map(String) : undefined;
+  }, [medicalAidDraft]);
+  const suggestedInviteRows = useMemo(() => {
+    const invites = inviteDraft?.payload?.invites;
+    if (!Array.isArray(invites)) return undefined;
+    return invites
+      .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object')
+      .map((row) => ({
+        email: String(row.email ?? ''),
+        displayName: row.displayName ? String(row.displayName) : undefined,
+        role: (String(row.role ?? 'doctor') as BulkDoctorRow['role']),
+      }))
+      .filter((row) => row.email);
+  }, [inviteDraft]);
+  // Once a step's form is saved, Ayah's suggestion for it is used up.
+  const dismissDraft = async (draft: DoctorAgentDraft | undefined) => {
+    if (!draft) return;
+    await resolveDraft(draft, 'rejected');
+    await loadDrafts();
+  };
+
+  const clinicDetailsDraftKey = clinicDetailsDraft
+    ? `${clinicDetailsDraft.id}:${clinicDetailsDraft.preview ?? ''}`
+    : '';
+
+  const lastSyncedDraftKey = useRef('');
+
+  useEffect(() => {
+    if (step !== 1 || !clinicDetailsDraftKey) return;
+    if (lastSyncedDraftKey.current === clinicDetailsDraftKey) return;
+    lastSyncedDraftKey.current = clinicDetailsDraftKey;
+    const slice = clinicDetailsFromDraft(clinicDetailsDraft);
+    if (!slice) return;
+    if (slice.name) setName(slice.name);
+    if (slice.tradingName) setTradingName(slice.tradingName);
+    if (slice.timezone) setTimezone(slice.timezone);
+    if (slice.locationName) setLocationName(slice.locationName);
+    if (slice.locationAddress) setLocationAddress(slice.locationAddress);
+    if (slice.bhfPracticeNumber) setBhfPracticeNumber(slice.bhfPracticeNumber);
+  }, [clinicDetailsDraft, clinicDetailsDraftKey, step]);
+
   const timezoneOptions = useMemo(() => {
     const values = new Set(PRACTICE_TIMEZONES.map((t) => t.value));
     if (!values.has(timezone)) {
@@ -90,6 +166,19 @@ export const ClinicSetupPage: React.FC = () => {
     }
     setHasInitialised(true);
   }, [existingPractice, doctor, hasInitialised, clinicOnboardingComplete]);
+
+  useEffect(() => {
+    if (!existingPractice) return;
+    setName(existingPractice.name);
+    setTradingName(existingPractice.tradingName || '');
+    setTimezone(existingPractice.timezone);
+    setBhfPracticeNumber(existingPractice.bhfPracticeNumber || '');
+    const firstLocation = existingPractice.locations?.[0];
+    if (firstLocation) {
+      setLocationName(firstLocation.name);
+      setLocationAddress(firstLocation.address || '');
+    }
+  }, [existingPractice]);
 
   const stepMeta = getOnboardingStepMeta('clinic', step);
   const isEditing = step === 1 && Boolean(existingPractice);
@@ -134,6 +223,7 @@ export const ClinicSetupPage: React.FC = () => {
         });
         await djangoPatchDoctorProfile({ application_complete: false });
         await refreshPracticeSession();
+        await dismissDraft(clinicDetailsDraft);
         setStep(2);
         return;
       }
@@ -156,6 +246,7 @@ export const ClinicSetupPage: React.FC = () => {
 
       await refreshPracticeSession();
       await refreshUser();
+      await dismissDraft(clinicDetailsDraft);
       setStep(2);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Could not save clinic details');
@@ -212,6 +303,12 @@ export const ClinicSetupPage: React.FC = () => {
           const target = STEP_FROM_ID[clickedStep.id];
           if (target) goToStep(target);
         }
+      }}
+      practiceId={practiceId}
+      onClinicSetupChanged={() => {
+        void loadDrafts();
+        void refreshPracticeSession();
+        void refreshUser();
       }}
     >
       {step === 1 && (
@@ -346,7 +443,11 @@ export const ClinicSetupPage: React.FC = () => {
         <PracticeMedicalAidOnboardingStep
           practice={practiceSession.practice}
           onRefreshPractice={() => refreshPracticeSession()}
-          onContinue={() => setStep(3)}
+          suggestedSchemeSlugs={suggestedSchemeSlugs}
+          onContinue={() => {
+            void dismissDraft(medicalAidDraft);
+            setStep(3);
+          }}
         />
       )}
 
@@ -357,6 +458,8 @@ export const ClinicSetupPage: React.FC = () => {
             practiceName={name || existingPractice?.name || 'Your clinic'}
             invitedBy={doctor.id}
             invitedByName={doctor.displayName}
+            suggestedRows={suggestedInviteRows}
+            onComplete={() => void dismissDraft(inviteDraft)}
           />
           <div className="flex justify-end">
             <button

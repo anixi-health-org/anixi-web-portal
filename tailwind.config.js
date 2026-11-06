@@ -11,8 +11,15 @@ module.exports = {
       },
       boxShadow: {
         soft: '0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04)',
-        card: '0 1px 3px 0 rgb(0 0 0 / 0.05), 0 4px 12px -2px rgb(66 89 80 / 0.08)',
-        elevated: '0 4px 6px -1px rgb(0 0 0 / 0.06), 0 10px 24px -4px rgb(66 89 80 / 0.1)',
+        card: '0 1px 2px rgba(28,38,33,0.04), 0 8px 32px rgba(66,89,80,0.08), inset 0 1px 0 rgba(255,255,255,0.65)',
+        elevated:
+          '0 4px 6px rgba(28,38,33,0.04), 0 20px 48px rgba(66,89,80,0.12), inset 0 1px 0 rgba(255,255,255,0.8)',
+        glass: 'var(--glass-shadow)',
+        'glass-hover': 'var(--glass-shadow-hover)',
+      },
+      backdropBlur: {
+        glass: '20px',
+        header: '18px',
       },
       colors: {
         'anixi-beige': '#F3F6EA', 

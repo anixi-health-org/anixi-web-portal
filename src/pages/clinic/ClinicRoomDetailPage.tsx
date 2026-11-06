@@ -83,7 +83,7 @@ export const ClinicRoomDetailPage: React.FC = () => {
   }
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       <RoomDetailView
         practice={practice}
         room={room}

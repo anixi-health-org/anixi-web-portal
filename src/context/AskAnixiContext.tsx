@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { isClinicOwner, usesClinicAdminPortal } from '../lib/doctorAccess';
 import type { AskAnixiContext } from '../services/askAnixiService';
 
 type AskAnixiOpenOptions = {
@@ -58,9 +59,11 @@ export function AskAnixiProvider({ children }: { children: ReactNode }) {
       });
       setInitialPrompt(options?.prompt ?? '');
       setAutoSend(options?.autoSend ?? Boolean(options?.prompt));
-      navigate('/ayah');
+      // Clinic owners and admins work in the clinic portal; ProtectedRoute sends them away from /ayah.
+      const clinicPortal = isClinicOwner(practiceSession) || usesClinicAdminPortal(practiceSession);
+      navigate(clinicPortal ? '/clinic/ayah' : '/ayah');
     },
-    [navigate, practiceSession?.practice?.id],
+    [navigate, practiceSession],
   );
 
   const setAskContext = useCallback((next: AskAnixiContext) => {

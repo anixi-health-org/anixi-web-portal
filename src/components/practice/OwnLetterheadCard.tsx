@@ -16,7 +16,7 @@ type Props = {
 export const OwnLetterheadCard: React.FC<Props> = ({ clinicName, logoPreview, busy, onSelect, onRemove }) => {
   const hasOwn = Boolean(logoPreview);
   return (
-    <section className="mb-5 rounded-[12px] border border-[#e1e7ef] bg-white p-4 shadow-sm sm:p-5">
+    <section className="glass-stat mb-5 rounded-2xl p-4 sm:p-5">
       <h3 className="text-sm font-semibold text-[#0E2340]">Your letterhead</h3>
       <p className="mt-1 text-[13px] leading-relaxed text-[#65758b]">
         {hasOwn

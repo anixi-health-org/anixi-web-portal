@@ -165,7 +165,7 @@ export const PreventionChartCard: React.FC<PreventionChartCardProps> = ({
               <div className="flex items-baseline justify-between gap-2">
                 <h4 className="text-sm font-semibold text-[#344256]">Referrals</h4>
                 {referrals.length > 0 ? (
-                  <Link to="/referrals" className="text-xs font-semibold text-anixi-green hover:underline">
+                  <Link to="/invoices?tab=referrals" className="text-xs font-semibold text-anixi-green hover:underline">
                     All practice referrals
                   </Link>
                 ) : null}

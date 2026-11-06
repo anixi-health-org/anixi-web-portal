@@ -17,7 +17,9 @@ import { usePermissions } from '../hooks/usePermissions';
 import {
   practiceMemberGreetingLabel,
   practiceMemberWelcomeName,
+  resolvePracticeMemberDisplayName,
 } from '../lib/practiceMemberDisplay';
+import { getTimeGreeting } from '../lib/greeting';
 import { loadAyahPatientChart } from '../services/ayahPatientChart';
 import {
   formatAskAnixiError,
@@ -61,6 +63,17 @@ function formatTime(): string {
   return `${h % 12 || 12}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
 }
 
+/** What Ayah tells the clinician once an approved draft has been carried out. */
+const APPROVED_OUTCOME: Record<string, string> = {
+  schedule_appointment: 'Booked. The appointment is on your calendar.',
+  add_patient: 'Patient added to your practice.',
+  invite_member: 'Invite sent.',
+  referral: 'Referral letter saved as a draft note. Open the patient chart to finish and print it.',
+  handoff: 'Handoff saved as a draft note on the patient chart.',
+  care_plan: 'Care plan saved and active.',
+  patient_instructions: 'Instructions sent to the patient.',
+};
+
 export const AyahPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, practiceSession } = useAuth();
@@ -79,8 +92,11 @@ export const AyahPage: React.FC = () => {
   const [streaming, setStreaming] = useState(false);
   const [voiceModeOpen, setVoiceModeOpen] = useState(false);
   const [pendingDrafts, setPendingDrafts] = useState<DoctorAgentDraft[]>([]);
-  const [showAIDisclaimer, setShowAIDisclaimer] = useState(false);
-  const [aiDisclaimerAccepted, setAIDisclaimerAccepted] = useState(false);
+  // Read on first render, so a prompt handed over from another page is not blocked by a stale "not accepted".
+  const [aiDisclaimerAccepted, setAIDisclaimerAccepted] = useState(
+    () => localStorage.getItem('ayah_ai_disclaimer_accepted') === 'true',
+  );
+  const [showAIDisclaimer, setShowAIDisclaimer] = useState(() => !aiDisclaimerAccepted);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastFileUploadRef = useRef<AyahFileUpload | null>(null);
@@ -150,17 +166,22 @@ export const AyahPage: React.FC = () => {
           time: formatTime(),
         },
       ]);
+      // "Yes, approve it" on a call runs the draft: refresh the review cards.
+      void loadDrafts();
     },
   });
 
-  const firstName = practiceMemberWelcomeName(user?.displayName, roles);
-  const greetingName = practiceMemberGreetingLabel(user?.displayName, roles);
-  const greeting =
-    new Date().getHours() < 12
-      ? 'Good morning'
-      : new Date().getHours() < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+  const practiceTimezone =
+    practiceSession?.practice?.timezone?.trim() || 'Africa/Johannesburg';
+  const memberDisplayName = resolvePracticeMemberDisplayName({
+    userDisplayName: user?.displayName,
+    memberDisplayName: practiceSession?.member?.displayName,
+    memberEmail: practiceSession?.member?.email,
+    userEmail: user?.email,
+  });
+  const firstName = practiceMemberWelcomeName(memberDisplayName, roles);
+  const greetingName = practiceMemberGreetingLabel(memberDisplayName, roles);
+  const greeting = getTimeGreeting(new Date(), practiceTimezone);
 
   const scrollToBottom = () => {
     requestAnimationFrame(() => {
@@ -182,15 +203,6 @@ export const AyahPage: React.FC = () => {
   useEffect(() => {
     void loadDrafts();
   }, [loadDrafts]);
-
-  useEffect(() => {
-    const hasAccepted = localStorage.getItem('ayah_ai_disclaimer_accepted');
-    if (hasAccepted) {
-      setAIDisclaimerAccepted(true);
-    } else {
-      setShowAIDisclaimer(true);
-    }
-  }, []);
 
   const handleAcceptAIDisclaimer = () => {
     localStorage.setItem('ayah_ai_disclaimer_accepted', 'true');
@@ -352,17 +364,45 @@ export const AyahPage: React.FC = () => {
   }, [practiceSession?.practice?.id, applyPatientContext]);
 
   useEffect(() => {
-    if (!autoSend || !initialPrompt || !user) return;
+    // Keep the handed-over prompt until it can really be sent (disclaimer accepted, nothing streaming).
+    if (!autoSend || !initialPrompt || !user || !hydrated || !aiDisclaimerAccepted || streaming) return;
     void sendMessage(initialPrompt);
     clearSessionPrompt();
-  }, [autoSend, initialPrompt, user, sendMessage, clearSessionPrompt]);
+  }, [autoSend, initialPrompt, user, hydrated, aiDisclaimerAccepted, streaming, sendMessage, clearSessionPrompt]);
 
   const onResolveDraft = async (
     draft: DoctorAgentDraft,
     decision: 'approved' | 'rejected',
   ) => {
-    const resolved = await resolveDoctorDraft(draft.id, decision);
+    let resolved: Awaited<ReturnType<typeof resolveDoctorDraft>>;
+    try {
+      resolved = await resolveDoctorDraft(draft.id, decision);
+    } catch (err) {
+      // Approving now really books, adds or invites, so a refusal must be visible.
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-draft-error`,
+          role: 'assistant',
+          content: `That could not be done: ${err instanceof Error ? err.message : 'please try again.'}`,
+          time: formatTime(),
+        },
+      ]);
+      await loadDrafts();
+      return;
+    }
     const draftType = resolved.type ?? draft.type;
+    const serverDone = (resolved.payload?.copy as { done?: unknown } | undefined)?.done;
+    const outcome =
+      decision === 'approved' && resolved.result
+        ? (APPROVED_OUTCOME[draftType] ?? (typeof serverDone === 'string' ? serverDone : undefined))
+        : undefined;
+    if (outcome) {
+      setMessages((prev) => [
+        ...prev,
+        { id: `${Date.now()}-draft-done`, role: 'assistant', content: outcome, time: formatTime() },
+      ]);
+    }
     if (decision === 'approved' && draftType) {
       notifyDraftApproved({
         draftId: draft.id,
@@ -693,7 +733,7 @@ export const AyahPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f8faf8] lg:flex-row">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {showAIDisclaimer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="mx-4 max-w-lg rounded-2xl bg-white p-6 shadow-xl">
@@ -757,6 +797,8 @@ export const AyahPage: React.FC = () => {
         </div>
       )}
 
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6 sm:py-4 lg:px-8">
+        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
       <AyahCommandBoard
         greeting={greeting}
         greetingName={greetingName}
@@ -773,8 +815,8 @@ export const AyahPage: React.FC = () => {
         onResolveDraft={(draft, decision) => void onResolveDraft(draft, decision)}
       />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="border-b border-[#e1e7ef] bg-white px-4 py-3 lg:hidden shrink-0">
+      <div className="clinic-ayah-chat-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="shrink-0 border-b border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-3 lg:hidden">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
           {greeting}, {greetingName}
         </p>
@@ -809,13 +851,13 @@ export const AyahPage: React.FC = () => {
         onClearPatient={() => applyPatientContext({})}
         onNewConversation={() =>
           resetToWelcome({
-            displayName: user?.displayName,
+            displayName: memberDisplayName,
             patientName: context.patientName,
           })
         }
         onFileUpload={handleFileUpload}
         pendingDrafts={pendingDrafts}
-        onResolveDraft={(draft, decision) => void onResolveDraft(draft, decision)}
+        onResolveDraft={onResolveDraft}
         scrollRef={scrollRef}
         onVoiceMode={() => {
           setVoiceModeOpen(true);
@@ -825,6 +867,8 @@ export const AyahPage: React.FC = () => {
         onConfirmUnichart={() => void onConfirmUnichart()}
         onDismissUnichart={() => setPendingUnichart(null)}
       />
+      </div>
+        </div>
       </div>
 
       <AyahVoicePanel

@@ -81,7 +81,7 @@ export const PracticePatientPicker: React.FC<Props> = ({
   return (
     <div ref={rootRef} className={`relative ${className}`}>
       {selected && !open ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e1e7ef] bg-[#fafcfb] px-3 py-2.5">
+        <div className="glass-input flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[#344256]">
               {selected.displayName || 'Unnamed patient'}
@@ -115,7 +115,7 @@ export const PracticePatientPicker: React.FC<Props> = ({
             setQuery(event.target.value);
             setOpen(true);
           }}
-          className="w-full rounded-xl border border-[#e1e7ef] px-3 py-2.5 text-sm focus:border-anixi-green focus:outline-none focus:ring-2 focus:ring-anixi-green/20"
+          className="glass-input w-full rounded-xl border px-3 py-2.5 text-sm shadow-none ring-0 focus:ring-0"
         />
       )}
       {open ? (

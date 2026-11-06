@@ -25,7 +25,7 @@ export const WeekDayStrip: React.FC<WeekDayStripProps> = ({
   onToday,
   monthLabel,
 }) => (
-  <div className="rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm sm:p-5">
+  <div className="clinic-panel-pad">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">

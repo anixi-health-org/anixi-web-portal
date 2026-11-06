@@ -166,7 +166,7 @@ export const CaregiverLayout: React.FC = () => {
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto">
+        <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
           <Outlet />
         </main>
       </div>

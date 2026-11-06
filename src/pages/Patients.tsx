@@ -8,7 +8,9 @@ import { SharingRequestsList } from '../components/patients/SharingRequestsList'
 import { AddPatientModal } from '../components/patients/AddPatientModal';
 import { DoctorPatientRecordsTable } from '../components/patients/DoctorPatientRecordsTable';
 import { DataTablePageSkeleton, PatientsPageSkeleton } from '../components/ui';
-import { PageHeader, PageShell } from '../components/page-layout';
+import { ReportMetricCard } from '../components/reports/ReportMetricCard';
+import { TabBar, TabPill } from '../components/ui/TabPill';
+import { portalStatGrid } from '../lib/portalGlass';
 import { Patient } from '../types';
 import { getDoctorPatients, listenToDoctorPatients } from '../services/patientManagementService';
 import { listPracticePatientsPage } from '../services/practicePatientService';
@@ -27,7 +29,7 @@ type StatusFilter = 'all' | PatientAccountStatus;
 
 const ROSTER_PAGE_SIZE = 50;
 
-export const Patients: React.FC = () => {
+export const PatientsTab: React.FC = () => {
   const { user, practiceSession } = useAuth();
   const { isClinicEmployedClinician } = usePermissions();
   const navigate = useNavigate();
@@ -249,11 +251,7 @@ export const Patients: React.FC = () => {
   );
 
   if (patientsLoading && activeTab === 'assigned') {
-    return (
-      <PageShell>
-        <PatientsPageSkeleton />
-      </PageShell>
-    );
+    return <PatientsPageSkeleton />;
   }
 
   const assignedDoctorName = (patient: Patient) => {
@@ -263,27 +261,15 @@ export const Patients: React.FC = () => {
   };
 
   return (
-    <PageShell>
-      <PageHeader
-        title="Patients"
-        description={
-          showClinicRoster
-            ? 'Patients assigned to you, and the full clinic roster'
-            : 'Patients assigned to you'
-        }
-        actions={
-          isClinicEmployedClinician ? undefined : (
-            <button
-              type="button"
-              onClick={() => setShowAddPatient(true)}
-              className="btn-primary h-10 px-4"
-            >
-              <PlusIcon className="h-4 w-4" />
-              Add New Patient
-            </button>
-          )
-        }
-      />
+    <>
+      {!isClinicEmployedClinician ? (
+        <div className="mb-4 flex justify-end">
+          <button type="button" onClick={() => setShowAddPatient(true)} className="btn-primary h-10 px-4">
+            <PlusIcon className="h-4 w-4" />
+            Add patient
+          </button>
+        </div>
+      ) : null}
 
       {successMessage && (
         <div className="mb-4 rounded-[12px] border border-green-200 bg-green-50 p-4 text-sm text-green-700">
@@ -292,70 +278,33 @@ export const Patients: React.FC = () => {
       )}
 
       {activeTab === 'assigned' ? (
-        <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[
-            ['Assigned to you', statusCounts.total],
-            ['Pending activation', statusCounts.pending],
-            ['Activated', statusCounts.active],
-            ['Not recorded', statusCounts.unknown],
-          ].map(([label, value]) => (
-            <div key={label as string} className="rounded-[12px] border border-[#e1e7ef] bg-white p-5 shadow-sm">
-              <p className="text-3xl font-bold text-[#344256]">{value}</p>
-              <p className="mt-1 text-sm text-[#65758b]">{label}</p>
-            </div>
-          ))}
+        <div className={clsx('mb-4', portalStatGrid)}>
+          <ReportMetricCard label="Assigned to you" value={statusCounts.total} compact />
+          <ReportMetricCard label="Pending activation" value={statusCounts.pending} compact accent="amber" />
+          <ReportMetricCard label="Activated" value={statusCounts.active} compact />
+          <ReportMetricCard label="Not recorded" value={statusCounts.unknown} compact />
         </div>
       ) : null}
 
       {activeTab === 'roster' ? (
-        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-[12px] border border-[#e1e7ef] bg-white p-5 shadow-sm">
-            <p className="text-3xl font-bold text-[#344256]">{rosterTotal}</p>
-            <p className="mt-1 text-sm text-[#65758b]">Clinic roster</p>
-          </div>
+        <div className={clsx('mb-4', portalStatGrid)}>
+          <ReportMetricCard label="Clinic roster" value={rosterTotal} compact />
         </div>
       ) : null}
 
-      <div className="mb-4 inline-flex rounded-[10px] bg-[#f1f5f9] p-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab('assigned')}
-          className={clsx(
-            'rounded-[8px] px-3 py-1.5 text-sm font-medium transition-all duration-200',
-            activeTab === 'assigned'
-              ? 'bg-[#427160] text-white shadow-sm'
-              : 'text-[#65758b] hover:bg-white hover:text-[#427160] hover:shadow-sm'
-          )}
-        >
-          Assigned to me ({patients.length})
-        </button>
+      <TabBar className="mb-4 max-w-2xl">
+        <TabPill active={activeTab === 'assigned'} onClick={() => setActiveTab('assigned')}>
+          Assigned ({patients.length})
+        </TabPill>
         {showClinicRoster ? (
-          <button
-            type="button"
-            onClick={() => setActiveTab('roster')}
-            className={clsx(
-              'rounded-[8px] px-3 py-1.5 text-sm font-medium transition-all duration-200',
-              activeTab === 'roster'
-                ? 'bg-[#427160] text-white shadow-sm'
-                : 'text-[#65758b] hover:bg-white hover:text-[#427160] hover:shadow-sm'
-            )}
-          >
-            Clinic roster {rosterTotal ? `(${rosterTotal})` : ''}
-          </button>
+          <TabPill active={activeTab === 'roster'} onClick={() => setActiveTab('roster')}>
+            Roster{rosterTotal ? ` (${rosterTotal})` : ''}
+          </TabPill>
         ) : null}
-        <button
-          type="button"
-          onClick={() => setActiveTab('requests')}
-          className={clsx(
-            'rounded-[8px] px-3 py-1.5 text-sm font-medium transition-all duration-200',
-            activeTab === 'requests'
-              ? 'bg-[#427160] text-white shadow-sm'
-              : 'text-[#65758b] hover:bg-white hover:text-[#427160] hover:shadow-sm'
-          )}
-        >
-          Pending Requests ({pendingCount})
-        </button>
-      </div>
+        <TabPill active={activeTab === 'requests'} onClick={() => setActiveTab('requests')}>
+          Requests ({pendingCount})
+        </TabPill>
+      </TabBar>
 
       {patientsError && activeTab === 'assigned'
         ? renderErrorBanner(patientsError, () => {
@@ -374,8 +323,8 @@ export const Patients: React.FC = () => {
       ) : null}
 
       {activeTab === 'assigned' ? (
-        <div className="overflow-hidden rounded-[12px] border border-[#e1e7ef] bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-[#e1e7ef] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="clinic-table-shell">
+          <div className="clinic-table-head flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <h3 className="text-base font-semibold text-[#344256]">Assigned to you</h3>
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -427,8 +376,8 @@ export const Patients: React.FC = () => {
       ) : null}
 
       {activeTab === 'roster' ? (
-        <div className="overflow-hidden rounded-[12px] border border-[#e1e7ef] bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-[#e1e7ef] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="clinic-table-shell">
+          <div className="clinic-table-head flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <h3 className="text-base font-semibold text-[#344256]">Clinic roster</h3>
             <input
               value={rosterQuery}
@@ -497,8 +446,8 @@ export const Patients: React.FC = () => {
       ) : null}
 
       {activeTab === 'requests' ? (
-        <div className="overflow-hidden rounded-[12px] border border-[#e1e7ef] bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#e1e7ef] px-4 py-4 sm:px-6">
+        <div className="clinic-table-shell">
+          <div className="clinic-table-head flex items-center justify-between px-4 py-4 sm:px-5">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef4f0] text-[#427160]">
                 <InboxIcon className="h-5 w-5" />
@@ -535,6 +484,6 @@ export const Patients: React.FC = () => {
           if (showClinicRoster) void loadRoster();
         }}
       />
-    </PageShell>
+    </>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { getInvoiceById, updateInvoiceRecord, updateInvoiceStatus } from '../services/invoiceService';
 import {
   buildClinicInvoicePdfContext,
@@ -8,7 +8,6 @@ import {
 } from '../services/invoicePdfService';
 import { useAuth } from '../hooks/useAuth';
 import { useClinicInheritedDoctor } from '../hooks/useClinicInheritedDoctor';
-import { useNavigateWithFallback } from '../hooks/useNavigateWithFallback';
 import { getAppointmentById } from '../services/appointmentService';
 import { Invoice } from '../types';
 import { isManagedOrgType } from '../lib/doctorAccess';
@@ -23,7 +22,11 @@ const statusLabel = (status: string) =>
 
 const InvoiceDetails: React.FC = () => {
   const { invoiceId } = useParams<{ invoiceId: string }>();
-  const { navigateBack } = useNavigateWithFallback();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const isClinicInvoiceRoute = location.pathname.startsWith('/clinic/invoices');
+  const invoicesListPath = isClinicInvoiceRoute ? '/clinic/billing?tab=invoices' : '/invoices';
+  const letterheadSettingsPath = isClinicInvoiceRoute ? '/clinic/settings' : '/practice-settings';
   const { user } = useAuth();
   const { doctor, practice } = useClinicInheritedDoctor();
   const [invoice, setInvoice] = useState<(Invoice & { patientName?: string }) | null>(null);
@@ -50,6 +53,9 @@ const InvoiceDetails: React.FC = () => {
           setDesc(inv.lineItems[0].description || '');
           setAmt(String(inv.lineItems[0].amount || ''));
         }
+        const editFromNav =
+          (location.state as { edit?: boolean } | null)?.edit === true || searchParams.get('edit') === '1';
+        if (editFromNav) setEditing(true);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load invoice');
       } finally {
@@ -57,7 +63,7 @@ const InvoiceDetails: React.FC = () => {
       }
     };
     void loadInvoice();
-  }, [invoiceId]);
+  }, [invoiceId, location.state, searchParams]);
 
   useEffect(() => {
     const enrich = async () => {
@@ -206,14 +212,12 @@ const InvoiceDetails: React.FC = () => {
   return (
     <PageShell>
       <div className="mb-5 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => navigateBack('/invoices')}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e1e7ef] bg-white text-lg text-[#344256]"
-          aria-label="Back"
+        <Link
+          to={invoicesListPath}
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-edge)] bg-white/80 px-3 py-2 text-sm font-semibold text-[#344256] hover:bg-white"
         >
-          ←
-        </button>
+          ← Invoices
+        </Link>
         <h1 className="text-xl font-bold text-[#344256]">Invoice</h1>
         <button
           type="button"
@@ -233,9 +237,9 @@ const InvoiceDetails: React.FC = () => {
       {!logoUrl ? (
         <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           No practice logo on file. Upload one under{' '}
-          <a href="/practice-settings" className="font-semibold underline">
-            Practice Settings → Letterhead &amp; logo
-          </a>{' '}
+          <Link to={letterheadSettingsPath} className="font-semibold underline">
+            {isClinicInvoiceRoute ? 'Clinic settings' : 'Practice Settings'} → Letterhead &amp; logo
+          </Link>{' '}
           so invoices print with your letterhead.
         </div>
       ) : null}

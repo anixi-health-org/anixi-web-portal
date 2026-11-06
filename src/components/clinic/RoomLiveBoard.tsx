@@ -24,6 +24,8 @@ type Props = {
   todayAppointments: Appointment[];
   loading?: boolean;
   compact?: boolean;
+  /** Hide board title row when parent `clinic-panel` provides the header. */
+  embedded?: boolean;
   onRefresh?: () => void;
   onOpenRoom?: (roomId: string) => void;
   onOpenAppointment?: (appointment: Appointment) => void;
@@ -56,9 +58,9 @@ function RoomCard({
   return (
     <article
       className={clsx(
-        'flex flex-col rounded-2xl border bg-white shadow-sm transition',
-        status === 'in_use' ? 'border-amber-200 ring-1 ring-amber-100' : 'border-[#e1e7ef]',
-        compact ? 'p-3' : 'p-4',
+        'glass-stat flex flex-col rounded-2xl transition',
+        status === 'in_use' && 'ring-1 ring-amber-200/80',
+        compact ? 'p-3' : 'p-4 sm:p-5',
       )}
     >
       <button type="button" onClick={onToggle} className="flex w-full flex-col text-left">
@@ -169,6 +171,7 @@ export const RoomLiveBoard: React.FC<Props> = ({
   todayAppointments,
   loading = false,
   compact = false,
+  embedded = false,
   onRefresh,
   onOpenRoom,
   onOpenAppointment,
@@ -190,7 +193,7 @@ export const RoomLiveBoard: React.FC<Props> = ({
 
   if (rooms.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#dfe6e1] bg-white px-6 py-12 text-center">
+      <div className="clinic-panel-pad rounded-2xl border border-dashed border-[var(--glass-edge)] px-6 py-12 text-center">
         <BuildingOffice2Icon className="mx-auto h-10 w-10 text-[#94a3b8]" />
         <p className="mt-3 font-semibold text-[#344256]">No rooms configured yet</p>
         <p className="mt-1 text-sm text-[#65758b]">
@@ -202,27 +205,31 @@ export const RoomLiveBoard: React.FC<Props> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
-            Live floor board
-          </p>
-          <p className="text-sm text-[#65758b]">
-            {loading ? 'Updating…' : `${inUse} in use · ${reserved} upcoming · ${entries.length} rooms`}
-          </p>
+      {!embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
+              Live floor board
+            </p>
+            <p className="text-sm text-[#65758b]">
+              {loading
+                ? 'Updating…'
+                : `${inUse} in use · ${reserved} upcoming · ${entries.length} rooms`}
+            </p>
+          </div>
+          {onRefresh ? (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--glass-edge)] bg-white/60 px-3 py-1.5 text-xs font-semibold text-[#344256] hover:bg-white disabled:opacity-60"
+            >
+              <ArrowPathIcon className={clsx('h-4 w-4', loading && 'animate-spin')} />
+              Refresh
+            </button>
+          ) : null}
         </div>
-        {onRefresh ? (
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#e1e7ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#344256] hover:bg-[#f8fafc] disabled:opacity-60"
-          >
-            <ArrowPathIcon className={clsx('h-4 w-4', loading && 'animate-spin')} />
-            Refresh
-          </button>
-        ) : null}
-      </div>
+      ) : null}
 
       <div
         className={clsx(

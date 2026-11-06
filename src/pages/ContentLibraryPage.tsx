@@ -13,7 +13,7 @@ import { useAuth } from '../hooks/useAuth';
 import { PageHeader, PageShell } from '../components/page-layout';
 import { Card, CardContent } from '../components/ui/Card';
 import { Toast } from '../components/ui/Toast';
-import { ContentDraftModal } from '../components/content/ContentDraftModal';
+import { ContentDraftEditor } from '../components/content/ContentDraftEditor';
 import {
   communityLabels,
   filterContent,
@@ -40,7 +40,9 @@ function updatedLabel(iso: string): string {
  * Content library: the practice's posts for the Anixi app's patient communities.
  * Gated by manageContent (ContentPermissionRoute); the API enforces the same rule.
  */
-export const ContentLibraryPage: React.FC = () => {
+type Props = { embedded?: boolean };
+
+export const ContentLibraryPage: React.FC<Props> = ({ embedded = false }) => {
   const location = useLocation();
   const { practiceSession } = useAuth();
   const practiceId = practiceSession?.practice?.id;
@@ -52,7 +54,7 @@ export const ContentLibraryPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
-  const [modalOpen, setModalOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<CommunityContent | null>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -83,14 +85,20 @@ export const ContentLibraryPage: React.FC = () => {
   const openNew = () => {
     setEditing(null);
     setEditorError(null);
-    setModalOpen(true);
+    setEditorOpen(true);
   };
 
   const openEdit = (item: CommunityContent, reason: string | null = null) => {
     setToast(null);
     setEditing(item);
     setEditorError(reason);
-    setModalOpen(true);
+    setEditorOpen(true);
+  };
+
+  const closeEditor = () => {
+    setEditorOpen(false);
+    setEditing(null);
+    setEditorError(null);
   };
 
   const saveFromModal = async (input: CommunityContentInput) => {
@@ -99,8 +107,7 @@ export const ContentLibraryPage: React.FC = () => {
       ? await updatePracticeContent(practiceId, editing.id, input)
       : await createPracticeContent(practiceId, input);
     setItems((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
-    setModalOpen(false);
-    setEditing(null);
+    closeEditor();
     setToast({
       type: 'success',
       message:
@@ -142,27 +149,55 @@ export const ContentLibraryPage: React.FC = () => {
     }
   };
 
-  return (
-    <PageShell>
+  const newContentButton = (
+    <button
+      type="button"
+      onClick={openNew}
+      disabled={!practiceId || loading}
+      className="inline-flex items-center gap-2 rounded-full bg-anixi-green px-5 py-2.5 text-sm font-semibold text-white hover:bg-anixi-green/90 disabled:opacity-50"
+    >
+      <PlusIcon className="h-4 w-4" />
+      New content
+    </button>
+  );
+
+  if (editorOpen) {
+    const editor = (
+      <>
+        {toast ? <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /> : null}
+        <ContentDraftEditor
+          practiceName={practiceName}
+          communities={communities}
+          editing={editing}
+          initialError={editorError}
+          onCancel={closeEditor}
+          onSave={saveFromModal}
+        />
+      </>
+    );
+    if (embedded) return editor;
+    return (
+      <PageShell maxWidth="full" className="flex min-h-0 flex-1 flex-col py-6 sm:py-8">
+        {editor}
+      </PageShell>
+    );
+  }
+
+  const listBody = (
+    <>
       {toast ? <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /> : null}
-      <PageHeader
-        title="Content library"
-        description="Write articles and image posts for the patient communities in the Anixi app. Posts appear as your practice."
-        actions={
-          <button
-            type="button"
-            onClick={openNew}
-            disabled={!practiceId || loading}
-            className="inline-flex items-center gap-2 rounded-full bg-anixi-green px-5 py-2.5 text-sm font-semibold text-white hover:bg-anixi-green/90 disabled:opacity-50"
-          >
-            <PlusIcon className="h-4 w-4" />
-            New content
-          </button>
-        }
-      />
+      {embedded ? (
+        <div className="mb-5 flex justify-end">{newContentButton}</div>
+      ) : (
+        <PageHeader
+          title="Content library"
+          description="Write articles and image posts for the patient communities in the Anixi app. Posts appear as your practice."
+          actions={newContentButton}
+        />
+      )}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <Card>
+        <Card className="!rounded-2xl !border-[var(--glass-edge)] !shadow-[var(--glass-shadow-soft)]">
           <CardContent className="flex items-center gap-3 !px-4 !py-4">
             <BookOpenIcon className="h-8 w-8 text-anixi-green" />
             <div>
@@ -171,7 +206,7 @@ export const ContentLibraryPage: React.FC = () => {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="!rounded-2xl !border-[var(--glass-edge)] !shadow-[var(--glass-shadow-soft)]">
           <CardContent className="flex items-center gap-3 !px-4 !py-4">
             <DocumentTextIcon className="h-8 w-8 text-anixi-green" />
             <div>
@@ -180,7 +215,7 @@ export const ContentLibraryPage: React.FC = () => {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="!rounded-2xl !border-[var(--glass-edge)] !shadow-[var(--glass-shadow-soft)]">
           <CardContent className="flex items-center gap-3 !px-4 !py-4">
             <MegaphoneIcon className="h-8 w-8 text-anixi-green" />
             <div>
@@ -222,7 +257,7 @@ export const ContentLibraryPage: React.FC = () => {
           {visible.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-3 rounded-2xl border border-[#E4EAF2] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+              className="clinic-panel-pad flex flex-col gap-3 !p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <button type="button" onClick={() => openEdit(item)} className="flex min-w-0 flex-1 gap-3 text-left">
                 {item.contentType === 'image' && item.mediaUrl ? (
@@ -300,7 +335,7 @@ export const ContentLibraryPage: React.FC = () => {
             </li>
           ))}
           {visible.length === 0 && (
-            <li className="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+            <li className="clinic-panel-pad border border-dashed border-[var(--glass-edge)] !p-8 text-center text-sm text-gray-500">
               {items.length === 0 ? (
                 <>
                   Nothing here yet.{' '}
@@ -317,18 +352,13 @@ export const ContentLibraryPage: React.FC = () => {
         </ul>
       )}
 
-      <ContentDraftModal
-        open={modalOpen}
-        practiceName={practiceName}
-        communities={communities}
-        editing={editing}
-        initialError={editorError}
-        onClose={() => {
-          setModalOpen(false);
-          setEditing(null);
-        }}
-        onSave={saveFromModal}
-      />
+    </>
+  );
+
+  if (embedded) return listBody;
+  return (
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
+      {listBody}
     </PageShell>
   );
 };

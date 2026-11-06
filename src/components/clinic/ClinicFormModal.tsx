@@ -1,5 +1,6 @@
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { clinicButtonClasses } from './clinicButtonStyles';
 
 type ClinicFormModalProps = {
@@ -9,6 +10,8 @@ type ClinicFormModalProps = {
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Wider dialog for multi-section forms (e.g. invoices). */
+  size?: 'md' | 'lg';
 };
 
 export const ClinicFormModal: React.FC<ClinicFormModalProps> = ({
@@ -18,6 +21,7 @@ export const ClinicFormModal: React.FC<ClinicFormModalProps> = ({
   onClose,
   children,
   footer,
+  size = 'md',
 }) => {
   useEffect(() => {
     if (!open) return;
@@ -28,11 +32,20 @@ export const ClinicFormModal: React.FC<ClinicFormModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-[#0E2340]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-[#0E2340]/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -42,7 +55,7 @@ export const ClinicFormModal: React.FC<ClinicFormModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="clinic-form-modal-title"
-        className="flex max-h-[min(90vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[#e1e7ef] bg-white shadow-xl sm:rounded-2xl"
+        className={`flex max-h-[min(92vh,820px)] w-full flex-col overflow-hidden rounded-t-2xl border border-[#e1e7ef] bg-white shadow-xl sm:rounded-2xl ${size === 'lg' ? 'max-w-2xl' : 'max-w-lg'}`}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#eef2f6] px-5 py-4">
@@ -70,7 +83,8 @@ export const ClinicFormModal: React.FC<ClinicFormModalProps> = ({
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

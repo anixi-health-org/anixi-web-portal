@@ -14,7 +14,7 @@ export const TabBar: React.FC<{ children: React.ReactNode; className?: string }>
 }) => (
   <div
     className={clsx(
-      'flex gap-1 overflow-x-auto rounded-xl border border-[#e1e7ef] bg-[#eef2f6] p-1 shadow-sm',
+      'glass-panel flex gap-1 overflow-x-auto rounded-xl p-1 shadow-soft',
       className,
     )}
     role="tablist"
@@ -38,8 +38,8 @@ export const TabPill: React.FC<TabPillProps> = ({
       className={clsx(
         'inline-flex min-h-[2.5rem] min-w-[5.5rem] flex-1 items-center justify-center whitespace-nowrap rounded-[10px] px-5 py-2.5 text-sm font-semibold transition-all duration-200 sm:min-w-[6.5rem] sm:px-6',
         active
-          ? 'bg-[#427160] text-white shadow-sm'
-          : 'text-[#65758b] hover:bg-white/70 hover:text-[#427160]',
+          ? 'bg-[#427160] text-white shadow-md shadow-[#427160]/20'
+          : 'text-[var(--portal-text-secondary)] hover:bg-white/60 hover:text-[#427160]',
         className
       )}
     >

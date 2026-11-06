@@ -344,7 +344,7 @@ export const ClinicAppointmentSheet: React.FC<Props> = ({ appointment, onClose, 
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2340]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-8"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2340]/35 p-0 backdrop-blur-md sm:items-center sm:p-8"
         onClick={onClose}
         onKeyDown={(event) => {
           if (event.key === 'Escape') onClose();
@@ -352,13 +352,13 @@ export const ClinicAppointmentSheet: React.FC<Props> = ({ appointment, onClose, 
         role="presentation"
       >
         <div
-          className="flex max-h-[100vh] w-full max-w-6xl flex-col overflow-hidden rounded-none border border-[#e1e7ef] bg-[#f4f7f6] shadow-2xl sm:max-h-[92vh] sm:min-h-[40rem] sm:rounded-[28px]"
+          className="glass-panel flex max-h-[100vh] w-full max-w-6xl flex-col overflow-hidden rounded-none shadow-2xl sm:max-h-[92vh] sm:min-h-[40rem] sm:rounded-[28px]"
           onClick={(event) => event.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-labelledby="clinic-appointment-title"
         >
-          <header className="flex items-start justify-between gap-4 border-b border-[#e1e7ef] bg-white px-6 py-5 sm:px-10">
+          <header className="glass-header flex items-start justify-between gap-4 px-6 py-5 sm:px-10">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8FA0B6]">
                 {practice?.name || 'Clinic diary'}

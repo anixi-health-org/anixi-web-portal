@@ -339,7 +339,7 @@ const PracticeSettingsPage: React.FC = () => {
   ];
 
   return (
-    <PageShell className="max-w-5xl pb-12">
+    <PageShell className="max-w-5xl">
       {toast.visible && (
         <Toast
           message={toast.message}

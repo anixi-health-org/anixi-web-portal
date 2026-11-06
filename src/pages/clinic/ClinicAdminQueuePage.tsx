@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowPathIcon } from '@heroicons/react/24/outline';
+import clsx from 'clsx';
 import { PageHeader, PageShell } from '../../components/page-layout';
+import { ClinicPanelHeader } from '../../components/clinic/ClinicPanelHeader';
 import { QueueTableSkeleton } from '../../components/ui';
 import { RoomLiveBoard } from '../../components/clinic/RoomLiveBoard';
 import { findRoomTimeConflict } from '../../lib/roomBoard';
@@ -118,12 +121,10 @@ export const ClinicAdminQueuePage: React.FC = () => {
     setUpdatingId(appointmentId);
     try {
       await updateAppointmentArrivalStatus(appointmentId, status, user?.id, auditContext);
-      setAppointments((current) =>
-        current.map((row) =>
-          row.id === appointmentId ? { ...row, arrivalStatus: status } : row,
-        ),
-      );
+      setError(null);
       void load({ background: true, bypassCache: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update arrival');
     } finally {
       setUpdatingId(null);
     }
@@ -132,12 +133,8 @@ export const ClinicAdminQueuePage: React.FC = () => {
   const setRoom = async (appointmentId: string, roomId: string) => {
     if (!canManage) return;
     setUpdatingId(appointmentId);
-    const room = rooms.find((r) => r.id === roomId);
     try {
-      await updateAppointmentRoom(appointmentId, roomId || null, {
-        ...auditContext,
-        roomName: room?.name,
-      });
+      await updateAppointmentRoom(appointmentId, roomId || null, auditContext);
       setError(null);
       setAppointments((current) =>
         current.map((row) =>
@@ -152,15 +149,20 @@ export const ClinicAdminQueuePage: React.FC = () => {
     }
   };
 
+  const floorSummary =
+    loading || syncing
+      ? 'Updating today’s floor…'
+      : `${rooms.length} room${rooms.length === 1 ? '' : 's'} · ${queue.length} in queue`;
+
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       <PageHeader
         title="Front desk queue"
         description="Check patients in, assign rooms, and track who is waiting or with the clinician."
         actions={
           <Link
             to="/clinic/rooms"
-            className="inline-flex rounded-full border border-[#e1e7ef] bg-white px-4 py-2 text-sm font-semibold text-[#344256] hover:bg-[#f8fafc]"
+            className="inline-flex rounded-full border border-[var(--glass-edge)] bg-white/70 px-4 py-2 text-sm font-semibold text-[#344256] hover:bg-white"
           >
             Rooms board
           </Link>
@@ -173,133 +175,163 @@ export const ClinicAdminQueuePage: React.FC = () => {
         </p>
       ) : null}
 
-      {practice && rooms.length > 0 ? (
-        <div className="mb-6">
-          <RoomLiveBoard
-            practice={practice}
-            rooms={rooms}
-            todayAppointments={todayAppointments}
-            loading={loading || syncing}
-            compact
-            onOpenRoom={(id) => navigate(`/clinic/rooms/${encodeURIComponent(id)}`)}
-          />
-        </div>
-      ) : null}
+      <section className="clinic-panel overflow-hidden">
+        {practice && rooms.length > 0 ? (
+          <>
+            <ClinicPanelHeader
+              eyebrow="Live floor"
+              title="Room board"
+              description={floorSummary}
+              actions={
+                <button
+                  type="button"
+                  onClick={() => void load({ background: true, bypassCache: true })}
+                  disabled={loading || syncing}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--glass-edge)] bg-white/60 px-3 py-1.5 text-xs font-semibold text-[#344256] hover:bg-white disabled:opacity-60"
+                >
+                  <ArrowPathIcon className={clsx('h-4 w-4', syncing && 'animate-spin')} />
+                  Refresh
+                </button>
+              }
+            />
+            <div className="border-b border-[var(--glass-edge)] p-4 sm:p-5">
+              <RoomLiveBoard
+                practice={practice}
+                rooms={rooms}
+                todayAppointments={todayAppointments}
+                loading={loading || syncing}
+                compact
+                embedded
+                onOpenRoom={(id) => navigate(`/clinic/rooms/${encodeURIComponent(id)}`)}
+              />
+            </div>
+          </>
+        ) : null}
 
-      {loading ? (
-        <QueueTableSkeleton />
-      ) : queue.length === 0 ? (
-        <div className="rounded-2xl border border-[#e1e7ef] bg-white px-6 py-14 text-center">
-          <p className="text-base font-semibold text-[#344256]">No one in the queue for today</p>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#65758b]">
-            Today&apos;s confirmed appointments show up here so you can check patients in and assign
-            rooms.
-          </p>
-          <Link
-            to="/clinic/schedule"
-            className="mt-6 inline-flex rounded-full bg-[#1a4d4d] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
-          >
-            Open schedule
-          </Link>
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[#fafcfb] text-xs font-semibold uppercase tracking-wide text-[#65758b]">
-              <tr>
-                <th className="px-4 py-3">Time</th>
-                <th className="px-4 py-3">Patient</th>
-                <th className="px-4 py-3">Doctor</th>
-                <th className="px-4 py-3">Room</th>
-                <th className="px-4 py-3">Arrival</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#eef2f6]">
-              {queue.map((appointment) => (
-                <tr key={appointment.id}>
-                  <td className="px-4 py-3">{appointment.time}</td>
-                  <td className="px-4 py-3">{appointment.patientName}</td>
-                  <td className="px-4 py-3">{appointment.doctorName || 'Clinician'}</td>
-                  <td className="px-4 py-3">
-                    {canManage && rooms.length > 0 ? (
-                      <select
-                        value={appointment.roomId ?? ''}
-                        disabled={updatingId === appointment.id}
-                        onChange={(e) => void setRoom(appointment.id, e.target.value)}
-                        className="rounded-lg border border-[#e1e7ef] px-2 py-1 text-xs"
-                      >
-                        <option value="">Unassigned</option>
-                        {rooms.map((room) => {
-                          const conflict = findRoomTimeConflict(
-                            todayAppointments,
-                            room.id,
-                            appointment,
-                          );
-                          const blocked = Boolean(
-                            conflict && appointment.roomId !== room.id,
-                          );
-                          return (
-                            <option key={room.id} value={room.id} disabled={blocked}>
-                              {room.name}
-                              {blocked ? ' (time conflict)' : ''}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    ) : (
-                      <span className="text-xs text-[#65758b]">
-                        {rooms.find((r) => r.id === appointment.roomId)?.name ?? '-'}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {arrivalStatusLabel(appointment.arrivalStatus)}
-                  </td>
-                  <td className="px-4 py-3">
-                    {canManage ? (
-                      <div className="flex flex-wrap gap-2">
-                        {(appointment.arrivalStatus || 'expected') === 'expected' ? (
-                          <button
-                            type="button"
-                            disabled={updatingId === appointment.id}
-                            onClick={() => void setArrival(appointment.id, 'checked_in')}
-                            className="rounded-lg bg-[#1a4d4d] px-3 py-1 text-xs font-semibold text-white"
-                          >
-                            Check in
-                          </button>
-                        ) : null}
-                        {appointment.arrivalStatus === 'checked_in' ? (
-                          <button
-                            type="button"
-                            disabled={updatingId === appointment.id}
-                            onClick={() => void setArrival(appointment.id, 'with_doctor')}
-                            className="rounded-lg border border-[#e1e7ef] px-3 py-1 text-xs font-semibold"
-                          >
-                            With doctor
-                          </button>
-                        ) : null}
-                        {appointment.arrivalStatus === 'with_doctor' ? (
-                          <button
-                            type="button"
-                            disabled={updatingId === appointment.id}
-                            onClick={() => void setArrival(appointment.id, 'completed')}
-                            className="rounded-lg border border-[#e1e7ef] px-3 py-1 text-xs font-semibold"
-                          >
-                            Complete
-                          </button>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-[#65758b]">View only</span>
-                    )}
-                  </td>
+        <ClinicPanelHeader
+          eyebrow="Today"
+          title="Patient queue"
+          description="Confirmed visits waiting for check-in, room assignment, or handoff."
+          className={practice && rooms.length > 0 ? 'border-t' : undefined}
+        />
+
+        {loading ? (
+          <div className="p-4 sm:p-5">
+            <QueueTableSkeleton />
+          </div>
+        ) : queue.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <p className="text-base font-semibold text-[#344256]">No one in the queue for today</p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#65758b]">
+              Today&apos;s confirmed appointments show up here so you can check patients in and assign
+              rooms.
+            </p>
+            <Link
+              to="/clinic/schedule"
+              className="btn-primary mt-6 inline-flex rounded-full px-5 py-2.5 text-sm font-semibold"
+            >
+              Open schedule
+            </Link>
+          </div>
+        ) : (
+          <div className="clinic-table-shell overflow-hidden">
+            <table className="min-w-full text-left text-sm">
+              <thead className="clinic-table-head">
+                <tr>
+                  <th className="px-4 py-3">Time</th>
+                  <th className="px-4 py-3">Patient</th>
+                  <th className="px-4 py-3">Doctor</th>
+                  <th className="px-4 py-3">Room</th>
+                  <th className="px-4 py-3">Arrival</th>
+                  <th className="px-4 py-3">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody className="divide-y divide-[var(--glass-edge)]">
+                {queue.map((appointment) => (
+                  <tr key={appointment.id}>
+                    <td className="px-4 py-3">{appointment.time}</td>
+                    <td className="px-4 py-3">{appointment.patientName}</td>
+                    <td className="px-4 py-3">{appointment.doctorName || 'Clinician'}</td>
+                    <td className="px-4 py-3">
+                      {canManage && rooms.length > 0 ? (
+                        <select
+                          value={appointment.roomId ?? ''}
+                          disabled={updatingId === appointment.id}
+                          onChange={(e) => void setRoom(appointment.id, e.target.value)}
+                          className="clinic-select py-1 text-xs"
+                        >
+                          <option value="">Unassigned</option>
+                          {rooms.map((room) => {
+                            const conflict = findRoomTimeConflict(
+                              todayAppointments,
+                              room.id,
+                              appointment,
+                            );
+                            const blocked = Boolean(
+                              conflict && appointment.roomId !== room.id,
+                            );
+                            return (
+                              <option key={room.id} value={room.id} disabled={blocked}>
+                                {room.name}
+                                {blocked ? ' (time conflict)' : ''}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-[#65758b]">
+                          {rooms.find((r) => r.id === appointment.roomId)?.name ?? '-'}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {arrivalStatusLabel(appointment.arrivalStatus)}
+                    </td>
+                    <td className="px-4 py-3">
+                      {canManage ? (
+                        <div className="flex flex-wrap gap-2">
+                          {(appointment.arrivalStatus || 'expected') === 'expected' ? (
+                            <button
+                              type="button"
+                              disabled={updatingId === appointment.id}
+                              onClick={() => void setArrival(appointment.id, 'checked_in')}
+                              className="rounded-lg bg-[#1a4d4d] px-3 py-1 text-xs font-semibold text-white"
+                            >
+                              Check in
+                            </button>
+                          ) : null}
+                          {appointment.arrivalStatus === 'checked_in' ? (
+                            <button
+                              type="button"
+                              disabled={updatingId === appointment.id}
+                              onClick={() => void setArrival(appointment.id, 'with_doctor')}
+                              className="rounded-lg border border-[var(--glass-edge)] px-3 py-1 text-xs font-semibold"
+                            >
+                              With doctor
+                            </button>
+                          ) : null}
+                          {appointment.arrivalStatus === 'with_doctor' ? (
+                            <button
+                              type="button"
+                              disabled={updatingId === appointment.id}
+                              onClick={() => void setArrival(appointment.id, 'completed')}
+                              className="rounded-lg border border-[var(--glass-edge)] px-3 py-1 text-xs font-semibold"
+                            >
+                              Complete
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-[#65758b]">View only</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </PageShell>
   );
 };

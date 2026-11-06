@@ -6,10 +6,10 @@ import { usePermissions } from '../hooks/usePermissions';
 export const ContentPermissionRoute: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { canManageContent, can } = usePermissions();
+  const { canManageContent, can, isAdministrator } = usePermissions();
   const location = useLocation();
 
-  if (!canManageContent && !can('manageContent')) {
+  if (!isAdministrator && !canManageContent && !can('manageContent')) {
     const fallback = location.pathname.startsWith('/clinic') ? '/clinic' : '/ayah';
     return <Navigate to={fallback} replace />;
   }

@@ -357,15 +357,15 @@ export const ClinicAdminPatientsPage: React.FC = () => {
   ) : null;
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       {!canManagePatients ? (
-        <div className="mt-2 rounded-2xl border border-[#e1e7ef] bg-white p-5 text-sm text-[#65758b]">
+        <div className="mt-2 clinic-panel-pad p-5 text-sm text-[#65758b]">
           You can view the clinic roster but don&apos;t have permission to import patients.
         </div>
       ) : null}
 
       {practice.clinicCode ? (
-        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[#e1e7ef] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 clinic-panel-pad px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
               Clinic activation code
@@ -393,35 +393,33 @@ export const ClinicAdminPatientsPage: React.FC = () => {
       {showImport && !hasRoster ? <div className="mt-2">{importPanel}</div> : null}
 
       <div className={hasRoster || loading ? 'mt-2' : 'mt-10'}>
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, email, or phone"
-              className="w-full max-w-xs rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm sm:w-auto"
-            />
-            {canManagePatients ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {hasRoster ? (
-                  <ClinicSecondaryAction
-                    open={importOpen}
-                    onToggle={() => setImportOpen((open) => !open)}
-                    revealLabel="Import CSV or UniCharts PDF"
-                    hideLabel="Hide import"
-                  />
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => setAddOpen(true)}
-                  className="rounded-full bg-anixi-green px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
-                >
-                  Add one patient
-                </button>
-              </div>
-            ) : null}
-          </div>
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, email, or phone"
+            className="glass-input min-w-0 w-full flex-1 rounded-xl border px-3 py-2.5 text-sm shadow-none ring-0 focus:ring-0"
+          />
+          {canManagePatients ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+              {hasRoster ? (
+                <ClinicSecondaryAction
+                  open={importOpen}
+                  onToggle={() => setImportOpen((open) => !open)}
+                  revealLabel="Import CSV or UniCharts PDF"
+                  hideLabel="Hide import"
+                />
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setAddOpen(true)}
+                className="rounded-full bg-anixi-green px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+              >
+                Add one patient
+              </button>
+            </div>
+          ) : null}
         </div>
         {showImport && hasRoster ? (
           <div ref={importPanelRef} className="mb-6 scroll-mt-24">
@@ -470,7 +468,7 @@ export const ClinicAdminPatientsPage: React.FC = () => {
             onClear={clearSelection}
           />
         ) : null}
-        <div className="overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white shadow-sm">
+        <div className="overflow-hidden clinic-panel-pad shadow-sm">
           {loading ? (
             <DataTablePageSkeleton columns={6} rows={8} />
           ) : patients.length === 0 ? (

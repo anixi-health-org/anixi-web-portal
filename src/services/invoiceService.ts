@@ -1,5 +1,5 @@
 import { Doctor, Invoice, InvoiceLineItem, InvoiceStatus, Practice } from '../types';
-import { SA_VAT_RATE, computeVatBreakdown, vatRateFor } from '../lib/southAfrica';
+import { COMMON_ICD10_CODES, SA_VAT_RATE, computeVatBreakdown, vatRateFor } from '../lib/southAfrica';
 import {
   bankingDetailsNoteFromProfile,
   normalizeBillingProfile,
@@ -300,46 +300,109 @@ export const listInvoicesForDashboard = async (
     .sort((a, b) => new Date(b.issuedAt).getTime() - new Date(a.issuedAt).getTime());
 };
 
-export const createPracticeInvoice = async (input: {
-  practiceId: string;
+function normalizeManualInvoiceDescription(raw: string): string {
+  const trimmed = raw.trim() || 'Consultation';
+  return trimmed.toLowerCase() === 'consultation' ? 'Consultation/visit' : trimmed;
+}
+
+export type ManualInvoiceFields = {
   patientId: string;
   doctorId: string;
   description: string;
   amount: number;
+  quantity?: number;
+  currency?: string;
+  icd10Code?: string;
+  notes?: string;
+  bankDetailsNote?: string;
+  dueInDays?: number;
+  practiceId?: string;
   bhfPracticeNumber?: string;
-}): Promise<Invoice> => {
-  if (!input.practiceId || !input.patientId || !input.doctorId) {
-    throw new Error('Practice, patient, and doctor are required');
+  doctor?: Doctor | null;
+  practice?: Practice | null;
+};
+
+async function postManualInvoice(input: ManualInvoiceFields): Promise<Invoice> {
+  if (!input.patientId || !input.doctorId) {
+    throw new Error('Patient and doctor are required');
   }
-  const amount = Number(input.amount);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const unitAmount = Number(input.amount);
+  if (!Number.isFinite(unitAmount) || unitAmount <= 0) {
     throw new Error('Enter an amount greater than zero');
   }
-  const rawDescription = input.description.trim() || 'Consultation';
-  const description =
-    rawDescription.toLowerCase() === 'consultation'
-      ? 'Consultation/visit'
-      : rawDescription;
+  const quantity = Math.max(1, Math.floor(input.quantity ?? 1));
+  const description = normalizeManualInvoiceDescription(input.description);
+  const opts = invoiceOptionsFromPracticeContext(
+    input.doctor,
+    input.practice,
+    undefined,
+    input.practiceId,
+  );
+  const vatRate = opts.vatRate ?? SA_VAT_RATE;
+  const subtotalExVat = unitAmount * quantity;
+  const { total } = computeVatBreakdown(subtotalExVat, vatRate);
+  const invoiceNumber = `INV-${Date.now().toString().slice(-8)}`;
+  const now = new Date();
+  const dueInDays = input.dueInDays ?? 30;
+  const dueDate = new Date(now.getTime() + dueInDays * 24 * 60 * 60 * 1000);
+  const paymentReference = `ANIXI-${invoiceNumber.replace(/\D/g, '').slice(-8) || Date.now().toString().slice(-8)}`;
+  const icd10 = input.icd10Code?.trim();
+  const icdEntry = icd10 ? COMMON_ICD10_CODES.find((c) => c.code === icd10) : undefined;
+
   const row = await djangoCreateInvoice({
-    practiceId: input.practiceId,
+    ...(input.practiceId ? { practiceId: input.practiceId } : {}),
     patientId: input.patientId,
     doctorId: input.doctorId,
-    amountCents: Math.round(amount * 100),
-    currency: 'ZAR',
+    amountCents: Math.round(total * 100),
+    currency: input.currency || 'ZAR',
     lineItems: [
       {
         description,
-        quantity: 1,
-        amount,
+        quantity,
+        amount: unitAmount,
         procedureCode: '0190',
+        ...(icd10
+          ? { icd10Code: icd10, icd10Description: icdEntry?.description }
+          : {}),
       },
     ],
     status: 'sent',
-    invoiceNumber: `INV-${Date.now().toString().slice(-8)}`,
-    bhfPracticeNumber: input.bhfPracticeNumber,
+    invoiceNumber,
+    notes: input.notes,
+    vatRate: opts.vatRate,
+    vatNumber: opts.vatNumber,
+    bhfPracticeNumber: input.bhfPracticeNumber ?? opts.bhfPracticeNumber,
+    hpcsaNumber: opts.hpcsaNumber,
+    metadata: {
+      invoiceNumber,
+      notes: input.notes,
+      vatRate: opts.vatRate,
+      vatNumber: opts.vatNumber,
+      bhfPracticeNumber: input.bhfPracticeNumber ?? opts.bhfPracticeNumber,
+      hpcsaNumber: opts.hpcsaNumber,
+      bankDetailsNote: input.bankDetailsNote ?? opts.bankDetailsNote,
+      diagnosisCodes: icd10 ? [icd10] : undefined,
+      paymentReference,
+      dueDate: dueDate.toISOString(),
+      issuedAt: now.toISOString(),
+    },
   });
   return mapDjangoInvoice(row, input.doctorId);
+}
+
+/** Clinic roster invoice (no appointment). */
+export const createPracticeInvoice = async (
+  input: ManualInvoiceFields & { practiceId: string },
+): Promise<Invoice> => {
+  if (!input.practiceId) {
+    throw new Error('Practice is required');
+  }
+  return postManualInvoice(input);
 };
+
+/** Private practice invoice for an assigned patient (no appointment). */
+export const createManualInvoice = async (input: ManualInvoiceFields): Promise<Invoice> =>
+  postManualInvoice(input);
 
 export const getInvoiceById = async (invoiceId: string): Promise<Invoice | null> => {
   if (!invoiceId) throw new Error('Invoice ID is required');

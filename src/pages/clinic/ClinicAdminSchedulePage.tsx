@@ -19,8 +19,10 @@ import { DayAgendaView } from '../../components/calendar/DayAgendaView';
 import { WeekDayStrip } from '../../components/calendar/WeekDayStrip';
 import { toDateKey, parseDateKey, asDate } from '../../components/calendar/calendarDateUtils';
 import { Toast, AppointmentsPageSkeleton } from '../../components/ui';
-import { PageShell } from '../../components/page-layout';
+import { PageHeader, PageShell } from '../../components/page-layout';
 import { TabBar, TabPill } from '../../components/ui/TabPill';
+import { ClinicPanelHeader } from '../../components/clinic/ClinicPanelHeader';
+import { clinicPanelPad } from '../../lib/portalGlass';
 import clsx from 'clsx';
 
 type ViewTab = 'list' | 'day';
@@ -292,14 +294,33 @@ export const ClinicAdminSchedulePage: React.FC = () => {
 
   if (isLoading && appointments.length === 0) {
     return (
-      <PageShell maxWidth="wide" className="py-6 sm:py-8">
+      <PageShell maxWidth="full" className="py-6 sm:py-8">
         <AppointmentsPageSkeleton />
       </PageShell>
     );
   }
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
+      <PageHeader
+        title="Schedule & appointments"
+        description="Book visits, confirm arrivals, and review the clinic diary."
+        actions={
+          canBook ? (
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              disabled={setup.doctorCount === 0}
+              className="btn-primary inline-flex h-11 items-center gap-2 rounded-full px-5 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span aria-hidden className="text-lg leading-none">
+                +
+              </span>
+              New appointment
+            </button>
+          ) : null
+        }
+      />
       {toast.visible && (
         <Toast
           message={toast.message}
@@ -319,47 +340,46 @@ export const ClinicAdminSchedulePage: React.FC = () => {
       ) : null}
 
       {clinicians.length === 0 && !isLoading && (
-        <div className="mb-5 rounded-2xl border border-[#e1e7ef] bg-white p-5">
-          <p className="text-sm font-semibold text-[#344256]">No clinicians on the team yet</p>
-          <p className="mt-1 text-sm text-[#65758b]">
-            Invite a doctor, nurse, or other clinician before you can book visits. Administrators and
-            reception staff do not appear here.
-          </p>
-          <Link
-            to="/clinic/team"
-            className="mt-3 inline-flex text-sm font-semibold text-anixi-green hover:underline"
-          >
-            Go to Team & doctors
-          </Link>
-        </div>
+        <section className="clinic-panel mb-5 overflow-hidden">
+          <ClinicPanelHeader
+            eyebrow="Team"
+            title="No clinicians on the team yet"
+            description="Invite a doctor, nurse, or other clinician before you can book visits."
+          />
+          <div className="px-4 py-4 sm:px-5">
+            <Link
+              to="/clinic/team"
+              className="inline-flex text-sm font-semibold text-anixi-green hover:underline"
+            >
+              Go to Team & doctors
+            </Link>
+          </div>
+        </section>
       )}
 
-      <div className="rounded-2xl border border-[#e1e7ef] bg-gradient-to-b from-white to-[#f8fafc] p-4 shadow-sm sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <TabBar className="w-full shrink-0 sm:w-[19rem]">
-            <TabPill active={viewTab === 'list'} onClick={() => setViewTab('list')}>
-              List
-            </TabPill>
-            <TabPill active={viewTab === 'day'} onClick={() => setViewTab('day')}>
-              Day view
-            </TabPill>
-          </TabBar>
-          {canBook ? (
-            <button
-              type="button"
-              onClick={() => setShowCreateModal(true)}
-              disabled={setup.doctorCount === 0}
-              className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-anixi-green px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#365c4f] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-            >
-              <span aria-hidden className="text-lg leading-none">
-                +
-              </span>
-              New appointment
-            </button>
-          ) : null}
-        </div>
-        <div className="mt-4 flex flex-col gap-2 border-t border-[#e1e7ef]/80 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
+      <section className="clinic-panel overflow-hidden">
+        <ClinicPanelHeader
+          eyebrow="Clinic diary"
+          title={viewTab === 'list' ? 'Appointment list' : 'Day view'}
+          description={
+            viewTab === 'list'
+              ? 'Filter by clinician and visit status.'
+              : 'Review one day across the practice calendar.'
+          }
+          actions={
+            <TabBar className="w-full shrink-0 sm:w-[19rem]">
+              <TabPill active={viewTab === 'list'} onClick={() => setViewTab('list')}>
+                List
+              </TabPill>
+              <TabPill active={viewTab === 'day'} onClick={() => setViewTab('day')}>
+                Day view
+              </TabPill>
+            </TabBar>
+          }
+        />
+
+        <div className="flex flex-col gap-2 border-b border-[var(--glass-edge)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#65758b]">
             {viewTab === 'list' ? 'Filter by clinician' : 'Day view for'}
           </p>
           <select
@@ -367,7 +387,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
             value={selectedDoctorId}
             onChange={(event) => setSelectedDoctorId(event.target.value)}
             aria-label="Clinician"
-            className="w-full rounded-xl border border-[#e1e7ef] bg-white px-3 py-2.5 text-sm font-medium text-[#344256] shadow-sm sm:max-w-xs"
+            className="clinic-select sm:max-w-xs"
           >
             <option value="all">All clinicians</option>
             {clinicians.map((clinician) => (
@@ -377,49 +397,47 @@ export const ClinicAdminSchedulePage: React.FC = () => {
             ))}
           </select>
         </div>
-      </div>
 
-      {viewTab === 'list' && (
-        <>
-          <div className="mt-5 rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
-                Visit status
-              </p>
-              <p className="text-xs text-[#65758b]">
-                <span className="font-semibold tabular-nums text-[#344256]">
-                  {filteredAppointments.length}
-                </span>{' '}
-                showing
-              </p>
-            </div>
-            <TabBar className="w-full gap-0.5 p-1">
-              {LIST_FILTERS.map((item) => {
-                const active = listFilter === item.key;
-                const count = filterCounts[item.key];
-                return (
-                  <TabPill
-                    key={item.key}
-                    active={active}
-                    onClick={() => setListFilter(item.key)}
-                    className="min-w-0 flex-col gap-1 px-2 py-2.5 sm:flex-row sm:gap-2 sm:px-3"
-                  >
-                    <span className="truncate text-xs sm:text-sm">{item.label}</span>
-                    <span
-                      className={clsx(
-                        'inline-flex min-w-[1.375rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums sm:text-[11px]',
-                        active ? 'bg-white/25 text-white' : 'bg-white text-[#344256] shadow-sm',
-                      )}
+        {viewTab === 'list' && (
+          <>
+            <div className="border-b border-[var(--glass-edge)] bg-white/20 px-4 py-3 sm:px-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#65758b]">
+                  Visit status
+                </p>
+                <p className="text-xs text-[#65758b]">
+                  <span className="font-semibold tabular-nums text-[#1a4d4d]">
+                    {filteredAppointments.length}
+                  </span>{' '}
+                  showing
+                </p>
+              </div>
+              <TabBar className="w-full gap-0.5 p-1">
+                {LIST_FILTERS.map((item) => {
+                  const active = listFilter === item.key;
+                  const count = filterCounts[item.key];
+                  return (
+                    <TabPill
+                      key={item.key}
+                      active={active}
+                      onClick={() => setListFilter(item.key)}
+                      className="min-w-0 flex-col gap-1 px-2 py-2.5 sm:flex-row sm:gap-2 sm:px-3"
                     >
-                      {count}
-                    </span>
-                  </TabPill>
-                );
-              })}
-            </TabBar>
-          </div>
+                      <span className="truncate text-xs sm:text-sm">{item.label}</span>
+                      <span
+                        className={clsx(
+                          'inline-flex min-w-[1.375rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums sm:text-[11px]',
+                          active ? 'bg-white/25 text-white' : 'bg-white text-[#344256] shadow-sm',
+                        )}
+                      >
+                        {count}
+                      </span>
+                    </TabPill>
+                  );
+                })}
+              </TabBar>
+            </div>
 
-          <div className="mt-4">
             <AppointmentList
               appointments={filteredAppointments}
               pageSize={10}
@@ -428,12 +446,11 @@ export const ClinicAdminSchedulePage: React.FC = () => {
               showDoctor={selectedDoctorId === 'all'}
               doctorLabels={doctorLabelsRecord}
             />
-          </div>
-        </>
-      )}
+          </>
+        )}
 
-      {viewTab === 'day' && (
-        <div className="mt-5 space-y-5">
+        {viewTab === 'day' && (
+        <div className="space-y-5 p-4 sm:p-5">
           <WeekDayStrip
             weekDays={weekDays}
             selectedDateKey={selectedDate}
@@ -448,8 +465,8 @@ export const ClinicAdminSchedulePage: React.FC = () => {
 
           <div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
             <div className="space-y-4">
-              <div className="rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
+              <div className={clinicPanelPad}>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
                   This day
                 </p>
                 <p className="mt-1 text-sm font-medium text-[#65758b]">
@@ -468,7 +485,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
                   ].map((stat) => (
                     <div
                       key={stat.label}
-                      className="rounded-xl border border-[#eef2f6] bg-[#f8fafc] px-2 py-2.5 text-center"
+                      className="glass-stat rounded-xl px-2 py-2.5 text-center"
                     >
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8FA0B6]">
                         {stat.label}
@@ -481,8 +498,8 @@ export const ClinicAdminSchedulePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
+              <div className={clinicPanelPad}>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
                   Clinic hours
                 </p>
                 {doctorHoursForDay.length > 0 ? (
@@ -490,7 +507,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
                     {doctorHoursForDay.map((block) => (
                       <li
                         key={block.id}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-[#f8fafc] px-3 py-2"
+                        className="flex items-center justify-between gap-2 rounded-lg bg-white/45 px-3 py-2 backdrop-blur-sm"
                       >
                         {selectedDoctorId === 'all' ? (
                           <span className="truncate font-medium text-[#344256]">
@@ -525,7 +542,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="min-h-[640px] rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm sm:p-5">
+            <div className={clsx(clinicPanelPad, 'min-h-[640px]')}>
               <DayAgendaView
                 dateLabel={calendarDay.toLocaleDateString('en-ZA', {
                   weekday: 'long',
@@ -545,7 +562,8 @@ export const ClinicAdminSchedulePage: React.FC = () => {
             </div>
           </div>
         </div>
-      )}
+        )}
+      </section>
 
       {showCreateModal && canBook && (
         <CreateAppointmentModal

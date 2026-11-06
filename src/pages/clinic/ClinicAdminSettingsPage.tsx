@@ -288,14 +288,14 @@ export const ClinicAdminSettingsPage: React.FC = () => {
 
   if (authLoading || !practice) {
     return (
-      <PageShell maxWidth="wide" className="py-6 sm:py-8">
+      <PageShell maxWidth="full" className="py-6 sm:py-8">
         <SettingsPageSkeleton />
       </PageShell>
     );
   }
 
   return (
-    <PageShell maxWidth="wide" className="py-6 pb-10 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       {toast.visible && (
         <Toast
           message={toast.message}
@@ -326,9 +326,9 @@ export const ClinicAdminSettingsPage: React.FC = () => {
       ) : (
         <div className="mt-6">
           {activeTab === 'profile' && (
-            <div className="space-y-6">
+            <div className="space-y-6 pb-2">
               <LetterheadSetupBanner doctor={doctor} practice={practice} className="rounded-2xl" />
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Letterhead & logo
                 </p>
@@ -350,31 +350,31 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                   </p>
                 )}
               </section>
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Clinic identity
                 </p>
                 {canEditProfile ? (
                   <>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                      <div>
+                    <div className="mt-4 grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                      <div className="space-y-1.5">
                         <label className="text-xs font-medium text-[#65758b]">Clinic name</label>
                         <input
                           value={profileDraft.name}
                           onChange={(e) =>
                             setProfileDraft((d) => ({ ...d, name: e.target.value }))
                           }
-                          className="mt-1 w-full rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
                         />
                       </div>
-                      <div>
+                      <div className="space-y-1.5">
                         <label className="text-xs font-medium text-[#65758b]">Timezone</label>
                         <select
                           value={profileDraft.timezone}
                           onChange={(e) =>
                             setProfileDraft((d) => ({ ...d, timezone: e.target.value }))
                           }
-                          className="mt-1 w-full rounded-lg border border-[#e1e7ef] bg-white px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-[#e1e7ef] bg-white px-3 py-2 text-sm"
                         >
                           {timezoneSelectOptions(profileDraft.timezone).map((tz) => (
                             <option key={tz.value} value={tz.value}>
@@ -383,7 +383,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                           ))}
                         </select>
                       </div>
-                      <div>
+                      <div className="space-y-1.5">
                         <label className="text-xs font-medium text-[#65758b]">Trading name</label>
                         <input
                           value={profileDraft.tradingName}
@@ -391,10 +391,10 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                             setProfileDraft((d) => ({ ...d, tradingName: e.target.value }))
                           }
                           placeholder="As shown on invoices"
-                          className="mt-1 w-full rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
                         />
                       </div>
-                      <div>
+                      <div className="space-y-1.5">
                         <label className="text-xs font-medium text-[#65758b]">
                           BHF practice number
                         </label>
@@ -403,18 +403,20 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                           onChange={(e) =>
                             setProfileDraft((d) => ({ ...d, bhfPracticeNumber: e.target.value }))
                           }
-                          className="mt-1 w-full rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
                         />
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={savingProfile || !profileDraft.name.trim()}
-                      onClick={() => void handleSaveProfile()}
-                      className="mt-4 rounded-lg bg-anixi-green px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      {savingProfile ? 'Saving…' : 'Save profile'}
-                    </button>
+                    <div className="mt-6 flex flex-col gap-3 border-t border-[#eef2f6] pt-5 sm:flex-row sm:items-center sm:justify-end">
+                      <button
+                        type="button"
+                        disabled={savingProfile || !profileDraft.name.trim()}
+                        onClick={() => void handleSaveProfile()}
+                        className="inline-flex shrink-0 items-center justify-center rounded-full bg-anixi-green px-8 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                      >
+                        {savingProfile ? 'Saving…' : 'Save profile'}
+                      </button>
+                    </div>
                   </>
                 ) : (
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -432,7 +434,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Billing & documents
                 </p>
@@ -441,7 +443,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                 </p>
                 {canEditProfile ? (
                   <>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div className="mt-4 grid gap-x-4 gap-y-5 sm:grid-cols-2">
                       {(
                         [
                           ['phone', 'Letterhead phone'],
@@ -458,26 +460,31 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                           ['branchCode', 'Branch code'],
                         ] as const
                       ).map(([key, label]) => (
-                        <div key={key}>
+                        <div key={key} className="space-y-1.5">
                           <label className="text-xs font-medium text-[#65758b]">{label}</label>
                           <input
                             value={billingDraft[key] ?? ''}
                             onChange={(e) =>
                               setBillingDraft((d) => ({ ...d, [key]: e.target.value }))
                             }
-                            className="mt-1 w-full rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
+                            className="w-full rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
                           />
                         </div>
                       ))}
                     </div>
-                    <button
-                      type="button"
-                      disabled={savingBilling}
-                      onClick={() => void handleSaveBilling()}
-                      className="mt-4 rounded-lg bg-anixi-green px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      {savingBilling ? 'Saving…' : 'Save billing details'}
-                    </button>
+                    <div className="mt-6 flex flex-col gap-3 border-t border-[#eef2f6] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-xs text-[#65758b]">
+                        Used on clinic invoices, prescriptions, and patient-facing documents.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={savingBilling}
+                        onClick={() => void handleSaveBilling()}
+                        className="inline-flex shrink-0 items-center justify-center rounded-full bg-anixi-green px-8 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                      >
+                        {savingBilling ? 'Saving…' : 'Save billing details'}
+                      </button>
+                    </div>
                   </>
                 ) : (
                   <p className="mt-4 text-sm text-[#65758b]">
@@ -486,7 +493,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Patient activation
                 </p>
@@ -541,7 +548,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                 </p>
               </section>
 
-              <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <section className="clinic-panel-pad p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
                   Locations
                 </p>
@@ -570,8 +577,9 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                   )}
                 </ul>
                 {canEditProfile && (
-                  <>
-                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <div className="mt-6 space-y-4 border-t border-[#eef2f6] pt-5">
+                    <p className="text-xs font-medium text-[#65758b]">Add a location</p>
+                    <div className="grid gap-3 sm:grid-cols-3">
                       <input
                         value={newLocName}
                         onChange={(e) => setNewLocName(e.target.value)}
@@ -583,7 +591,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                         onChange={(e) =>
                           setNewLocType(e.target.value as PracticeLocation['type'])
                         }
-                        className="rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
+                        className="rounded-lg border border-[#e1e7ef] bg-white px-3 py-2 text-sm"
                       >
                         <option value="clinic">Clinic</option>
                         <option value="hospital">Hospital</option>
@@ -596,15 +604,17 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                         className="rounded-lg border border-[#e1e7ef] px-3 py-2 text-sm"
                       />
                     </div>
-                    <button
-                      type="button"
-                      disabled={savingLoc || !newLocName.trim()}
-                      onClick={() => void handleAddLocation()}
-                      className="mt-3 rounded-lg bg-anixi-green px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      {savingLoc ? 'Adding…' : 'Add location'}
-                    </button>
-                  </>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={savingLoc || !newLocName.trim()}
+                        onClick={() => void handleAddLocation()}
+                        className="inline-flex shrink-0 items-center justify-center rounded-full bg-anixi-green px-8 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                      >
+                        {savingLoc ? 'Adding…' : 'Add location'}
+                      </button>
+                    </div>
+                  </div>
                 )}
               </section>
             </div>
@@ -639,7 +649,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
           )}
 
           {activeTab === 'schedules' && (
-            <div className="space-y-6">
+            <div className="space-y-6 pb-2">
               <div className="rounded-2xl border border-[#dfe6e1] bg-[#f8faf8] p-5">
                 <p className="text-sm font-semibold text-[#1a4d4d]">Standard clinic hours</p>
                 <p className="mt-1 text-sm text-[#65758b]">
@@ -686,7 +696,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                 ) : null}
               </div>
 
-              <div className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+              <div className="clinic-panel-pad p-5">
                 <label className="mb-2 block text-sm font-medium text-[#344256]">
                   Select doctor
                 </label>
@@ -724,12 +734,14 @@ export const ClinicAdminSettingsPage: React.FC = () => {
               )}
 
               {selectedDoctorId && canManageSoftBlocks && (
-                <SoftBlocksEditor
-                  practiceId={practice.id}
-                  softBlocks={doctorSoftBlocks}
-                  onChanged={reload}
-                  doctorId={selectedDoctorId}
-                />
+                <div className="clinic-panel-pad">
+                  <SoftBlocksEditor
+                    practiceId={practice.id}
+                    softBlocks={doctorSoftBlocks}
+                    onChanged={reload}
+                    doctorId={selectedDoctorId}
+                  />
+                </div>
               )}
             </div>
           )}
