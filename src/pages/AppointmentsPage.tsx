@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { programmeCounts } from '../lib/careProgrammes';
 import { useNavigate, useSearchParams } from 'react-router-dom';

@@ -298,8 +298,6 @@ export function AyahWorkspace({
     onVoiceMode,
   };
 
-  const isClinicSurface = commandScope === 'clinic';
-
   return (
     <div
       className={clsx(

@@ -7,7 +7,6 @@ import {
   Cog6ToothIcon,
   DocumentTextIcon,
   HomeIcon,
-  IdentificationIcon,
   LifebuoyIcon,
   QueueListIcon,
   SparklesIcon,
