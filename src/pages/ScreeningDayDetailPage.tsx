@@ -112,7 +112,7 @@ const ScreeningDayDetailPage: React.FC = () => {
   return (
     <PageShell>
       <Link
-        to="/screenings"
+        to="/clinic/programs?tab=screenings"
         className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#65758b] hover:text-anixi-green"
       >
         <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
@@ -140,7 +140,7 @@ const ScreeningDayDetailPage: React.FC = () => {
             badge={event.status === 'cancelled' ? <TonePill tone="bad">Cancelled</TonePill> : undefined}
           />
 
-          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {(
               [
                 ['Invited', event.invitedCount],

@@ -20,6 +20,7 @@ export type AskAnixiContext = {
   onboardingFlow?: string;
   onboardingStep?: string | number;
   onboardingStepLabel?: string;
+  onboardingStepId?: string;
   /** When set, Ayah returns here after the doctor approves a clinical_report draft. */
   returnPath?: string;
   /** Signals Ayah to run the H&P report drafting workflow. */
@@ -64,6 +65,8 @@ export type ResolvedDoctorDraftResult = {
   appointmentId?: string | null;
   status?: string;
   sent?: boolean;
+  /** What approving did (for example the appointment or patient it created). */
+  result?: Record<string, unknown> | null;
 };
 
 function normalizeDoctorDraft(row: Record<string, unknown>): DoctorAgentDraft {
@@ -155,6 +158,7 @@ export async function resolveDoctorDraft(
       patientId: result?.patientId ?? null,
       appointmentId: result?.appointmentId ?? null,
       sent: result?.sent,
+      result: result?.result ?? null,
     };
   }
   // Firebase Functions path removed.

@@ -1,0 +1,62 @@
+import React, { useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { PageHeader, PageShell } from '../../components/page-layout';
+import { TabBar, TabPill } from '../../components/ui/TabPill';
+import { ClinicAdminInvoicesPage } from './ClinicAdminInvoicesPage';
+import { ClinicAdminClaimsPage } from './ClinicAdminClaimsPage';
+
+export type BillingTab = 'invoices' | 'claims';
+
+const TABS: { id: BillingTab; label: string }[] = [
+  { id: 'invoices', label: 'Invoices' },
+  { id: 'claims', label: 'Claims' },
+];
+
+function parseTab(value: string | null): BillingTab | null {
+  if (value === 'invoices' || value === 'claims') return value;
+  return null;
+}
+
+export const ClinicBillingHubPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = parseTab(searchParams.get('tab'));
+  const activeTab = requested ?? 'invoices';
+
+  useEffect(() => {
+    if (requested === activeTab) return;
+    setSearchParams({ tab: activeTab }, { replace: true });
+  }, [activeTab, requested, setSearchParams]);
+
+  const setTab = (id: BillingTab) => {
+    setSearchParams({ tab: id }, { replace: true });
+  };
+
+  return (
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
+      <PageHeader
+        title="Invoices & claims"
+        description="Bill patients at the clinic and prepare medical aid claim packs from those invoices."
+      />
+
+      <TabBar className="mb-6">
+        {TABS.map((tab) => (
+          <TabPill
+            key={tab.id}
+            active={activeTab === tab.id}
+            onClick={() => setTab(tab.id)}
+            className="rounded-[10px]"
+          >
+            {tab.label}
+          </TabPill>
+        ))}
+      </TabBar>
+
+      <div className="min-w-0">
+        {activeTab === 'invoices' ? <ClinicAdminInvoicesPage embedded /> : null}
+        {activeTab === 'claims' ? <ClinicAdminClaimsPage embedded /> : null}
+      </div>
+    </PageShell>
+  );
+};
+
+export default ClinicBillingHubPage;

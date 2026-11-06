@@ -135,6 +135,11 @@ export const TeleconsultPage: React.FC = () => {
   const [scribeEnabled, setScribeEnabled] = useState(false);
   const [scribeFinalizing, setScribeFinalizing] = useState(false);
   const scribeRef = useRef<LiveKitScribeHandle>(null);
+  // Ayah may be paused before the call ends; the transcript from earlier in the call still counts.
+  const scribeUsedRef = useRef(false);
+  useEffect(() => {
+    if (scribeEnabled) scribeUsedRef.current = true;
+  }, [scribeEnabled]);
   const [scribeState, setScribeState] = useState<LiveKitScribeState>({
     listening: false,
     processing: false,
@@ -392,7 +397,7 @@ export const TeleconsultPage: React.FC = () => {
     try {
       await persistCallNotes(callNotesRef.current);
 
-      if (scribeEnabled) {
+      if (scribeEnabled || scribeUsedRef.current) {
         setScribeFinalizing(true);
         const rawTranscript = (await scribeRef.current?.stop()) ?? '';
         if (rawTranscript.length > 24 && appointmentRef.current) {
@@ -542,6 +547,8 @@ export const TeleconsultPage: React.FC = () => {
               ref={scribeRef}
               enabled={scribeEnabled}
               onStateChange={setScribeState}
+              appointmentId={appointmentId}
+              patientId={appointment?.patientId}
             />
             <TeleconsultStage
               patientName={appointment?.patientName || 'Patient'}

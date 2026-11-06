@@ -306,16 +306,16 @@ export const MessagesPage: React.FC = () => {
         </div>
       )}
 
-      <div className="grid min-h-[560px] overflow-hidden rounded-[12px] border border-[#e1e7ef] bg-white shadow-sm lg:grid-cols-[300px_1fr]">
-        <aside className="border-b border-[#eef2f6] lg:border-b-0 lg:border-r">
-          <div className="border-b border-[#eef2f6] p-3">
+      <div className="clinic-panel grid min-h-[560px] overflow-hidden lg:grid-cols-[minmax(260px,300px)_1fr]">
+        <aside className="border-b border-[var(--glass-edge)] lg:border-b-0 lg:border-r">
+          <div className="border-b border-[var(--glass-edge)] p-3">
             <div className="relative">
               <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#65758b]" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search patients..."
-                className="h-10 w-full rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] pl-9 pr-3 text-sm outline-none focus:border-[#427160]"
+                className="glass-input h-10 w-full rounded-xl pl-9 pr-3 text-sm"
               />
             </div>
           </div>

@@ -53,7 +53,7 @@ export function ClinicAyahCommandBoard({
   const todayAppts = stats?.appointmentsToday ?? 0;
 
   return (
-    <aside className="flex max-h-[42vh] w-full shrink-0 flex-col border-b border-[#e1e7ef] bg-white lg:h-full lg:max-h-none lg:min-h-0 lg:w-[340px] lg:border-b-0 lg:border-r xl:w-[360px]">
+    <aside className="flex max-h-[42vh] w-full shrink-0 flex-col border-b border-[var(--glass-edge)] bg-[var(--glass-bg-subtle)] lg:h-full lg:max-h-none lg:min-h-0 lg:w-[340px] lg:border-b-0 xl:w-[360px]">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <header className="px-5 pb-4 pt-5">
         <div className="flex items-center gap-3">
@@ -69,7 +69,7 @@ export function ClinicAyahCommandBoard({
         </div>
       </header>
 
-      <div className="mx-5 grid grid-cols-3 overflow-hidden rounded-xl border border-[#e1e7ef] bg-[#f8fafc]">
+      <div className="mx-5 grid grid-cols-3 overflow-hidden rounded-xl border border-[var(--glass-border)] bg-white/70 shadow-sm backdrop-blur-sm">
         <Metric
           value={todayAppts}
           label="Today"
@@ -97,7 +97,9 @@ export function ClinicAyahCommandBoard({
       <div className="mx-5 mt-3 flex items-center justify-between gap-3 px-1 py-1">
         <button type="button" onClick={onAskRoster} className="min-w-0 text-left">
           <p className="text-sm font-semibold text-[#1b2b2b]">
-            {loading ? '…' : `${stats?.rosterPatients ?? 0} patients on roster`}
+            {loading
+              ? '…'
+              : `${(stats?.rosterPatients ?? 0).toLocaleString()} patients on roster`}
           </p>
           <p className="mt-0.5 text-xs text-[#65758b]">Import charts or bulk CSV from chat</p>
         </button>
@@ -109,7 +111,7 @@ export function ClinicAyahCommandBoard({
         </Link>
       </div>
 
-      <section className="mt-2 border-t border-[#e1e7ef] px-5 py-4">
+      <section className="mt-2 border-t border-[var(--glass-border)] px-5 py-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
           Quick actions
         </p>
@@ -135,7 +137,7 @@ export function ClinicAyahCommandBoard({
       </section>
       </div>
 
-      <p className="mt-auto shrink-0 border-t border-[#e1e7ef] bg-white px-5 py-3 text-[11px] leading-relaxed text-[#9aa8a2]">
+      <p className="mt-auto shrink-0 border-t border-[var(--glass-border)] px-5 py-3 text-[11px] leading-relaxed text-[#9aa8a2]">
         Ayah proposes admin actions. You confirm chart imports and any clinical writes.
       </p>
     </aside>
@@ -163,7 +165,9 @@ function Metric({
       className={`px-2 py-3 text-center hover:bg-white ${emphasize ? 'bg-amber-50' : ''}`}
     >
       {Icon ? <Icon className="mx-auto mb-0.5 h-4 w-4 text-[#65758b]" /> : null}
-      <p className="text-xl font-semibold tabular-nums text-[#1b2b2b]">{loading ? '…' : value}</p>
+      <p className="text-xl font-semibold tabular-nums text-[#1b2b2b]">
+        {loading ? '…' : value.toLocaleString()}
+      </p>
       <p className="mt-0.5 text-[11px] text-[#65758b]">{label}</p>
     </Link>
   );
@@ -183,7 +187,7 @@ function QuickAction({
   icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 }) {
   const className =
-    'flex w-full items-start gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-[#f8fafc]';
+    'flex w-full items-start gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-white/50';
   const body = (
     <>
       {Icon ? (

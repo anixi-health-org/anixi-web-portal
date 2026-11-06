@@ -8,6 +8,7 @@ import {
   type OnboardingFlow,
   type OnboardingStepSidebarProps,
 } from './OnboardingProgress';
+import { ClinicOnboardingAgent } from './ClinicOnboardingAgent';
 import { OnboardingAyahCoach } from './OnboardingAyahCoach';
 
 type OnboardingShellProps = {
@@ -21,6 +22,8 @@ type OnboardingShellProps = {
   onBack?: () => void;
   backLabel?: string;
   maxWidth?: 'md' | 'lg' | 'xl' | '2xl' | '5xl' | 'full';
+  practiceId?: string;
+  onClinicSetupChanged?: () => void;
 };
 
 const contentWidthClass = {
@@ -43,6 +46,8 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
   onBack,
   backLabel,
   maxWidth = '2xl',
+  practiceId,
+  onClinicSetupChanged,
 }) => (
   <div className="flex min-h-screen flex-col bg-[#f4f7f5]">
     {/* Navbar with progress bar */}
@@ -75,7 +80,16 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
             subProgress={subProgress}
             onStepClick={onStepClick}
           />
-          <OnboardingAyahCoach flow={flow} currentStep={currentStep} />
+          {flow === 'clinic' ? (
+            <ClinicOnboardingAgent
+              currentStep={currentStep}
+              practiceId={practiceId}
+              onSetupChanged={onClinicSetupChanged}
+              onAfterMessage={onClinicSetupChanged}
+            />
+          ) : (
+            <OnboardingAyahCoach flow={flow} currentStep={currentStep} />
+          )}
         </div>
       </aside>
 
@@ -120,7 +134,16 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
           {children}
           <div className="mt-6 lg:hidden">
             <div className="rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm">
-              <OnboardingAyahCoach flow={flow} currentStep={currentStep} />
+              {flow === 'clinic' ? (
+                <ClinicOnboardingAgent
+                  currentStep={currentStep}
+                  practiceId={practiceId}
+                  onSetupChanged={onClinicSetupChanged}
+                  onAfterMessage={onClinicSetupChanged}
+                />
+              ) : (
+                <OnboardingAyahCoach flow={flow} currentStep={currentStep} />
+              )}
             </div>
           </div>
         </div>

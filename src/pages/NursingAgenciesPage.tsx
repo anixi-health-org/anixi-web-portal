@@ -1112,7 +1112,9 @@ function SummaryTab({ practiceId }: { practiceId: string }) {
 // Page
 // ---------------------------------------------------------------------------
 
-export const NursingAgenciesPage: React.FC = () => {
+type NursingPageProps = { embedded?: boolean };
+
+export const NursingAgenciesPage: React.FC<NursingPageProps> = ({ embedded = false }) => {
   const { practiceSession } = useAuth();
   const practiceId = practiceSession?.practice?.id ?? '';
   const [access, setAccess] = React.useState<NursingAccess | null>(null);
@@ -1165,12 +1167,14 @@ export const NursingAgenciesPage: React.FC = () => {
   if (access?.canViewSummary) tabs.push({ id: 'summary', label: 'Monthly summary' });
   const activeTab = tab && tabs.some((t) => t.id === tab) ? tab : tabs[0]?.id ?? null;
 
-  return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
-      <PageHeader
-        title="Agency nurses"
-        description="Nursing agencies that supply nurses to the practice, the shifts you book with them, and monthly hours for checking agency invoices."
-      />
+  const body = (
+    <>
+      {!embedded ? (
+        <PageHeader
+          title="Agency nurses"
+          description="Nursing agencies that supply nurses to the practice, the shifts you book with them, and monthly hours for checking agency invoices."
+        />
+      ) : null}
       {!practiceId ? (
         <p className="text-sm text-[#65758b]">No practice is linked to your account.</p>
       ) : accessError ? (
@@ -1216,6 +1220,13 @@ export const NursingAgenciesPage: React.FC = () => {
           {activeTab === 'summary' && <SummaryTab practiceId={practiceId} />}
         </>
       )}
+    </>
+  );
+
+  if (embedded) return body;
+  return (
+    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+      {body}
     </PageShell>
   );
 };

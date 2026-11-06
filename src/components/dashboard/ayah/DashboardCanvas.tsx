@@ -114,7 +114,7 @@ function SingleBoardView({
           ) : null}
         </div>
         <p className="shrink-0 text-xs text-[#94a3b8]">
-          {widgets.length} widget{widgets.length === 1 ? '' : 's'}, live from your practice
+          {widgets.length} widget{widgets.length === 1 ? '' : 's'} · live from your practice
         </p>
       </div>
 

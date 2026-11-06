@@ -1,4 +1,5 @@
 export { Button } from './Button';
+export { GlassPanel } from './GlassPanel';
 export { Card, CardHeader, CardContent, CardFooter } from './Card';
 export { Badge } from './Badge';
 export { Alert } from './Alert';

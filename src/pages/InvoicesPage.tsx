@@ -1,15 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   Clock,
   FileText,
+  Plus,
   Printer,
-  RefreshCw,
   Send,
 } from 'lucide-react';
+import {
+  CreateClinicInvoiceModal,
+  type CreateInvoiceDraft,
+} from '../components/invoices/CreateClinicInvoiceModal';
+import { useAuth } from '../hooks/useAuth';
 import { useClinicInheritedDoctor } from '../hooks/useClinicInheritedDoctor';
 import { useDoctorCurrency } from '../hooks/useDoctorCurrency';
-import { getInvoicesByDoctor, updateInvoiceStatus, resendInvoice } from '../services/invoiceService';
+import {
+  createManualInvoice,
+  createPracticeInvoice,
+  getInvoicesByDoctor,
+  updateInvoiceStatus,
+  resendInvoice,
+} from '../services/invoiceService';
+import { getDoctorPatients } from '../services/patientManagementService';
+import { listPracticeClinicians } from '../services/practiceSettingsService';
+import type { PracticeMember } from '../types';
 import {
   buildClinicInvoicePdfContext,
   generateInvoicePDF,
@@ -18,7 +33,6 @@ import {
 import { Invoice, InvoiceStatus } from '../types';
 import { isManagedOrgType } from '../lib/doctorAccess';
 import { Toast, InvoicePageSkeleton } from '../components/ui';
-import { PageShell } from '../components/page-layout';
 import { LetterheadSetupBanner } from '../components/invoices/LetterheadSetupBanner';
 import { userFacingLoadError } from '../services/djangoApiService';
 import { resolveDocumentLetterhead } from '../services/letterheadService';
@@ -49,6 +63,17 @@ const StatusIcon: React.FC<{ status: InvoiceStatus }> = ({ status }) => {
       return <FileText className={cls} />;
   }
 };
+
+function recalculateSummary(list: Invoice[]): Summary {
+  return {
+    issued: list.filter((i) => i.status === 'issued').reduce((sum, i) => sum + i.totalAmount, 0),
+    outstanding: list
+      .filter((i) => i.status === 'outstanding')
+      .reduce((sum, i) => sum + i.totalAmount, 0),
+    paid: list.filter((i) => i.status === 'paid').reduce((sum, i) => sum + i.totalAmount, 0),
+    total: list.reduce((sum, i) => sum + i.totalAmount, 0),
+  };
+}
 
 const SUMMARY_CARDS = [
   {
@@ -81,9 +106,13 @@ const SUMMARY_CARDS = [
   },
 ];
 
-export const InvoicesPage: React.FC = () => {
+export const InvoicesTab: React.FC = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const { doctor, practice } = useClinicInheritedDoctor();
   const { formatAmount } = useDoctorCurrency();
+  const practiceId = practice?.id;
+  const managedPractice = isManagedOrgType(practice?.orgType) && Boolean(practiceId);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [summary, setSummary] = useState<Summary>({
     issued: 0,
@@ -104,21 +133,12 @@ export const InvoicesPage: React.FC = () => {
     type: 'success',
   });
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [clinicians, setClinicians] = useState<PracticeMember[]>([]);
+  const [assignedPatients, setAssignedPatients] = useState<Array<{ id: string; label: string }>>([]);
 
-  useEffect(() => {
-    void loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doctor?.id]);
-
-  useEffect(() => {
-    if (!toast.visible) return;
-    const timer = setTimeout(() => {
-      setToast({ visible: false, message: '', type: 'success' });
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [toast.visible]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (!doctor?.id) {
       setIsLoading(false);
       return;
@@ -136,16 +156,92 @@ export const InvoicesPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
+  }, [doctor?.id]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    if (!managedPractice || !practiceId) {
+      setClinicians([]);
+      return;
+    }
+    void listPracticeClinicians(practiceId)
+      .then(setClinicians)
+      .catch(() => setClinicians([]));
+  }, [managedPractice, practiceId]);
+
+  useEffect(() => {
+    if (managedPractice || !doctor?.id) {
+      setAssignedPatients([]);
+      return;
+    }
+    void getDoctorPatients(doctor.id)
+      .then((patients) =>
+        setAssignedPatients(
+          patients.map((patient) => ({
+            id: patient.id,
+            label: patient.displayName || patient.email || 'Warrior',
+          })),
+        ),
+      )
+      .catch(() => setAssignedPatients([]));
+  }, [managedPractice, doctor?.id]);
+
+  const assignedPatientOptions = useMemo(
+    () => (managedPractice ? undefined : assignedPatients),
+    [assignedPatients, managedPractice],
+  );
+
+  const defaultDoctorId = doctor?.id ?? user?.id ?? '';
+
+  const handleCreateInvoice = async (draft: CreateInvoiceDraft) => {
+    setCreating(true);
+    try {
+      const payload = {
+        patientId: draft.patientId,
+        doctorId: draft.doctorId,
+        description: draft.description,
+        amount: draft.amount,
+        quantity: draft.quantity,
+        currency: draft.currency,
+        icd10Code: draft.icd10Code,
+        notes: draft.notes,
+        bankDetailsNote: draft.bankDetailsNote,
+        dueInDays: draft.dueInDays,
+        doctor,
+        practice,
+      };
+      const created = managedPractice
+        ? await createPracticeInvoice({
+            ...payload,
+            practiceId: practiceId!,
+            bhfPracticeNumber: practice?.bhfPracticeNumber,
+          })
+        : await createManualInvoice(payload);
+      setCreateOpen(false);
+      setToast({ visible: true, message: 'Invoice created', type: 'success' });
+      await loadData();
+      navigate(`/invoices/${created.id}`);
+    } catch (err) {
+      setToast({
+        visible: true,
+        message: err instanceof Error ? err.message : 'Could not create invoice',
+        type: 'error',
+      });
+    } finally {
+      setCreating(false);
+    }
   };
 
-  const recalculateSummary = (list: Invoice[]): Summary => ({
-    issued: list.filter((i) => i.status === 'issued').reduce((sum, i) => sum + i.totalAmount, 0),
-    outstanding: list
-      .filter((i) => i.status === 'outstanding')
-      .reduce((sum, i) => sum + i.totalAmount, 0),
-    paid: list.filter((i) => i.status === 'paid').reduce((sum, i) => sum + i.totalAmount, 0),
-    total: list.reduce((sum, i) => sum + i.totalAmount, 0),
-  });
+  useEffect(() => {
+    if (!toast.visible) return;
+    const timer = setTimeout(() => {
+      setToast({ visible: false, message: '', type: 'success' });
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [toast.visible]);
 
   const handleMarkAsPaid = async (invoiceId: string) => {
     setUpdatingId(invoiceId);
@@ -226,15 +322,11 @@ export const InvoicesPage: React.FC = () => {
     filter === 'all' ? invoices : invoices.filter((inv) => inv.status === filter);
 
   if (isLoading) {
-    return (
-      <PageShell maxWidth="wide">
-        <InvoicePageSkeleton />
-      </PageShell>
-    );
+    return <InvoicePageSkeleton />;
   }
 
   return (
-    <PageShell maxWidth="wide">
+    <>
       {toast.visible && (
         <Toast
           message={toast.message}
@@ -243,23 +335,20 @@ export const InvoicesPage: React.FC = () => {
         />
       )}
 
-      {/* Page header */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[#0E2340]">Invoices</h1>
-          <p className="mt-1 text-[13px] text-[#65758b]">
-            {isManagedOrgType(practice?.orgType)
-              ? 'Clinic invoices use organisation letterhead. Hospital and clinic billing is managed by the practice, not by individual employed doctors.'
-              : 'Private practice invoices use your own letterhead, BHF number, and banking details.'}
-          </p>
-        </div>
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <p className="max-w-2xl text-[13px] leading-relaxed text-[#65758b]">
+          {isManagedOrgType(practice?.orgType)
+            ? 'Clinic invoices use organisation letterhead. Hospital and clinic billing is managed by the practice, not by individual employed doctors.'
+            : 'Private practice invoices use your own letterhead, BHF number, and banking details.'}
+        </p>
         <button
           type="button"
-          onClick={() => void loadData()}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#e1e7ef] bg-white px-3.5 text-sm font-medium text-[#344256] shadow-sm transition hover:border-[#c5cdd8] hover:text-[#0E2340]"
+          onClick={() => setCreateOpen(true)}
+          disabled={!doctor?.id || (!managedPractice && assignedPatients.length === 0)}
+          className="btn-primary h-10 shrink-0 px-4 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh
+          <Plus className="h-4 w-4" aria-hidden />
+          Create invoice
         </button>
       </div>
 
@@ -438,14 +527,32 @@ export const InvoicesPage: React.FC = () => {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
         </span>
         <p className="text-[13px] leading-relaxed text-[#344256]">
-          <span className="font-semibold">How it works:</span> Create an invoice from any
-          appointment under Manage appointment, then Invoice. Track Issued, Outstanding, and Paid
+          <span className="font-semibold">How it works:</span> Use{' '}
+          <span className="font-semibold">Create invoice</span> for a patient directly, or create
+          from an appointment under Manage appointment → Invoice. Track Issued, Outstanding, and Paid
           status and resend invoices to patients. Anixi does not process payments: patients pay you
           directly by EFT using the reference on the invoice.
         </p>
       </div>
-    </PageShell>
+
+      <CreateClinicInvoiceModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        practiceId={managedPractice ? practiceId : undefined}
+        practice={practice}
+        doctor={doctor}
+        clinicians={clinicians}
+        defaultDoctorId={defaultDoctorId}
+        assignedPatientOptions={assignedPatientOptions}
+        showClinicianSelect={managedPractice && clinicians.length > 1}
+        creating={creating}
+        onSubmit={handleCreateInvoice}
+      />
+    </>
   );
 };
 
-export default InvoicesPage;
+/** @deprecated Use InvoicesTab inside InvoicesReferralsPage */
+export const InvoicesPage = InvoicesTab;
+
+export default InvoicesTab;

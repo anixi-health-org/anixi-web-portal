@@ -17,6 +17,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import React, { useRef, useState, type ComponentType, type SVGProps } from 'react';
+import clsx from 'clsx';
 import type { AskAnixiContext } from '../../services/askAnixiService';
 import type { StoredAyahMessage } from '../../lib/ayahChatStorage';
 import {
@@ -87,7 +88,7 @@ type Props = {
   onNewConversation?: () => void;
   onFileUpload?: (upload: AyahFileUpload) => void;
   pendingDrafts?: DoctorAgentDraft[];
-  onResolveDraft?: (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => void;
+  onResolveDraft?: (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => void | Promise<unknown>;
   scrollRef?: React.RefObject<HTMLDivElement | null>;
   onVoiceMode?: () => void;
   pendingUnichart?: UnichartPreview | null;
@@ -298,7 +299,12 @@ export function AyahWorkspace({
   };
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#f7f6f3]">
+    <div
+      className={clsx(
+        'flex min-h-0 min-w-0 flex-1 flex-col',
+        'bg-transparent',
+      )}
+    >
       <input
         ref={fileInputRef}
         type="file"

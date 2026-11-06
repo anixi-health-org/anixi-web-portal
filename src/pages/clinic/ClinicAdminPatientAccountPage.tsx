@@ -426,7 +426,7 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
             </p>
           ) : null}
 
-          <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+          <section className="clinic-panel-pad p-5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">Identity</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-medium text-[#65758b]">
@@ -499,7 +499,7 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+          <section className="clinic-panel-pad p-5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">Contact</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-medium text-[#65758b]">
@@ -566,7 +566,7 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+          <section className="clinic-panel-pad p-5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">Medical aid</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-medium text-[#65758b]">
@@ -614,7 +614,7 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+          <section className="clinic-panel-pad p-5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
               Guarantor (UniCharts)
             </p>
@@ -647,7 +647,7 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+          <section className="clinic-panel-pad p-5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">
               Clinical record
             </p>
@@ -808,7 +808,7 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
             <PatientMedicalFilesSection patientId={account.patientId} />
           ) : null}
 
-          <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5">
+          <section className="clinic-panel-pad p-5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">Care team</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-medium text-[#65758b]">

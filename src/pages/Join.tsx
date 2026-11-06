@@ -70,7 +70,7 @@ export const Join: React.FC = () => {
       compact
       heroSlides={heroSlides}
     >
-      <div className="rounded-2xl border border-gray-100 bg-white px-5 py-5 shadow-lg sm:px-6 sm:py-6">
+      <div className="glass-auth-panel animate-portal-rise px-5 py-5 sm:px-6 sm:py-6">
         <div className="mb-4 text-center">
           <p className="mt-1.5 text-sm text-gray-500">
             We&apos;ll tailor onboarding to your setup. No extra steps you don&apos;t need.

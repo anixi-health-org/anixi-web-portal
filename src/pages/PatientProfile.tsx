@@ -327,7 +327,7 @@ export const PatientProfile: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4 rounded-lg bg-[#f8fafc] px-4 py-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-4 rounded-lg bg-[#f8fafc] px-4 py-3 text-sm sm:grid-cols-3 lg:grid-cols-4">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-[#8FA0B6]">File no.</p>
                 <p className="mt-0.5 font-medium text-[#0E2340]">{patient.fileNumber || '-'}</p>
@@ -363,7 +363,7 @@ export const PatientProfile: React.FC = () => {
           </div>
         )}
 
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {(
             [
               {

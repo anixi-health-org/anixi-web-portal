@@ -46,7 +46,7 @@ export const ClinicAdminAuditLogPage: React.FC = () => {
   }, [load]);
 
   return (
-    <PageShell maxWidth="wide" className="py-6 sm:py-8">
+    <PageShell maxWidth="full" className="py-6 sm:py-8">
       {error ? (
         <p className="text-sm text-red-600">{error}</p>
       ) : null}
@@ -60,7 +60,7 @@ export const ClinicAdminAuditLogPage: React.FC = () => {
           No audit events yet. Actions on the queue, team, and billing will appear here.
         </p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white">
+        <div className="overflow-hidden clinic-panel-pad">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-[#fafcfb] text-xs font-semibold uppercase tracking-wide text-[#65758b]">
               <tr>

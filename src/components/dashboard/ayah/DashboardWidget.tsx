@@ -10,9 +10,10 @@ import {
   type DashboardResolvedData,
 } from '../../../hooks/useDoctorDashboardData';
 import { ayahWidgetClass, ayahWidgetStyle } from '../../ayah/AyahMotion';
+import { glassStat } from '../../../lib/portalGlass';
 
 export const DASHBOARD_CARD =
-  'rounded-xl border border-[#e8eaed] bg-white shadow-[0_1px_2px_rgba(28,39,49,0.04)]';
+  'glass-panel rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-strong)] shadow-[var(--glass-shadow)]';
 
 const ACCENT_BAR: Record<DashboardAccent, string> = {
   green: 'bg-[#427160]',
@@ -78,15 +79,14 @@ export function KpiTile({
   return (
     <div
       className={clsx(
+        glassStat,
         DASHBOARD_CARD,
         'relative flex min-w-0 flex-col overflow-hidden',
-        dense ? 'px-3 py-2.5' : 'px-4 py-3.5',
+        dense ? '!p-3' : '!p-4',
       )}
     >
-      <span className={clsx('absolute inset-y-0 left-0 w-[3px]', accentBar(accent))} aria-hidden />
-      <p className="text-[11px] font-medium uppercase leading-snug tracking-wide text-[#65758b]">
-        {label}
-      </p>
+      <span className={clsx('absolute inset-y-3 left-0 w-[3px] rounded-r', accentBar(accent))} aria-hidden />
+      <p className="text-xs font-medium text-[#65758b]">{label}</p>
       {stat.state === 'loading' ? (
         <span className={clsx('mt-2 block animate-pulse rounded bg-[#eef2f6]', dense ? 'h-5 w-12' : 'h-7 w-16')} />
       ) : stat.state === 'unavailable' ? (
@@ -96,8 +96,8 @@ export function KpiTile({
       ) : (
         <p
           className={clsx(
-            'mt-1.5 font-bold leading-none tracking-tight text-[#1c2731] tabular-nums',
-            dense ? 'text-lg' : 'text-[26px]',
+            'mt-0.5 font-heading font-bold leading-none tracking-tight text-[#344256] tabular-nums',
+            dense ? 'text-xl' : 'text-2xl',
           )}
         >
           {stat.value}
@@ -115,8 +115,7 @@ export function kpiGridClass(count: number): string {
   if (count === 2) return 'grid-cols-2';
   if (count === 3) return 'grid-cols-1 sm:grid-cols-3';
   if (count === 4) return 'grid-cols-2 lg:grid-cols-4';
-  if (count === 5) return 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-5';
-  return 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-6';
+  return 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
 }
 
 function PanelShell({

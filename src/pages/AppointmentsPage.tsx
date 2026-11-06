@@ -9,18 +9,10 @@ import { Appointment } from '../types';
 import { AppointmentList } from '../components/appointments/AppointmentList';
 import { PendingConfirmationsPanel } from '../components/appointments/PendingConfirmationsPanel';
 import { CreateAppointmentModal } from '../components/appointments/CreateAppointmentModal';
-import {
-  APPOINTMENTS_FOCUS_PENDING,
-  pendingConfirmationAppointments,
-} from '../lib/pendingConfirmations';
-import {
-  CheckCircle2,
-  ClipboardList,
-  Clock,
-  XCircle,
-} from 'lucide-react';
+import { pendingConfirmationAppointments } from '../lib/pendingConfirmations';
+import { ReportMetricCard } from '../components/reports/ReportMetricCard';
+import { TabBar, TabPill } from '../components/ui/TabPill';
 import { Toast, AppointmentsPageSkeleton } from '../components/ui';
-import { PageHeader, PageShell } from '../components/page-layout';
 import {
   APPOINTMENT_DATE_RANGES,
   dateRangeSummaryLabel,
@@ -31,11 +23,15 @@ import {
 
 type StatusFilter = Appointment['status'] | 'All';
 
-export const AppointmentsPage: React.FC = () => {
+type AppointmentsTabProps = {
+  focusPending?: boolean;
+};
+
+export const AppointmentsTab: React.FC<AppointmentsTabProps> = ({ focusPending = false }) => {
   const { user } = useAuth();
   const { can } = usePermissions();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [, setSearchParams] = useSearchParams();
   const pendingPanelRef = useRef<HTMLElement | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -86,7 +82,7 @@ export const AppointmentsPage: React.FC = () => {
   );
 
   useEffect(() => {
-    if (searchParams.get('focus') !== APPOINTMENTS_FOCUS_PENDING) return;
+    if (!focusPending) return;
     if (pendingConfirmations.length === 0) return;
     pendingPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     setSearchParams(
@@ -97,7 +93,7 @@ export const AppointmentsPage: React.FC = () => {
       },
       { replace: true },
     );
-  }, [pendingConfirmations.length, searchParams, setSearchParams]);
+  }, [focusPending, pendingConfirmations.length, setSearchParams]);
 
   const handleAppointmentClick = (apt: Appointment) => {
     if (apt.id) {
@@ -158,15 +154,11 @@ export const AppointmentsPage: React.FC = () => {
   }, [dateRange, statusFilter]);
 
   if (isLoading) {
-    return (
-      <PageShell>
-        <AppointmentsPageSkeleton />
-      </PageShell>
-    );
+    return <AppointmentsPageSkeleton />;
   }
 
   return (
-    <PageShell>
+    <>
       {toast.visible && (
         <Toast
           message={toast.message}
@@ -175,26 +167,14 @@ export const AppointmentsPage: React.FC = () => {
         />
       )}
 
-      <PageHeader
-        title="Appointments"
-        description={
-          pendingConfirmations.length > 0
-            ? 'Confirm booking requests below, then browse your schedule'
-            : "Today's schedule and recent patient visits"
-        }
-        actions={
-          can('manageAppointments') ? (
-            <button
-              type="button"
-              onClick={() => setShowCreateModal(true)}
-              className="btn-primary h-10 px-4"
-            >
-              <span className="text-lg leading-none">+</span>
-              New Appointment
-            </button>
-          ) : undefined
-        }
-      />
+      {can('manageAppointments') ? (
+        <div className="mb-4 flex justify-end">
+          <button type="button" onClick={() => setShowCreateModal(true)} className="btn-primary h-10 px-4">
+            <span className="text-lg leading-none">+</span>
+            New appointment
+          </button>
+        </div>
+      ) : null}
 
       {pendingConfirmations.length > 0 && (
         <div ref={(node) => { pendingPanelRef.current = node; }}>
@@ -237,40 +217,33 @@ export const AppointmentsPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <div className="mb-4 grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {[
-              { label: 'Total', value: stats.total, status: 'All' as StatusFilter, icon: <ClipboardList className="h-3.5 w-3.5" /> },
-              { label: 'Confirmed', value: stats.confirmed, status: 'confirmed' as StatusFilter, icon: <CheckCircle2 className="h-3.5 w-3.5" /> },
+              { label: 'Total', value: stats.total, status: 'All' as StatusFilter },
+              { label: 'Confirmed', value: stats.confirmed, status: 'confirmed' as StatusFilter },
               {
                 label: pendingConfirmations.length > stats.pending ? 'Pending (range)' : 'Pending',
                 value: stats.pending,
                 status: 'pending' as StatusFilter,
-                icon: <Clock className="h-3.5 w-3.5" />,
                 hint:
                   pendingConfirmations.length > stats.pending
                     ? `${pendingConfirmations.length} awaiting confirm overall`
                     : undefined,
+                accent: pendingConfirmations.length > stats.pending ? ('amber' as const) : undefined,
               },
-              { label: 'Completed', value: stats.completed, status: 'completed' as StatusFilter, icon: <CheckCircle2 className="h-3.5 w-3.5" /> },
-              { label: 'Cancelled', value: stats.cancelled, status: 'cancelled' as StatusFilter, icon: <XCircle className="h-3.5 w-3.5" /> },
+              { label: 'Completed', value: stats.completed, status: 'completed' as StatusFilter },
+              { label: 'Cancelled', value: stats.cancelled, status: 'cancelled' as StatusFilter },
             ].map((item) => (
-              <button
+              <ReportMetricCard
                 key={item.label}
-                type="button"
+                label={item.label}
+                value={item.value}
+                hint={'hint' in item ? item.hint : undefined}
+                accent={'accent' in item ? item.accent : 'green'}
+                compact
+                selected={statusFilter === item.status}
                 onClick={() => setStatusFilter(item.status)}
-                className={`rounded-[10px] border bg-white px-2.5 py-2 text-left transition-all duration-200 ${
-                  statusFilter === item.status
-                    ? 'border-anixi-green ring-1 ring-anixi-green/30'
-                    : 'border-[#e1e7ef] hover:border-anixi-green/40'
-                }`}
-              >
-                <div className="mb-1 flex items-center gap-1 text-anixi-green">{item.icon}</div>
-                <p className="text-lg font-bold leading-none text-[#344256]">{item.value}</p>
-                <p className="mt-1 truncate text-[11px] text-[#65758b]">{item.label}</p>
-                {'hint' in item && item.hint ? (
-                  <p className="mt-0.5 truncate text-[10px] font-medium text-amber-700">{item.hint}</p>
-                ) : null}
-              </button>
+              />
             ))}
           </div>
 
@@ -286,22 +259,18 @@ export const AppointmentsPage: React.FC = () => {
       )}
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-[10px] bg-[#f1f5f9] p-1">
+        <TabBar className="max-w-md">
           {(['All', 'confirmed', 'pending', 'completed'] as const).map((tab) => (
-            <button
+            <TabPill
               key={tab}
-              type="button"
+              active={statusFilter === tab}
               onClick={() => setStatusFilter(tab === 'All' ? 'All' : tab)}
-              className={`rounded-[8px] px-3 py-1.5 text-sm font-medium capitalize transition-all duration-200 ${
-                statusFilter === tab
-                  ? 'bg-anixi-green text-white shadow-sm'
-                  : 'text-[#65758b] hover:bg-white hover:text-anixi-green hover:shadow-sm'
-              }`}
+              className="capitalize"
             >
               {tab}
-            </button>
+            </TabPill>
           ))}
-        </div>
+        </TabBar>
         {programmeOptions.length > 0 ? (
           <label className="flex items-center gap-2 text-sm text-[#65758b]">
             Programme
@@ -325,22 +294,24 @@ export const AppointmentsPage: React.FC = () => {
         </p>
       </div>
 
-      <AppointmentList
-        appointments={filteredAppointments}
-        pageSize={10}
-        onSelectAppointment={handleAppointmentClick}
-        isLoading={isLoading}
-        emptyTitle={
-          pendingConfirmations.length > 0 && filteredAppointments.length === 0
-            ? 'No visits in this date range'
-            : undefined
-        }
-        emptyDescription={
-          pendingConfirmations.length > 0 && filteredAppointments.length === 0
-            ? 'Booking requests waiting for you are listed in Needs your confirmation above.'
-            : undefined
-        }
-      />
+      <div className="clinic-table-shell">
+        <AppointmentList
+          appointments={filteredAppointments}
+          pageSize={10}
+          onSelectAppointment={handleAppointmentClick}
+          isLoading={isLoading}
+          emptyTitle={
+            pendingConfirmations.length > 0 && filteredAppointments.length === 0
+              ? 'No visits in this date range'
+              : undefined
+          }
+          emptyDescription={
+            pendingConfirmations.length > 0 && filteredAppointments.length === 0
+              ? 'Booking requests waiting for you are listed in Needs your confirmation above.'
+              : undefined
+          }
+        />
+      </div>
 
       <CreateAppointmentModal
         isOpen={showCreateModal}
@@ -353,7 +324,9 @@ export const AppointmentsPage: React.FC = () => {
           });
         }}
       />
-    </PageShell>
+    </>
   );
 };
+
+const AppointmentsPage: React.FC = () => <AppointmentsTab />;
 export default AppointmentsPage;

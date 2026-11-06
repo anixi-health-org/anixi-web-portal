@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Sparkles, Square } from 'lucide-react';
 import { transcribeConsultChunk } from '../../services/consultScribeService';
 import { streamAskAnixi } from '../../services/askAnixiService';
+import { useLiveScribe } from '../../hooks/useLiveScribe';
+import { scribeApi } from '../../services/scribeService';
 import {
   DICTATION_MIME_TYPES,
   appendDictation,
@@ -45,6 +47,29 @@ export const DictationControls: React.FC<Props> = ({
   const chunksRef = useRef<Blob[]>([]);
   const valueRef = useRef(value);
   const abortRef = useRef<AbortController | null>(null);
+  // Live dictation: words land in the field as you speak, with no length limit.
+  const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
+  const live = useLiveScribe(liveSessionId, (segments) => {
+    const text = segments.map((s) => s.text).join(' ').trim();
+    if (!text) return;
+    // Update the ref now: a second final can arrive before the parent re-renders with the new value.
+    const next = appendDictation(valueRef.current, text);
+    valueRef.current = next;
+    onChange(next);
+  });
+  const pendingLiveStartRef = useRef(false);
+
+  useEffect(() => {
+    if (liveSessionId && pendingLiveStartRef.current) {
+      pendingLiveStartRef.current = false;
+      void live.start();
+    }
+  }, [live, liveSessionId]);
+
+  useEffect(() => {
+    if (live.state === 'recording') setPhase('recording');
+    if (live.error) setError(live.error);
+  }, [live.error, live.state]);
 
   useEffect(() => {
     valueRef.current = value;
@@ -60,6 +85,14 @@ export const DictationControls: React.FC<Props> = ({
 
   const startDictation = async () => {
     setError(null);
+    try {
+      const session = await scribeApi.create({ mode: 'dictation', language: 'en-ZA', patientId, appointmentId });
+      pendingLiveStartRef.current = true;
+      setLiveSessionId(session.id);
+      return;
+    } catch {
+      // No live scribe available: record the whole clip and transcribe it at the end.
+    }
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setError('This browser cannot record audio. Try Chrome or Edge.');
       return;
@@ -84,6 +117,17 @@ export const DictationControls: React.FC<Props> = ({
   };
 
   const stopDictation = () => {
+    if (liveSessionId) {
+      const id = liveSessionId;
+      setPhase('transcribing');
+      void live.stop().then(() => {
+        // The words are in the field now; the dictation transcript is not kept.
+        void scribeApi.discard(id).catch(() => undefined);
+        setLiveSessionId(null);
+        setPhase('idle');
+      });
+      return;
+    }
     recorderRef.current?.stop();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -102,7 +146,9 @@ export const DictationControls: React.FC<Props> = ({
         setError('Could not understand the recording. Try again in a quieter place.');
         return;
       }
-      onChange(appendDictation(valueRef.current, transcript));
+      const next = appendDictation(valueRef.current, transcript);
+      valueRef.current = next;
+      onChange(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Dictation failed. Try again.');
     } finally {

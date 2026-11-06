@@ -21,6 +21,7 @@ import React, {
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnixiLogo } from './brand/AnixiLogo';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
+import { Toast } from './ui/Toast';
 import { useAuth } from '../hooks/AuthContext';
 import {
   djangoGetPartnerListing,
@@ -292,35 +293,18 @@ export const PartnerLayout: React.FC = () => {
     <PartnerListingContext.Provider value={ctxValue}>
       <div className="flex h-screen overflow-hidden bg-[#f0f4f2]">
         {orderAlert ? (
-          <div className="fixed left-1/2 top-6 z-[60] w-[min(92vw,28rem)] -translate-x-1/2">
-            <div className="rounded-xl bg-green-700 px-4 py-3 text-white shadow-xl">
-              <div className="flex items-start gap-3">
-                <button
-                  type="button"
-                  className="flex-1 text-left text-sm font-medium"
-                  onClick={() => {
-                    setOrderAlert(null);
-                    if (!location.pathname.startsWith('/partner/orders')) {
-                      navigate('/partner/orders');
-                    }
-                  }}
-                >
-                  {orderAlert}
-                  <span className="mt-1 block text-xs font-normal text-white/80">
-                    Tap to open Orders
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOrderAlert(null)}
-                  className="text-sm text-white/75 transition-colors hover:text-white"
-                  aria-label="Dismiss notification"
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-          </div>
+          <Toast
+            message={orderAlert}
+            type="success"
+            subtitle="Tap to open Orders"
+            onActivate={() => {
+              setOrderAlert(null);
+              if (!location.pathname.startsWith('/partner/orders')) {
+                navigate('/partner/orders');
+              }
+            }}
+            onClose={() => setOrderAlert(null)}
+          />
         ) : null}
         <aside className="hidden md:fixed md:inset-y-0 md:flex md:w-64 md:flex-col bg-anixi-green">
           <div className="border-b border-white/10 px-4 py-5">
@@ -393,7 +377,7 @@ export const PartnerLayout: React.FC = () => {
             </div>
           )}
 
-          <main className="flex-1 overflow-y-auto">
+          <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
             <Outlet />
           </main>
         </div>

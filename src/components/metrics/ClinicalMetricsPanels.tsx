@@ -4,19 +4,9 @@ import {
   type PatientClinicalMetrics,
   type RosterClinicalMetrics,
 } from '../../services/clinicalMetricsService';
+import { portalStatGrid } from '../../lib/portalGlass';
+import { ReportMetricCard } from '../reports/ReportMetricCard';
 import { VitalSeverityBadge } from '../vitals/VitalSeverityBadge';
-
-const Card: React.FC<{ label: string; value: string | number; hint?: string }> = ({
-  label,
-  value,
-  hint,
-}) => (
-  <div className="rounded-[12px] border border-[#e1e7ef] bg-white p-4 shadow-sm">
-    <p className="text-xs font-medium uppercase tracking-wide text-[#65758b]">{label}</p>
-    <p className="mt-1.5 text-2xl font-bold text-[#344256]">{value}</p>
-    {hint && <p className="mt-1 text-xs text-[#94a3b8]">{hint}</p>}
-  </div>
-);
 
 export const RosterClinicalMetricsGrid: React.FC<{
   metrics: RosterClinicalMetrics;
@@ -34,45 +24,73 @@ export const RosterClinicalMetricsGrid: React.FC<{
         : '—';
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-      <Card
+    <div className={portalStatGrid}>
+      <ReportMetricCard
         label="Roster size"
         value={metrics.patientCount.toLocaleString()}
         hint="Imported clinic patients"
       />
-      <Card
+      <ReportMetricCard
         label="Needs follow-up"
         value={metrics.needingAttention.toLocaleString()}
         hint="Low adherence in the last window"
+        accent={metrics.needingAttention > 0 ? 'amber' : 'green'}
       />
-      <Card label="Avg adherence" value={avgAdherenceValue} hint={adherenceHint} />
+      <ReportMetricCard label="Avg adherence" value={avgAdherenceValue} hint={adherenceHint} />
       {variant === 'practice' && metrics.vitalsReadings != null ? (
-        <Card
+        <ReportMetricCard
           label="Vital sign logs"
           value={metrics.vitalsReadings.toLocaleString()}
           hint={`Last ${metrics.daysBack} days · all warriors`}
         />
       ) : (
-        <Card
+        <ReportMetricCard
           label="Urgent vitals"
           value={metrics.vitalsUrgentPatients}
           hint={`${metrics.vitalsWarningPatients} with warnings`}
+          accent={metrics.vitalsUrgentPatients > 0 ? 'amber' : 'green'}
         />
       )}
-      <Card
+      <ReportMetricCard
         label="Visits (period)"
         value={metrics.appointments.total.toLocaleString()}
         hint={`${metrics.appointments.completionRate}% completed · ${metrics.daysBack}d`}
       />
-      <Card label="Awaiting confirm" value={metrics.appointments.pending.toLocaleString()} />
-      <Card label="Documents on file" value={metrics.labsDocuments.toLocaleString()} />
-      <Card
+      <ReportMetricCard
+        label="Visits completed"
+        value={metrics.appointments.completed.toLocaleString()}
+        hint="Closed in the period"
+      />
+      <ReportMetricCard
+        label="Visits pending"
+        value={metrics.appointments.pending.toLocaleString()}
+        hint="Awaiting confirmation"
+      />
+      <ReportMetricCard
+        label="Cancelled / no-show"
+        value={metrics.appointments.cancelled.toLocaleString()}
+        hint="Missed or cancelled"
+      />
+      <ReportMetricCard
+        label="Documents on file"
+        value={metrics.labsDocuments.toLocaleString()}
+        hint="Lab and clinical files"
+      />
+      <ReportMetricCard
         label="Symptom check-ins"
         value={metrics.symptomCheckIns.toLocaleString()}
         hint="Mood & symptom logs"
       />
-      <Card label="Active treatments" value={metrics.activeTreatments.toLocaleString()} />
-      <Card label="Chronic care profiles" value={metrics.chronicPatients.toLocaleString()} />
+      <ReportMetricCard
+        label="Active treatments"
+        value={metrics.activeTreatments.toLocaleString()}
+        hint="Open treatment plans"
+      />
+      <ReportMetricCard
+        label="Chronic care profiles"
+        value={metrics.chronicPatients.toLocaleString()}
+        hint="Long-term condition roster"
+      />
     </div>
   );
 };
@@ -82,7 +100,7 @@ export const PatientClinicalMetricsPanel: React.FC<{
 }> = ({ metrics }) => (
   <div className="space-y-4">
     {metrics.needsAttention && (
-      <div className="rounded-[12px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <div className="rounded-2xl border border-amber-200/80 bg-amber-50/90 px-4 py-3 text-sm text-amber-900">
         <p className="font-semibold">Needs attention</p>
         <p className="mt-1 flex flex-wrap gap-2">
           {metrics.attentionReasons.map((r) => (
@@ -96,30 +114,36 @@ export const PatientClinicalMetricsPanel: React.FC<{
         </p>
       </div>
     )}
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      <Card
+    <div className={portalStatGrid}>
+      <ReportMetricCard
         label="Adherence"
         value={`${metrics.adherence.rate}%`}
         hint={`${metrics.adherence.band} · ${metrics.adherence.taken} taken`}
       />
-      <div className="rounded-[12px] border border-[#e1e7ef] bg-white p-4 shadow-sm">
+      <div className="glass-stat relative rounded-2xl p-4 sm:p-5">
+        <span
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-2xl bg-gradient-to-r from-anixi-green/55 via-anixi-green/18 to-transparent"
+          aria-hidden
+        />
         <div className="flex items-start justify-between gap-2">
-          <p className="text-xs font-medium uppercase tracking-wide text-[#65758b]">Vitals</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#65758b]">Vitals</p>
           <VitalSeverityBadge severity={metrics.vitals.worst} />
         </div>
-        <p className="mt-1.5 text-2xl font-bold text-[#344256]">{metrics.vitals.readings}</p>
-        <p className="mt-1 text-xs text-[#94a3b8]">
+        <p className="mt-2 font-heading text-2xl font-bold tabular-nums text-[#1a4d4d]">
+          {metrics.vitals.readings}
+        </p>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#65758b]">
           {metrics.vitals.urgent} urgent · {metrics.vitals.warning} warning
         </p>
       </div>
-      <Card
+      <ReportMetricCard
         label="Appointments"
         value={metrics.appointments.total}
         hint={`${metrics.appointments.upcoming} upcoming · ${metrics.appointments.pending} pending`}
       />
-      <Card label="Labs" value={metrics.labs.documentCount} hint="Lab-related files" />
-      <Card label="Symptoms" value={metrics.symptoms.checkIns} hint="Mood / check-ins" />
-      <Card
+      <ReportMetricCard label="Labs" value={metrics.labs.documentCount} hint="Lab-related files" />
+      <ReportMetricCard label="Symptoms" value={metrics.symptoms.checkIns} hint="Mood / check-ins" />
+      <ReportMetricCard
         label="Treatment"
         value={metrics.treatment.activeTreatments}
         hint={`${metrics.treatment.chronicConditions} conditions`}

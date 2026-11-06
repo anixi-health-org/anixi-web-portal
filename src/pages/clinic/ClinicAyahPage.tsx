@@ -5,6 +5,7 @@ import { ClinicAyahCommandBoard } from '../../components/clinic/ClinicAyahComman
 import { useAskAnixi } from '../../context/AskAnixiContext';
 import { useAuth } from '../../hooks/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useAyahPracticeDrafts } from '../../hooks/useAyahPracticeDrafts';
 import {
   applyClinicWelcomeWhenIdle,
   buildAyahClinicWelcomeMessage,
@@ -76,14 +77,17 @@ import {
 export default function ClinicAyahPage() {
   const { user, practiceSession } = useAuth();
   const { roles } = usePermissions();
-  const { context, setContext } = useAskAnixi();
+  const { context, setContext, initialPrompt, autoSend, clearSessionPrompt } = useAskAnixi();
 
   const [messages, setMessages] = useState<StoredAyahMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
-  const [showAIDisclaimer, setShowAIDisclaimer] = useState(false);
-  const [aiDisclaimerAccepted, setAIDisclaimerAccepted] = useState(false);
+  // Read on first render, so a prompt handed over from another page is not blocked by a stale "not accepted".
+  const [aiDisclaimerAccepted, setAIDisclaimerAccepted] = useState(
+    () => localStorage.getItem('ayah_clinic_ai_disclaimer_accepted') === 'true',
+  );
+  const [showAIDisclaimer, setShowAIDisclaimer] = useState(() => !aiDisclaimerAccepted);
   const [pendingUnichart, setPendingUnichart] = useState<UnichartPreview | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -173,6 +177,17 @@ export default function ClinicAyahPage() {
     [memberDisplayName, practiceName, practiceTimezone, roles],
   );
 
+  const welcomeSyncKey = useMemo(
+    () =>
+      [
+        memberDisplayName ?? '',
+        practiceName ?? '',
+        practiceTimezone,
+        roles.join(','),
+      ].join('\0'),
+    [memberDisplayName, practiceName, practiceTimezone, roles],
+  );
+
   const greetingName = practiceMemberGreetingLabel(memberDisplayName, roles);
   const greeting = getTimeGreeting(new Date(), practiceTimezone);
 
@@ -183,9 +198,15 @@ export default function ClinicAyahPage() {
       return;
     }
     const loaded = loadClinicAyahChat(user.id);
-    setMessages(applyClinicWelcomeWhenIdle(loaded, welcomeMessage));
+    const welcome = buildAyahClinicWelcomeMessage({
+      displayName: memberDisplayName,
+      practiceRoles: roles,
+      practiceName,
+      timeZone: practiceTimezone,
+    });
+    setMessages(applyClinicWelcomeWhenIdle(loaded, welcome));
     setHydrated(true);
-  }, [user?.id, welcomeMessage]);
+  }, [user?.id, welcomeSyncKey, memberDisplayName, practiceName, practiceTimezone, roles]);
 
   useEffect(() => {
     if (!user?.id || !hydrated) return;
@@ -199,15 +220,6 @@ export default function ClinicAyahPage() {
     setContext(next);
     contextRef.current = next;
   }, [practiceSession?.practice?.id, setContext]);
-
-  useEffect(() => {
-    const hasAccepted = localStorage.getItem('ayah_clinic_ai_disclaimer_accepted');
-    if (hasAccepted) {
-      setAIDisclaimerAccepted(true);
-    } else {
-      setShowAIDisclaimer(true);
-    }
-  }, []);
 
   const scrollToBottom = () => {
     requestAnimationFrame(() => {
@@ -256,6 +268,17 @@ export default function ClinicAyahPage() {
     },
     [formatTime],
   );
+
+  // Actions Ayah drafted (move a visit, block time, invoices, team roles...) wait here for approval.
+  const onDraftOutcome = useCallback(
+    (text: string) =>
+      setMessages((prev) => [
+        ...prev,
+        { id: `${Date.now()}-draft`, role: 'assistant', content: text, time: formatTime() },
+      ]),
+    [formatTime],
+  );
+  const { pendingDrafts, loadDrafts, resolveDraft } = useAyahPracticeDrafts(onDraftOutcome);
 
   const commitClinicImportSession = useCallback(
     (payload: {
@@ -390,10 +413,18 @@ export default function ClinicAyahPage() {
       } finally {
         setStreaming(false);
         abortRef.current = null;
+        void loadDrafts();
       }
     },
-    [streaming, user, aiDisclaimerAccepted, practiceTimezone, formatTime],
+    [streaming, user, aiDisclaimerAccepted, practiceTimezone, formatTime, loadDrafts],
   );
+
+  // "Ask Ayah how to..." from elsewhere in the clinic portal arrives here with its prompt.
+  useEffect(() => {
+    if (!autoSend || !initialPrompt || !user || !hydrated || !aiDisclaimerAccepted || streaming) return;
+    void sendMessage(initialPrompt);
+    clearSessionPrompt();
+  }, [autoSend, initialPrompt, user, hydrated, aiDisclaimerAccepted, streaming, sendMessage, clearSessionPrompt]);
 
   const runCommand = useCallback(
     (command: AyahCommand) => {
@@ -837,7 +868,7 @@ export default function ClinicAyahPage() {
   const rosterCommand = CLINIC_ADMIN_COMMANDS.find((c) => c.id === 'panel');
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f8faf8] lg:flex-row">
+    <>
       {showAIDisclaimer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="relative mx-4 max-w-lg rounded-2xl bg-white p-6 shadow-xl">
@@ -887,41 +918,49 @@ export default function ClinicAyahPage() {
         </div>
       )}
 
-      <ClinicAyahCommandBoard
-        greeting={greeting}
-        greetingName={greetingName}
-        practiceId={practiceSession?.practice?.id}
-        onAskSetup={() => setupCommand && runCommand(setupCommand)}
-        onAskRoster={() => rosterCommand && runCommand(rosterCommand)}
-      />
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6 sm:py-4 lg:px-8">
+        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <ClinicAyahCommandBoard
+            greeting={greeting}
+            greetingName={greetingName}
+            practiceId={practiceSession?.practice?.id}
+            onAskSetup={() => setupCommand && runCommand(setupCommand)}
+            onAskRoster={() => rosterCommand && runCommand(rosterCommand)}
+          />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="border-b border-[#e1e7ef] bg-white px-4 py-3 lg:hidden shrink-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
-            {greeting}, {greetingName}
-          </p>
+          <div className="clinic-ayah-chat-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="shrink-0 border-b border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-3 lg:hidden">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
+                {greeting}, {greetingName}
+              </p>
+            </div>
+
+            <AyahWorkspace
+              commandScope="clinic"
+              conversationTitle={practiceName ?? 'Your practice'}
+              context={context}
+              messages={messages}
+              streaming={streaming}
+              hydrated={hydrated}
+              input={input}
+              onInputChange={setInput}
+              onSend={(text) => void handleSendWithFile(text)}
+              onCommand={runCommand}
+              onClearPatient={() =>
+                setContext({ ...contextRef.current, patientId: undefined, patientName: undefined })
+              }
+              onNewConversation={resetToWelcome}
+              onFileUpload={handleFileUpload}
+              scrollRef={scrollRef}
+              pendingUnichart={pendingUnichart}
+              onConfirmUnichart={() => void onConfirmUnichart()}
+              onDismissUnichart={() => setPendingUnichart(null)}
+              pendingDrafts={pendingDrafts}
+              onResolveDraft={resolveDraft}
+            />
+          </div>
         </div>
-
-        <AyahWorkspace
-          commandScope="clinic"
-          conversationTitle={practiceName ?? 'Your practice'}
-          context={context}
-          messages={messages}
-          streaming={streaming}
-          hydrated={hydrated}
-          input={input}
-          onInputChange={setInput}
-          onSend={(text) => void handleSendWithFile(text)}
-          onCommand={runCommand}
-          onClearPatient={() => setContext({ ...contextRef.current, patientId: undefined, patientName: undefined })}
-          onNewConversation={resetToWelcome}
-          onFileUpload={handleFileUpload}
-          scrollRef={scrollRef}
-          pendingUnichart={pendingUnichart}
-          onConfirmUnichart={() => void onConfirmUnichart()}
-          onDismissUnichart={() => setPendingUnichart(null)}
-        />
       </div>
-    </div>
+    </>
   );
 }

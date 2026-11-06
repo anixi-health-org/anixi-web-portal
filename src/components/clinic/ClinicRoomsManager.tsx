@@ -12,8 +12,11 @@ import { BulkRoomImportPanel } from './BulkRoomImportPanel';
 import { ClinicSecondaryAction } from './ClinicSecondaryAction';
 import { RoomLiveBoard } from './RoomLiveBoard';
 import { PageHeader } from '../page-layout';
+import { ReportMetricCard } from '../reports/ReportMetricCard';
+import { ClinicPanelHeader } from './ClinicPanelHeader';
 import { DataTablePageSkeleton } from '../ui';
 import { TabBar, TabPill } from '../ui/TabPill';
+import { portalStatGrid } from '../../lib/portalGlass';
 import type { Appointment } from '../../types';
 import { ROOM_TYPE_OPTIONS, roomTypeBadgeClass } from '../../lib/roomCatalog';
 import { getPracticeWideAppointments } from '../../services/appointmentService';
@@ -310,6 +313,7 @@ export const ClinicRoomsManager: React.FC<Props> = ({
     <div className="space-y-6">
       <PageHeader
         title="Rooms & spaces"
+        description="Track live occupancy, manage your directory, and link rooms to locations."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -347,35 +351,32 @@ export const ClinicRoomsManager: React.FC<Props> = ({
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: 'Active rooms', value: activeCount, hint: `${allRooms.length} total configured` },
-          { label: 'In use now', value: liveLoading ? '-' : inUseCount, hint: 'Checked in or with doctor' },
-          {
-            label: 'Consult rooms',
-            value: typeCounts.consult,
-            hint: `${typeCounts.procedure} procedure · ${typeCounts.virtual} virtual`,
-          },
-          {
-            label: 'Locations',
-            value: practice.locations?.length ?? 0,
-            hint: 'Link rooms to a branch for filtering',
-          },
-        ].map((card) => (
-          <div
-            key={card.label}
-            className="rounded-2xl border border-[#e1e7ef] bg-white p-5 shadow-sm"
-          >
-            <p className="text-xs font-medium uppercase tracking-wide text-[#94a3b8]">
-              {card.label}
-            </p>
-            <p className="mt-1 font-heading text-2xl font-bold tabular-nums text-[#344256]">
-              {card.value}
-            </p>
-            <p className="mt-1 text-xs text-[#65758b]">{card.hint}</p>
-          </div>
-        ))}
-      </div>
+      <section className="clinic-panel overflow-hidden">
+        <ClinicPanelHeader eyebrow="At a glance" title="Room capacity" />
+        <div className={clsx('p-4 sm:p-5', portalStatGrid)}>
+          <ReportMetricCard
+            label="Active rooms"
+            value={activeCount}
+            hint={`${allRooms.length} total configured`}
+          />
+          <ReportMetricCard
+            label="In use now"
+            value={liveLoading ? '—' : inUseCount}
+            hint="Checked in or with doctor"
+            accent={!liveLoading && inUseCount > 0 ? 'amber' : 'green'}
+          />
+          <ReportMetricCard
+            label="Consult rooms"
+            value={typeCounts.consult}
+            hint={`${typeCounts.procedure} procedure · ${typeCounts.virtual} virtual`}
+          />
+          <ReportMetricCard
+            label="Locations"
+            value={practice.locations?.length ?? 0}
+            hint="Link rooms to a branch for filtering"
+          />
+        </div>
+      </section>
 
       {error ? (
         <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -384,24 +385,24 @@ export const ClinicRoomsManager: React.FC<Props> = ({
       ) : null}
 
       {canManage && formOpen ? (
-        <div className="rounded-2xl border border-[#e1e7ef] bg-white p-6 shadow-sm">
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-lg font-semibold text-[#344256]">
-                {editingId ? 'Edit room' : 'New room'}
-              </h3>
-              <p className="mt-1 text-sm text-[#65758b]">
-                {ROOM_TYPE_OPTIONS.find((o) => o.value === draft.type)?.description}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={resetForm}
-              className="text-sm font-semibold text-[#65758b] hover:text-[#344256]"
-            >
-              Cancel
-            </button>
-          </div>
+        <section className="clinic-panel overflow-hidden">
+          <ClinicPanelHeader
+            eyebrow={editingId ? 'Edit' : 'New'}
+            title={editingId ? 'Edit room' : 'New room'}
+            description={
+              ROOM_TYPE_OPTIONS.find((o) => o.value === draft.type)?.description
+            }
+            actions={
+              <button
+                type="button"
+                onClick={resetForm}
+                className="text-sm font-semibold text-[#65758b] hover:text-[#344256]"
+              >
+                Cancel
+              </button>
+            }
+          />
+          <div className="p-4 sm:p-6">
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block md:col-span-2">
               <span className="text-xs font-medium text-[#65758b]">Room name *</span>
@@ -509,39 +510,55 @@ export const ClinicRoomsManager: React.FC<Props> = ({
               {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create room'}
             </button>
           </div>
-        </div>
+          </div>
+        </section>
       ) : null}
 
       {showCsv && canManage ? (
         <BulkRoomImportPanel practice={practice} onComplete={() => void onPracticeUpdated()} />
       ) : null}
 
-      {hasRooms ? (
-        <TabBar className="w-full sm:w-[22rem]">
-          <TabPill active={viewMode === 'board'} onClick={() => setViewMode('board')}>
-            Live board
-          </TabPill>
-          <TabPill active={viewMode === 'directory'} onClick={() => setViewMode('directory')}>
-            Directory
-          </TabPill>
-        </TabBar>
-      ) : null}
+      <section className="clinic-panel overflow-hidden">
+        {hasRooms ? (
+          <ClinicPanelHeader
+            eyebrow="Manage"
+            title={viewMode === 'board' ? 'Live board' : 'Room directory'}
+            actions={
+              <TabBar className="w-full shrink-0 sm:w-[22rem]">
+                <TabPill active={viewMode === 'board'} onClick={() => setViewMode('board')}>
+                  Live board
+                </TabPill>
+                <TabPill active={viewMode === 'directory'} onClick={() => setViewMode('directory')}>
+                  Directory
+                </TabPill>
+              </TabBar>
+            }
+          />
+        ) : (
+          <ClinicPanelHeader
+            eyebrow="Manage"
+            title="Room directory"
+            description="Add rooms to enable live board and front-desk assignment."
+          />
+        )}
 
-      {hasRooms && viewMode === 'board' ? (
-        <RoomLiveBoard
-          practice={practice}
-          rooms={filteredRooms.filter((r) => r.active !== false)}
-          todayAppointments={todayAppointments}
-          loading={liveLoading}
-          onRefresh={() => void loadLive()}
-          onOpenRoom={(id) => navigate(`/clinic/rooms/${encodeURIComponent(id)}`)}
-          onOpenAppointment={setSelectedAppointment}
-        />
-      ) : null}
+        {hasRooms && viewMode === 'board' ? (
+          <div className="border-b border-[var(--glass-edge)] p-4 sm:p-5">
+            <RoomLiveBoard
+              practice={practice}
+              rooms={filteredRooms.filter((r) => r.active !== false)}
+              todayAppointments={todayAppointments}
+              loading={liveLoading}
+              onRefresh={() => void loadLive()}
+              onOpenRoom={(id) => navigate(`/clinic/rooms/${encodeURIComponent(id)}`)}
+              onOpenAppointment={setSelectedAppointment}
+            />
+          </div>
+        ) : null}
 
       {viewMode === 'directory' || !hasRooms ? (
       <>
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="flex flex-col gap-3 border-b border-[var(--glass-edge)] px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-5">
         <div className="relative min-w-[200px] flex-1">
           <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
           <input
@@ -589,9 +606,9 @@ export const ClinicRoomsManager: React.FC<Props> = ({
       {liveLoading && !hasRooms ? (
         <DataTablePageSkeleton columns={7} rows={4} withToolbar={false} />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#e1e7ef] bg-white shadow-sm">
+        <div className="clinic-table-shell overflow-hidden">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-[#fafcfb] text-xs font-semibold uppercase tracking-wide text-[#65758b]">
+            <thead className="clinic-table-head">
               <tr>
                 <th className="px-4 py-3">Room</th>
                 <th className="px-4 py-3">Type</th>
@@ -720,6 +737,7 @@ export const ClinicRoomsManager: React.FC<Props> = ({
       )}
       </>
       ) : null}
+      </section>
 
       {selectedAppointment ? (
         <ClinicAppointmentSheet
