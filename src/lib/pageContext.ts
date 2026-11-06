@@ -156,11 +156,4 @@ export function describePageContext(page: PageContext): string {
   return `${page.screen} ${shortId}`;
 }
 
-/** Screens that already are Ayah, or setup gates that embed her: no floating drawer there. */
-const DRAWER_HIDDEN_PREFIXES = ['/ayah', '/clinic/ayah', '/onboarding', '/account-review', '/clinic-setup'];
 
-export function isAyahDrawerHidden(pathname: string): boolean {
-  return DRAWER_HIDDEN_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-}
