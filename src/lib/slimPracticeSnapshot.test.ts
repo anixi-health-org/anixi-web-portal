@@ -39,4 +39,9 @@ describe('slimPracticeSnapshotForCompanion', () => {
     assert.equal(slim.counts?.patientsTruncated, true);
     assert.equal(slim.patients.some((p) => p.id === 'p0'), true);
   });
+
+  it('passes a clinic stats-only snapshot through instead of crashing', () => {
+    const clinic = { practiceId: 'c1', name: 'Clinic', counts: { patients: 11970 } } as unknown as PracticeSnapshot;
+    assert.equal(slimPracticeSnapshotForCompanion(clinic), clinic);
+  });
 });

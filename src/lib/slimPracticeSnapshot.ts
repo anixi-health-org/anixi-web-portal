@@ -24,13 +24,17 @@ function slimPatientRow(patient: PracticeSnapshotPatient): PracticeSnapshotPatie
 export function slimPracticeSnapshotForCompanion(
   snapshot: PracticeSnapshot,
 ): PracticeSnapshot {
+  // Clinic admin pages send a stats-only snapshot with no patient or appointment lists.
+  if (!Array.isArray(snapshot?.patients)) {
+    return snapshot;
+  }
   const total = snapshot.patients.length;
   if (total <= COMPANION_PRACTICE_SNAPSHOT_PATIENT_CAP) {
     return snapshot;
   }
 
   const todayIds = new Set(
-    snapshot.todayAppointments
+    (snapshot.todayAppointments ?? [])
       .map((apt) => apt.patientId)
       .filter((id): id is string => Boolean(id)),
   );
@@ -57,8 +61,8 @@ export function slimPracticeSnapshotForCompanion(
   }
 
   const baseCounts = snapshot.counts ?? {
-    today: snapshot.todayAppointments.length,
-    upcoming: snapshot.upcomingAppointments.length,
+    today: snapshot.todayAppointments?.length ?? 0,
+    upcoming: snapshot.upcomingAppointments?.length ?? 0,
     week: 0,
     pendingAppointments: snapshot.pendingAppointments,
     patients: total,
