@@ -706,7 +706,6 @@ function SessionView({
         }
         typewriterPhrases={SCRIBE_CONTEXT_PHRASES}
         placeholder="Exam findings, results, or details not said aloud. Ayah weaves these into the note."
-        hint="Auto-saved when you leave the field · Used when writing the note"
       />
       )}
     </div>

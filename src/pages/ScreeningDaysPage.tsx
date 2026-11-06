@@ -7,8 +7,10 @@ import { ListRowsSkeleton } from '../components/ui';
 import { formatDateTime } from '../lib/prevention';
 import { listPracticeScreenings, type ScreeningEvent } from '../services/preventionService';
 
+type Props = { embedded?: boolean };
+
 /** Screening days a corporate partner booked with this clinic. Open one to record results. */
-const ScreeningDaysPage: React.FC = () => {
+const ScreeningDaysPage: React.FC<Props> = ({ embedded = false }) => {
   const { practiceSession } = useAuth();
   const practiceId = practiceSession?.practice?.id;
   const [events, setEvents] = useState<ScreeningEvent[]>([]);
@@ -42,23 +44,30 @@ const ScreeningDaysPage: React.FC = () => {
     };
   }, [events]);
 
+  const missingPractice = (
+    <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      Your practice did not load. Refresh the page or ask your clinic admin to check your membership.
+    </p>
+  );
+
   if (!practiceId) {
+    if (embedded) return missingPractice;
     return (
       <PageShell>
         <PageHeader title="Screening days" />
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Your practice did not load. Refresh the page or ask your clinic admin to check your membership.
-        </p>
+        {missingPractice}
       </PageShell>
     );
   }
 
-  return (
-    <PageShell>
-      <PageHeader
-        title="Screening days"
-        description="Workplace screening days your clinic runs for corporate partners. You see only the Warriors who accepted the invitation."
-      />
+  const body = (
+    <>
+      {!embedded ? (
+        <PageHeader
+          title="Screening days"
+          description="Corporate screening days booked with your clinic. Manage rosters and record results for Warriors who accepted their invitation."
+        />
+      ) : null}
 
       {loadError ? (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
@@ -80,8 +89,11 @@ const ScreeningDaysPage: React.FC = () => {
           {past.length > 0 ? <EventSection title="Past" events={past} /> : null}
         </div>
       )}
-    </PageShell>
+    </>
   );
+
+  if (embedded) return body;
+  return <PageShell>{body}</PageShell>;
 };
 
 const EventSection: React.FC<{ title: string; events: ScreeningEvent[]; empty?: string }> = ({
@@ -98,7 +110,7 @@ const EventSection: React.FC<{ title: string; events: ScreeningEvent[]; empty?: 
         {events.map((event) => (
           <li key={event.id}>
             <Link
-              to={`/screenings/${event.id}`}
+              to={`/clinic/screenings/${event.id}`}
               className="block h-full rounded-xl border border-[#e1e7ef] bg-white px-4 py-4 shadow-sm transition hover:border-anixi-green hover:shadow-md sm:px-5"
             >
               <p className="text-[15px] font-semibold text-[#0E2340]">{event.name}</p>

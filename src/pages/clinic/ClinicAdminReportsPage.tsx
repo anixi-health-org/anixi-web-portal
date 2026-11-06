@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { PageShell } from '../../components/page-layout';
+import { PageHeader, PageShell } from '../../components/page-layout';
 import { portalStatGridLoose } from '../../lib/portalGlass';
+import { ReportMetricCard } from '../../components/reports/ReportMetricCard';
 import { ClinicReportsPageSkeleton } from '../../components/ui';
 import { useAuth } from '../../hooks/AuthContext';
 import {
@@ -46,10 +47,10 @@ const MetricBar: React.FC<{ label: string; value: number; max: number; tone?: 'g
         <span className="font-medium text-[#65758b]">{label}</span>
         <span className="tabular-nums font-semibold text-[#344256]">{value.toLocaleString()}</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-[#eef2f6]">
+      <div className="h-2.5 overflow-hidden rounded-full bg-white/60 ring-1 ring-[var(--glass-edge)]">
         <div
           className={clsx(
-            'h-full rounded-full transition-all',
+            'h-full rounded-full transition-all duration-500',
             tone === 'green' ? 'bg-anixi-green' : 'bg-[#94a3b8]',
           )}
           style={{ width: `${width}%` }}
@@ -149,6 +150,11 @@ export const ClinicAdminReportsPage: React.FC = () => {
 
   return (
     <PageShell maxWidth="full" className="py-6 sm:py-8">
+      <PageHeader
+        title="Reports"
+        description="Roster engagement, front desk activity, and billing at a glance."
+        className="mb-6"
+      />
       {loading ? <ClinicReportsPageSkeleton /> : null}
 
       {!loading && allFailed ? (
@@ -159,84 +165,79 @@ export const ClinicAdminReportsPage: React.FC = () => {
       ) : null}
 
       {!loading && (clinical || report) ? (
-        <div className="mb-8 rounded-2xl border border-[#dfe6e1] bg-gradient-to-br from-[#f4f7f6] via-white to-white p-5 sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-anixi-green">Clinic pulse</p>
-          <h2 className="mt-1 font-heading text-lg font-bold text-[#1a4d4d] sm:text-xl">
-            How your patients and front desk are doing
-          </h2>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-white/80 bg-white/90 p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">Roster</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#344256]">
-                {rosterTotal.toLocaleString()}
-              </p>
-              <p className="mt-1 text-xs text-[#65758b]">Patients on file</p>
-            </div>
-            <div className="rounded-xl border border-white/80 bg-white/90 p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
-                App engagement
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#344256]">{engagementRate}%</p>
-              <p className="mt-1 text-xs text-[#65758b]">
-                {warriorsWithDoses.toLocaleString()} logging doses (30d)
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/80 bg-white/90 p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
-                Visits this month
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#344256]">
-                {(report?.completedThisMonth ?? 0).toLocaleString()}
-              </p>
-              <p className="mt-1 text-xs text-[#65758b]">
-                {(report?.appointmentsToday ?? 0).toLocaleString()} on the diary today
-              </p>
-            </div>
+        <section className="clinic-panel mb-8 overflow-hidden">
+          <div className="border-b border-[var(--glass-edge)] bg-white/35 px-5 py-4 sm:px-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
+              Clinic pulse
+            </p>
+            <h2 className="mt-1 font-heading text-lg font-bold text-[#1a4d4d] sm:text-xl">
+              How your patients and front desk are doing
+            </h2>
           </div>
-        </div>
+          <div className="grid gap-3 p-4 sm:grid-cols-3 sm:p-5">
+            <ReportMetricCard
+              label="Roster"
+              value={rosterTotal.toLocaleString()}
+              hint="Patients on file"
+            />
+            <ReportMetricCard
+              label="App engagement"
+              value={`${engagementRate}%`}
+              hint={`${warriorsWithDoses.toLocaleString()} logging doses (30d)`}
+            />
+            <ReportMetricCard
+              label="Visits this month"
+              value={(report?.completedThisMonth ?? 0).toLocaleString()}
+              hint={`${(report?.appointmentsToday ?? 0).toLocaleString()} on the diary today`}
+            />
+          </div>
+        </section>
       ) : null}
 
       {!loading && clinical ? (
-        <div className="mb-10">
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <section className="clinic-panel mb-10 overflow-hidden">
+          <div className="flex flex-col gap-3 border-b border-[var(--glass-edge)] bg-white/35 px-5 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
             <div>
-              <h3 className="font-semibold text-[#344256]">Warrior engagement (30 days)</h3>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
+                Warrior engagement
+              </p>
+              <h2 className="mt-1 font-heading text-lg font-bold text-[#1a4d4d] sm:text-xl">
+                Last {clinical.daysBack} days · full roster
+              </h2>
               <p className="mt-1 text-sm text-[#65758b]">
-                Adherence, vitals, symptoms, and documents - aggregated across the full roster.
+                Adherence, vitals, visits, symptoms, and documents across all imported patients.
               </p>
             </div>
             <Link
               to="/clinic/patients"
-              className="text-sm font-semibold text-anixi-green hover:underline"
+              className="shrink-0 text-sm font-semibold text-anixi-green hover:underline"
             >
               Open patient roster
             </Link>
           </div>
 
-          <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(220px,280px)]">
-            <div className="min-w-0">
-              <RosterClinicalMetricsGrid metrics={clinical} variant="practice" />
+          <div className="p-4 sm:p-5">
+            <RosterClinicalMetricsGrid metrics={clinical} variant="practice" />
+          </div>
+
+          <div className="border-t border-[var(--glass-edge)] bg-white/30 px-5 py-4 sm:px-6">
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#65758b]">
+              Visit mix in period
+            </p>
+            <div className="grid max-w-2xl gap-3">
+              <MetricBar label="Completed" value={apptCompleted} max={apptChartMax} />
+              <MetricBar label="Pending" value={apptPending} max={apptChartMax} tone="slate" />
+              <MetricBar label="Cancelled / no-show" value={apptCancelled} max={apptChartMax} tone="slate" />
             </div>
-            <div className="min-w-0 clinic-panel-pad">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#8FA0B6]">
-                Visits in period
-              </p>
-              <p className="mt-1 text-sm text-[#65758b]">Last {clinical.daysBack} days</p>
-              <div className="mt-4 space-y-3">
-                <MetricBar label="Completed" value={apptCompleted} max={apptChartMax} />
-                <MetricBar label="Pending" value={apptPending} max={apptChartMax} tone="slate" />
-                <MetricBar label="Cancelled / no-show" value={apptCancelled} max={apptChartMax} tone="slate" />
-              </div>
-              <p className="mt-4 text-xs leading-relaxed text-[#65758b]">
-                Most imported patients start as{' '}
-                <span className="font-medium text-[#344256]">pending activation</span> until they join
-                the app. Engagement % rises as patients log doses and vitals.
-              </p>
-            </div>
+            <p className="mt-4 max-w-2xl text-xs leading-relaxed text-[#65758b]">
+              Most imported patients start as{' '}
+              <span className="font-medium text-[#344256]">pending activation</span> until they join the app.
+              Engagement % rises as patients log doses and vitals.
+            </p>
           </div>
 
           {clinical.needingAttention > 0 && clinical.patients.length > 0 ? (
-            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <div className="mx-4 mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:mx-5">
               <p className="text-sm font-semibold text-amber-900">
                 {clinical.needingAttention.toLocaleString()} warrior
                 {clinical.needingAttention === 1 ? '' : 's'} with low adherence, sample
@@ -250,7 +251,7 @@ export const ClinicAdminReportsPage: React.FC = () => {
               </ul>
             </div>
           ) : null}
-        </div>
+        </section>
       ) : null}
 
       {!loading && clinicalError && !clinical ? (
@@ -261,32 +262,33 @@ export const ClinicAdminReportsPage: React.FC = () => {
       ) : null}
 
       {!loading && report ? (
-        <>
-          <div className="mb-4">
-            <h3 className="font-semibold text-[#344256]">Front desk & billing</h3>
+        <section className="clinic-panel overflow-hidden">
+          <div className="border-b border-[var(--glass-edge)] bg-white/35 px-5 py-4 sm:px-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
+              Front desk & billing
+            </p>
+            <h2 className="mt-1 font-heading text-lg font-bold text-[#1a4d4d] sm:text-xl">
+              Daily operations
+            </h2>
             <p className="mt-1 text-sm text-[#65758b]">
-              Live diary counts, check-ins, invoices, and claims, useful for daily huddles.
+              Live diary counts, check-ins, invoices, and claims — useful for daily huddles.
             </p>
           </div>
-          <div className={portalStatGridLoose}>
+          <div className={clsx('p-4 sm:p-5', portalStatGridLoose)}>
             {statCards.map((card) => (
-              <div
+              <ReportMetricCard
                 key={card.label}
-                className="min-w-0 clinic-panel-pad"
-              >
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#65758b]">
-                  {card.label}
-                </p>
-                <p className="mt-2 text-2xl font-bold tabular-nums text-[#1a4d4d]">
-                  {typeof card.value === 'number' ? card.value.toLocaleString() : card.value}
-                </p>
-                <p className="mt-1 text-xs text-[#65758b]">{card.hint}</p>
-              </div>
+                label={card.label}
+                value={
+                  typeof card.value === 'number' ? card.value.toLocaleString() : card.value
+                }
+                hint={card.hint}
+              />
             ))}
           </div>
 
-          <div className="mt-8 overflow-hidden clinic-panel-pad shadow-sm">
-            <div className="border-b border-[#eef2f6] px-5 py-3">
+          <div className="clinic-table-shell border-t border-[var(--glass-edge)] overflow-hidden">
+            <div className="clinic-table-head px-5 py-3">
               <p className="text-sm font-semibold text-[#1a4d4d]">Room utilization today</p>
               <p className="mt-0.5 text-xs text-[#65758b]">
                 Visits assigned to each room on today&apos;s diary
@@ -321,7 +323,7 @@ export const ClinicAdminReportsPage: React.FC = () => {
               </table>
             )}
           </div>
-        </>
+        </section>
       ) : null}
 
       {!loading && opsError && !report ? (

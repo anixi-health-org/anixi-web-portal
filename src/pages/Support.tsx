@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
+import { ChevronDownIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
+import clsx from 'clsx';
+import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
+import { PageShell } from '../components/page-layout';
 import { useAuth } from '../hooks/useAuth';
 import { submitSupportRequest } from '../services/supportService';
+
+const fieldClass =
+  'glass-input w-full rounded-xl border px-3 py-2.5 text-sm shadow-none ring-0 focus:ring-0';
 
 export const Support: React.FC = () => {
   const { user } = useAuth();
@@ -15,19 +22,23 @@ export const Support: React.FC = () => {
   const faqs = [
     {
       question: 'How do I manage my patients?',
-      answer: 'Go to "My Patients" to see all your connected patients. You can view their profiles, medical history, and appointments. Use the search function to quickly find specific patients.',
+      answer:
+        'Open Patients & Appointments to see Warriors assigned to you, the clinic roster, and sharing requests. Use search and filters on the Assigned tab to find someone quickly.',
     },
     {
       question: 'How do I schedule appointments?',
-      answer: 'Navigate to "Appointments" and click "New Appointment". Select a patient, choose a time slot, and add any notes. Patients will receive a notification.',
+      answer:
+        'Go to Patients & Appointments → Appointments. Use New appointment or open an existing slot from the list. Pending confirmations appear at the top when action is needed.',
     },
     {
       question: 'How do I update my professional profile?',
-      answer: 'Go to "Professional Profile" to edit your specialty, license number, office address, and other details. Click Save Profile when you are done.',
+      answer:
+        'Open your profile menu → Professional profile. Update personal, professional, and (for independent practices) practice details, then Save profile.',
     },
     {
       question: 'How do I share Anixi with colleagues?',
-      answer: 'Use the "Share Anixi" page to get your referral link or send email invitations. You can track how many people you\'ve referred.',
+      answer:
+        'Open Content library (if your practice uses it) or ask your practice admin for the team referral link. You can also share app store links from Anixi marketing materials.',
     },
   ];
 
@@ -73,117 +84,133 @@ export const Support: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-8">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold text-[#425950] mb-4">Support & Help</h1>
-        <p className="text-lg text-gray-600">Find answers to common questions or contact our support team</p>
-      </div>
+    <PageShell>
+      <div className="clinic-panel overflow-hidden">
+        <ClinicPanelHeader
+          title="Support"
+          description="Find answers to common questions or send a message to our team."
+        />
 
-      <div className="grid grid-cols-1 gap-4 mb-12">
-        <a href="mailto:support@anixihealth.com" className="p-6 bg-anixi-card rounded-lg shadow-sm hover:shadow transition-shadow border-l-4 border-purple-600">
-          <h3 className="font-semibold text-gray-900 mb-1">Email Support</h3>
-          <p className="text-sm text-gray-600">support@anixihealth.com</p>
-        </a>
-      </div>
-
-      <div className="bg-anixi-card rounded-lg shadow-sm mb-12">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-2xl font-bold text-gray-900">Frequently Asked Questions</h2>
-        </div>
-        <div className="divide-y divide-gray-200">
-          {faqs.map((faq, index) => (
-            <div key={index} className="p-6">
-              <button
-                onClick={() => setActiveAccordion(activeAccordion === index ? null : index)}
-                className="w-full text-left flex items-center justify-between hover:text-[#425950] transition-colors"
-              >
-                <h3 className="text-lg font-medium text-gray-900">{faq.question}</h3>
-                <span className="text-2xl text-gray-400">
-                  {activeAccordion === index ? '−' : '+'}
-                </span>
-              </button>
-              {activeAccordion === index && (
-                <p className="mt-4 text-gray-600 leading-relaxed">{faq.answer}</p>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-anixi-card rounded-lg shadow-sm">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-2xl font-bold text-gray-900">Contact Support</h2>
-          <p className="text-gray-600 text-sm mt-1">Can't find what you're looking for? Send us a message</p>
-        </div>
-        <form onSubmit={handleFormSubmit} className="p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Subject *</label>
-            <input
-              type="text"
-              name="subject"
-              value={formData.subject}
-              onChange={handleFormChange}
-              placeholder="e.g., How to reset my password?"
-              disabled={formStatus === 'submitting'}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Message *</label>
-            <textarea
-              name="message"
-              value={formData.message}
-              onChange={handleFormChange}
-              placeholder="Describe your issue or question in detail..."
-              rows={5}
-              disabled={formStatus === 'submitting'}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none disabled:bg-gray-100 disabled:cursor-not-allowed"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              Minimum 10 characters. Current: {formData.message.length}
-            </p>
-          </div>
-          {errorMessage && (
-            <div className="p-4 bg-anixi-card border border-red-200 rounded-lg">
-              <p className="text-sm text-red-700">{errorMessage}</p>
-            </div>
-          )}
-          {formStatus === 'success' && (
-            <div className="p-4 bg-anixi-card border border-green-200 rounded-lg">
-              <p className="font-medium text-green-900">Message sent!</p>
-              <p className="text-sm text-green-700 mt-1">We'll get back to you within 24 hours</p>
-            </div>
-          )}
-          <button
-            type="submit"
-            disabled={formStatus === 'submitting' || formStatus === 'success'}
-            className={`w-full px-4 py-3 rounded-lg font-medium text-white transition-all ${
-              formStatus === 'success'
-                ? 'bg-green-600'
-                : formStatus === 'submitting'
-                ? 'bg-gray-400 cursor-not-allowed'
-                : formStatus === 'error'
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-anixi-green hover:bg-anixi-green/90'
-            }`}
+        <div className="space-y-5 p-4 sm:p-5">
+          <a
+            href="mailto:support@anixihealth.com"
+            className="glass-stat flex items-start gap-4 rounded-2xl p-4 transition hover:shadow-[var(--glass-shadow)] sm:p-5"
           >
-            {formStatus === 'submitting'
-              ? 'Sending...'
-              : formStatus === 'success'
-              ? '✓ Sent!'
-              : formStatus === 'error'
-              ? 'Try Again'
-              : 'Send Message'}
-          </button>
-        </form>
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eef4f1] text-anixi-green">
+              <EnvelopeIcon className="h-5 w-5" aria-hidden />
+            </span>
+            <div>
+              <h3 className="font-semibold text-[#0E2340]">Email support</h3>
+              <p className="mt-0.5 text-sm text-[#65758b]">support@anixihealth.com</p>
+            </div>
+          </a>
+
+          <section className="clinic-table-shell overflow-hidden">
+            <div className="clinic-table-head px-4 py-3 sm:px-5">
+              <h2 className="text-base font-semibold text-[#0E2340]">Frequently asked questions</h2>
+            </div>
+            <div className="divide-y divide-[#eef2f6]">
+              {faqs.map((faq, index) => {
+                const open = activeAccordion === index;
+                return (
+                  <div key={faq.question}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveAccordion(open ? null : index)}
+                      className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left sm:px-5"
+                      aria-expanded={open}
+                    >
+                      <span className="text-sm font-semibold text-[#344256] sm:text-base">{faq.question}</span>
+                      <ChevronDownIcon
+                        className={clsx('h-5 w-5 shrink-0 text-[#65758b] transition-transform', open && 'rotate-180')}
+                        aria-hidden
+                      />
+                    </button>
+                    {open ? (
+                      <p className="border-t border-[#eef2f6] px-4 pb-4 text-sm leading-relaxed text-[#65758b] sm:px-5">
+                        {faq.answer}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="glass-stat rounded-2xl p-4 sm:p-5">
+            <h2 className="text-base font-semibold text-[#0E2340]">Contact support</h2>
+            <p className="mt-1 text-sm text-[#65758b]">Can&apos;t find what you need? Send us a message.</p>
+            <form onSubmit={(e) => void handleFormSubmit(e)} className="mt-4 space-y-4">
+              <div>
+                <label htmlFor="support-subject" className="mb-1.5 block text-sm font-medium text-[#344256]">
+                  Subject
+                </label>
+                <input
+                  id="support-subject"
+                  type="text"
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleFormChange}
+                  placeholder="e.g. Help with invoices"
+                  disabled={formStatus === 'submitting'}
+                  className={fieldClass}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="support-message" className="mb-1.5 block text-sm font-medium text-[#344256]">
+                  Message
+                </label>
+                <textarea
+                  id="support-message"
+                  name="message"
+                  value={formData.message}
+                  onChange={handleFormChange}
+                  placeholder="Describe your issue or question…"
+                  rows={5}
+                  disabled={formStatus === 'submitting'}
+                  className={clsx(fieldClass, 'resize-y')}
+                  required
+                />
+                <p className="mt-1 text-xs text-[#65758b]">
+                  Minimum 10 characters · {formData.message.length} typed
+                </p>
+              </div>
+              {errorMessage ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                  {errorMessage}
+                </div>
+              ) : null}
+              {formStatus === 'success' ? (
+                <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+                  <p className="font-semibold">Message sent</p>
+                  <p className="mt-0.5">We typically respond within one business day.</p>
+                </div>
+              ) : null}
+              <button
+                type="submit"
+                disabled={formStatus === 'submitting' || formStatus === 'success'}
+                className="btn-primary h-11 w-full disabled:opacity-60 sm:w-auto sm:px-8"
+              >
+                {formStatus === 'submitting'
+                  ? 'Sending…'
+                  : formStatus === 'success'
+                    ? 'Sent'
+                    : formStatus === 'error'
+                      ? 'Try again'
+                      : 'Send message'}
+              </button>
+            </form>
+          </section>
+
+          <p className="rounded-xl border border-[#dbe8e3] bg-[#eef6f2] px-4 py-3 text-sm leading-relaxed text-[#425950]">
+            <span className="font-semibold">Response time:</span> Our team usually replies within 24 hours on
+            business days. For urgent clinical issues, contact your practice administrator or emergency services
+            as appropriate.
+          </p>
+        </div>
       </div>
-      <div className="mt-8 bg-anixi-card border border-[#cbd5d2] rounded-lg p-6">
-        <p className="text-[#425950]">
-          <strong>Response Time:</strong> Our support team typically responds to messages within 24 hours during
-          business days. For urgent issues, please call our emergency line.
-        </p>
-      </div>
-    </div>
+    </PageShell>
   );
 };
 

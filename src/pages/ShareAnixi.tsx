@@ -1,11 +1,36 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Mail, Share2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
-import { PageHeader, PageShell } from '../components/page-layout';
+import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
+import { PageShell } from '../components/page-layout';
 import { SharePageSkeleton } from '../components/ui';
-import { Card, CardContent } from '../components/ui/Card';
+import { portalStatGrid } from '../lib/portalGlass';
 import { ANDROID_APP_LINK, IOS_APP_LINK } from '../lib/appStoreLinks';
 import { getDoctorReferral, getReferralStats, logInvitation } from '../services/referralService';
+import clsx from 'clsx';
+
+const fieldClass =
+  'glass-input w-full rounded-xl border px-3 py-2.5 text-sm shadow-none ring-0 focus:ring-0';
+
+function Section({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="glass-stat rounded-2xl p-4 sm:p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <span className="text-anixi-green">{icon}</span>
+        <h2 className="font-heading text-base font-semibold text-[#0E2340]">{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export const ShareAnixi: React.FC = () => {
   const { user } = useAuth();
@@ -39,7 +64,7 @@ export const ShareAnixi: React.FC = () => {
       }
     };
 
-    load();
+    void load();
   }, [user?.id]);
 
   const handleCopy = async () => {
@@ -87,124 +112,97 @@ export const ShareAnixi: React.FC = () => {
 
   return (
     <PageShell>
-      <PageHeader
-        title="Share Anixi"
-        description="Invite colleagues and patients to join the Anixi Health platform."
-      />
+      <div className="clinic-panel overflow-hidden">
+        <ClinicPanelHeader
+          eyebrow="Grow"
+          title="Share Anixi"
+          description="Invite colleagues and Warriors to join the platform with your referral link."
+        />
+        <div className="space-y-5 p-4 sm:p-5">
+          {error ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>
+          ) : null}
+          {message ? (
+            <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{message}</div>
+          ) : null}
 
-      {error && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-      {message && (
-        <div className="mb-4 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-          {message}
-        </div>
-      )}
-
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-sm text-gray-500">Invitations sent</p>
-            <p className="mt-1 text-2xl font-semibold text-gray-900">{stats.sent}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-sm text-gray-500">Invitations accepted</p>
-            <p className="mt-1 text-2xl font-semibold text-gray-900">{stats.accepted}</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="mb-6">
-        <CardContent className="space-y-4 p-5">
-          <div className="flex items-center gap-2">
-            <Share2 className="h-5 w-5 text-anixi-green" />
-            <h2 className="font-heading text-lg font-semibold text-gray-900">Your referral link</h2>
+          <div className={clsx(portalStatGrid)}>
+            <div className="glass-stat rounded-2xl p-4 sm:p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#65758b]">Invitations sent</p>
+              <p className="mt-2 font-heading text-2xl font-bold tabular-nums text-[#0E2340]">{stats.sent}</p>
+            </div>
+            <div className="glass-stat rounded-2xl p-4 sm:p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#65758b]">Invitations accepted</p>
+              <p className="mt-2 font-heading text-2xl font-bold tabular-nums text-[#0E2340]">{stats.accepted}</p>
+            </div>
           </div>
-          <p className="text-sm text-gray-600">
-            Share this link so patients can register on the web or download the mobile app.
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              readOnly
-              value={referralLink}
-              className="flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800"
-            />
-            <button
-              type="button"
-              onClick={handleCopy}
-              disabled={!referralLink}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-anixi-green px-4 py-2.5 text-sm font-medium text-white hover:bg-anixi-green/90 disabled:opacity-50"
-            >
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copied ? 'Copied' : 'Copy link'}
-            </button>
-          </div>
-        </CardContent>
-      </Card>
 
-      <Card className="mb-6">
-        <CardContent className="space-y-4 p-5">
-          <div className="flex items-center gap-2">
-            <Mail className="h-5 w-5 text-anixi-green" />
-            <h2 className="font-heading text-lg font-semibold text-gray-900">Invite by email</h2>
-          </div>
-          <form onSubmit={handleEmailInvite} className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="email"
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-              placeholder="colleague@example.com"
-              className="flex-1 rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:border-anixi-green focus:outline-none focus:ring-2 focus:ring-anixi-green/15"
-              required
-            />
-            <button
-              type="submit"
-              disabled={sending}
-              className="rounded-xl bg-anixi-green px-4 py-2.5 text-sm font-medium text-white hover:bg-anixi-green/90 disabled:opacity-50"
-            >
-              {sending ? 'Saving...' : 'Log invite'}
-            </button>
-          </form>
-          <p className="text-xs text-gray-500">
-            We track invitations here. Copy your link and send it to them directly.
-          </p>
-        </CardContent>
-      </Card>
+          <Section title="Your referral link" icon={<Share2 className="h-5 w-5" />}>
+            <p className="mb-3 text-sm leading-relaxed text-[#65758b]">
+              Share this link so patients can register on the web or download the mobile app.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input readOnly value={referralLink} className={fieldClass} aria-label="Referral link" />
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                disabled={!referralLink}
+                className="btn-primary inline-flex h-11 shrink-0 items-center justify-center gap-2 px-5 disabled:opacity-50"
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? 'Copied' : 'Copy link'}
+              </button>
+            </div>
+          </Section>
 
-      <Card>
-        <CardContent className="p-5">
-          <h3 className="font-heading text-lg font-semibold text-gray-900 mb-4">Download Anixi Health App</h3>
-          <p className="text-gray-600 mb-4 text-sm">Share the mobile app with your patients and colleagues.</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <a
-              href={IOS_APP_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-4 bg-gradient-to-r from-gray-900 to-gray-800 text-white rounded-lg hover:shadow-lg transition-shadow flex items-center justify-center space-x-3"
-            >
-              <div className="text-left">
-                <p className="text-xs opacity-75">Download for</p>
+          <Section title="Invite by email" icon={<Mail className="h-5 w-5" />}>
+            <form onSubmit={(e) => void handleEmailInvite(e)} className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="email"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="colleague@example.com"
+                className={fieldClass}
+                required
+              />
+              <button
+                type="submit"
+                disabled={sending}
+                className="btn-primary inline-flex h-11 shrink-0 items-center justify-center px-5 disabled:opacity-50"
+              >
+                {sending ? 'Saving…' : 'Log invite'}
+              </button>
+            </form>
+            <p className="mt-2 text-xs text-[#65758b]">
+              We track invitations here. Copy your link and send it to them directly.
+            </p>
+          </Section>
+
+          <Section title="Download Anixi Health app" icon={<Share2 className="h-5 w-5" />}>
+            <p className="mb-4 text-sm text-[#65758b]">Share the mobile app with your patients and colleagues.</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <a
+                href={IOS_APP_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl bg-gradient-to-r from-[#0E2340] to-[#1a3a5c] px-4 py-4 text-white shadow-sm transition hover:shadow-md"
+              >
+                <p className="text-xs opacity-80">Download for</p>
                 <p className="text-lg font-semibold">iOS</p>
-              </div>
-            </a>
-            <a
-              href={ANDROID_APP_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-4 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:shadow-lg transition-shadow flex items-center justify-center space-x-3"
-            >
-              <div className="text-left">
-                <p className="text-xs opacity-75">Download for</p>
+              </a>
+              <a
+                href={ANDROID_APP_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl bg-gradient-to-r from-anixi-green to-[#365c4f] px-4 py-4 text-white shadow-sm transition hover:shadow-md"
+              >
+                <p className="text-xs opacity-80">Download for</p>
                 <p className="text-lg font-semibold">Android</p>
-          </div>
-            </a>
-          </div>
-        </CardContent>
-      </Card>
+              </a>
+            </div>
+          </Section>
+        </div>
+      </div>
     </PageShell>
   );
 };

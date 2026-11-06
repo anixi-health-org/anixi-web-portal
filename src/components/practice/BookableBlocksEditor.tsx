@@ -671,13 +671,15 @@ export const BookableBlocksEditor: React.FC<Props> = ({
               </p>
             )}
 
-            <section className="space-y-3">
-              <h4 className="text-[13px] font-semibold text-[#344256]">
-                Preview patient booking times
-              </h4>
-              <p className="text-[12px] text-[#65758b]">
-                Check the slots patients will see before you go live.
-              </p>
+            <section className="space-y-4 rounded-xl border border-[var(--glass-edge)] bg-white/40 p-4">
+              <div>
+                <h4 className="text-[13px] font-semibold text-[#344256]">
+                  Preview patient booking times
+                </h4>
+                <p className="mt-0.5 text-[12px] text-[#65758b]">
+                  Check the slots patients will see before you go live.
+                </p>
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {PREVIEW_MODES.map((mode) => {
                   const setting = typeSettings.find(
@@ -708,14 +710,19 @@ export const BookableBlocksEditor: React.FC<Props> = ({
                   );
                 })}
               </div>
-              <input
-                type="date"
-                value={previewDate}
-                onChange={(e) => setPreviewDate(e.target.value)}
-                className="h-10 rounded-lg border border-[#e1e7ef] px-3 text-sm outline-none focus:border-anixi-green"
-              />
+              <label className="block w-full min-w-0">
+                <span className="mb-1 block text-[11px] font-medium text-[#8FA0B6]">
+                  Date to preview
+                </span>
+                <input
+                  type="date"
+                  value={previewDate}
+                  onChange={(e) => setPreviewDate(e.target.value)}
+                  className="glass-input h-10 w-full min-w-0 rounded-xl border px-3 text-sm shadow-none ring-0 focus:ring-0"
+                />
+              </label>
               {previewException?.availability === 'closed' ? (
-                <p className="rounded-lg bg-slate-100 px-3 py-2 text-[13px] text-slate-600">
+                <p className="rounded-xl border border-[var(--glass-edge)] bg-white/60 px-3 py-2.5 text-[13px] text-slate-600">
                   Unavailable all day
                   {previewException.note ? ` · ${previewException.note}` : ''}
                 </p>
@@ -724,11 +731,11 @@ export const BookableBlocksEditor: React.FC<Props> = ({
                   No bookable slots for this date.
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-2 pb-1">
+                <div className="flex w-full min-w-0 flex-wrap gap-2">
                   {previewSlots.map((slot) => (
                     <span
                       key={slot.startAt.toISOString()}
-                      className="rounded-md border border-[#e1e7ef] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#0E2340]"
+                      className="rounded-lg border border-[var(--glass-edge)] bg-white/80 px-2.5 py-1.5 text-[12px] font-medium text-[#0E2340]"
                     >
                       {slot.startAt.toLocaleTimeString([], {
                         timeZone: slot.timeZone,

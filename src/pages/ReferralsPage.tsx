@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useAuth } from '../hooks/useAuth';
-import { PageHeader, PageShell } from '../components/page-layout';
 import { Toast } from '../components/ui/Toast';
 import { ListRowsSkeleton } from '../components/ui';
 import {
@@ -45,7 +44,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 /** Tracked referrals for the practice, with overdue highlighting and status changes for clinicians. */
-const ReferralsPage: React.FC = () => {
+export const ReferralsTab: React.FC = () => {
   const { user, practiceSession } = useAuth();
   const practiceId = practiceSession?.practice?.id;
   const canAct = canActClinically(practiceSession, user?.role);
@@ -101,22 +100,19 @@ const ReferralsPage: React.FC = () => {
 
   if (!practiceId) {
     return (
-      <PageShell>
-        <PageHeader title="Referrals" />
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Referrals belong to a practice. Your practice did not load. Refresh the page or ask your clinic admin to
-          check your membership.
-        </p>
-      </PageShell>
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        Referrals belong to a practice. Your practice did not load. Refresh the page or ask your clinic admin to
+        check your membership.
+      </p>
     );
   }
 
   return (
-    <PageShell>
-      <PageHeader
-        title="Referrals"
-        description="Tracked referrals from consultations and screening days. Warriors can mark a referral booked or done in the Anixi app."
-      />
+    <>
+      <p className="mb-4 max-w-2xl text-[13px] leading-relaxed text-[#65758b]">
+        Tracked referrals from consultations and screening days. Warriors can mark a referral booked or done in the
+        Anixi app.
+      </p>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div role="group" aria-label="Filter referrals" className="inline-flex rounded-xl border border-[#e1e7ef] bg-white p-1">
@@ -293,7 +289,7 @@ const ReferralsPage: React.FC = () => {
       ) : null}
 
       {toast ? <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /> : null}
-    </PageShell>
+    </>
   );
 };
 
@@ -379,4 +375,4 @@ const CancelReferralModal: React.FC<{
   );
 };
 
-export default ReferralsPage;
+export default ReferralsTab;

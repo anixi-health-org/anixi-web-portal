@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ClinicPanelHeader } from './clinic/ClinicPanelHeader';
 import { TabBar, TabPill } from '../components/ui/TabPill';
-import { PageHeader } from './page-layout/PageHeader';
 import { PageShell } from './page-layout/PageShell';
 import { LogoCropModal } from './LogoCropModal';
 import { OwnLetterheadCard } from './practice/OwnLetterheadCard';
@@ -20,7 +20,7 @@ import {
   EMPTY_PROFILE_FORM,
   type ProfessionalProfileFormData,
 } from '../types/doctorProfile';
-import { PageHeaderSkeleton, Skeleton } from './ui/Skeleton';
+import { Skeleton } from './ui/Skeleton';
 import { isOnboardingFormComplete, inheritClinicPracticeFields } from '../lib/doctorAccess';
 import { usePermissions } from '../hooks/usePermissions';
 import {
@@ -43,33 +43,22 @@ import {
 type CredentialField = 'hpcsaCertificate' | 'practiceLicenceUrl';
 
 const ProfileFormSkeleton: React.FC = () => (
-  <>
-    <div className="mb-6 flex gap-2 rounded-[12px] border border-[#e1e7ef] bg-white p-1.5">
-      {Array.from({ length: 3 }).map((_, i) => (
-        <Skeleton key={i} className="h-10 flex-1 rounded-[10px]" />
+  <div className="clinic-panel overflow-hidden p-4 sm:p-5">
+    <Skeleton className="mb-4 h-14 w-full max-w-md rounded-xl" />
+    <Skeleton className="mx-auto mb-4 h-12 w-full max-w-xl rounded-xl" />
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="space-y-2">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-11 w-full rounded-xl" />
+        </div>
       ))}
     </div>
-    <div className="rounded-[12px] border border-[#e1e7ef] bg-white p-5 shadow-sm sm:p-8">
-      <Skeleton className="mb-2 h-6 w-48" />
-      <Skeleton className="mb-6 h-4 w-72" />
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="space-y-2">
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-11 w-full rounded-[10px]" />
-          </div>
-        ))}
-      </div>
-      <div className="mt-8 flex justify-between border-t border-[#eef2f6] pt-6">
-        <Skeleton className="h-10 w-28 rounded-[10px]" />
-        <Skeleton className="h-10 w-32 rounded-[10px]" />
-      </div>
-    </div>
-  </>
+  </div>
 );
 
 const fieldClass =
-  'h-11 w-full rounded-[10px] border border-[#e1e7ef] bg-white px-3 text-sm text-[#344256] placeholder:text-[#94a3b8] outline-none transition focus:border-[#427160] focus:ring-2 focus:ring-[#427160]/15';
+  'glass-input h-11 w-full rounded-xl border px-3 text-sm text-[#344256] placeholder:text-[#94a3b8] shadow-none ring-0 focus:ring-0';
 const labelClass = 'mb-1.5 block text-sm font-medium text-[#344256]';
 const sectionTitleClass = 'text-lg font-semibold text-[#344256]';
 const sectionHintClass = 'mt-1 text-sm text-[#65758b]';
@@ -564,13 +553,13 @@ const ProfessionalProfileForm: React.FC<ProfessionalProfileFormProps> = ({
     ];
 
     return (
-      <TabBar className="mb-6">
+      <TabBar className="w-full max-w-xl gap-2.5 p-1.5">
         {tabs.map((tab) => (
           <TabPill
             key={tab.id}
             onClick={() => setCurrentStep(tab.id)}
             active={currentStep === tab.id}
-            className="min-w-0 flex-1 justify-center rounded-[10px] px-4 py-2.5"
+            className="min-w-0 flex-1 px-4"
           >
             {tab.name}
           </TabPill>
@@ -578,6 +567,9 @@ const ProfessionalProfileForm: React.FC<ProfessionalProfileFormProps> = ({
       </TabBar>
     );
   };
+
+  const stepPanelTitle =
+    currentStep === 1 ? 'Personal' : currentStep === 2 ? 'Professional' : 'Practice';
 
   const renderPersonalInformation = () => (
     <div className="space-y-6">
@@ -792,6 +784,17 @@ const ProfessionalProfileForm: React.FC<ProfessionalProfileFormProps> = ({
 
   const renderProfessionalInformation = () => (
     <div className="space-y-6">
+      {clinicEmployed && !isOnboarding ? (
+        <OwnLetterheadCard
+          clinicName={
+            practiceSession?.practice?.tradingName || practiceSession?.practice?.name || 'your clinic'
+          }
+          logoPreview={logoPreview}
+          busy={logoUploading}
+          onSelect={(file) => void handleImageFileSelected(file, 'logo')}
+          onRemove={() => void removeOwnLogo()}
+        />
+      ) : null}
       <div className="border-b border-[#eef2f6] pb-4">
         <h2 className={sectionTitleClass}>Professional Information</h2>
         <p className={sectionHintClass}>Your medical credentials and experience.</p>
@@ -1114,19 +1117,18 @@ const ProfessionalProfileForm: React.FC<ProfessionalProfileFormProps> = ({
     }
     return (
       <PageShell>
-        <PageHeaderSkeleton />
         <ProfileFormSkeleton />
       </PageShell>
     );
   }
 
-  const formCard = (
-    <>
-      {clinicEmployed && (
+  const profileFormBody = (
+    <form onSubmit={handleSubmit} className="min-h-0">
+      {clinicEmployed && isOnboarding ? (
         <>
           <ClinicManagedNotice
             practiceName={practiceSession?.practice?.tradingName || practiceSession?.practice?.name}
-            surface={isOnboarding ? 'onboarding' : 'settings'}
+            surface="onboarding"
             className="mb-5"
           />
           <OwnLetterheadCard
@@ -1138,76 +1140,93 @@ const ProfessionalProfileForm: React.FC<ProfessionalProfileFormProps> = ({
             onSelect={(file) => void handleImageFileSelected(file, 'logo')}
             onRemove={() => void removeOwnLogo()}
           />
-          {isOnboarding ? (
-            <InheritedMedicalSchemesNotice
-              schemes={practiceSession?.practice?.acceptedSchemes}
-              practiceName={
-                practiceSession?.practice?.tradingName || practiceSession?.practice?.name
-              }
-              className="mb-5"
-            />
-          ) : null}
+          <InheritedMedicalSchemesNotice
+            schemes={practiceSession?.practice?.acceptedSchemes}
+            practiceName={practiceSession?.practice?.tradingName || practiceSession?.practice?.name}
+            className="mb-5"
+          />
         </>
-      )}
-      {renderTabNavigation()}
+      ) : null}
+      {clinicEmployed && !isOnboarding ? (
+        <ClinicManagedNotice
+          practiceName={practiceSession?.practice?.tradingName || practiceSession?.practice?.name}
+          surface="settings"
+          className="mb-5"
+        />
+      ) : null}
 
-      <div className="rounded-[12px] border border-[#e1e7ef] bg-white shadow-sm">
-        <div className="p-5 sm:p-8">
-          <form onSubmit={handleSubmit}>
-            {renderCurrentStep()}
+      {renderCurrentStep()}
 
-            {message && (
-              <div
-                className={`mt-6 rounded-[12px] p-4 text-sm ${
-                  message.includes('successfully') || message.includes('submitted')
-                    ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : message.includes('Could not load') || message.includes('required') || message.includes('complete all required')
-                      ? 'border border-amber-200 bg-amber-50 text-amber-800'
-                      : 'border border-red-200 bg-red-50 text-red-800'
-                }`}
-              >
-                {message}
-              </div>
-            )}
-
-            <div className="mt-8 flex flex-col gap-3 border-t border-[#eef2f6] pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap gap-2">
-                {currentStep > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep((s) => Math.max(1, s - 1))}
-                    className={btnSecondaryClass}
-                  >
-                    Back
-                  </button>
-                )}
-                {currentStep < lastStep && (
-                  <button
-                    type="button"
-                    onClick={() => void handleContinue()}
-                    className={btnPrimaryClass}
-                  >
-                    Continue
-                  </button>
-                )}
-              </div>
-              <button
-                type="submit"
-                disabled={isLoading || logoUploading || photoUploading}
-                className={btnPrimaryClass}
-              >
-                {isLoading
-                  ? isOnboarding
-                    ? 'Submitting...'
-                    : 'Saving...'
-                  : isOnboarding
-                    ? 'Submit for review'
-                    : 'Save Profile'}
-              </button>
-            </div>
-          </form>
+      {message ? (
+        <div
+          className={`mt-6 rounded-xl p-4 text-sm ${
+            message.includes('successfully') || message.includes('submitted')
+              ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+              : message.includes('Could not load') ||
+                  message.includes('required') ||
+                  message.includes('complete all required')
+                ? 'border border-amber-200 bg-amber-50 text-amber-800'
+                : 'border border-red-200 bg-red-50 text-red-800'
+          }`}
+        >
+          {message}
         </div>
+      ) : null}
+
+      <div className="mt-8 flex flex-col gap-3 border-t border-[var(--glass-edge)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2">
+          {currentStep > 1 ? (
+            <button
+              type="button"
+              onClick={() => setCurrentStep((s) => Math.max(1, s - 1))}
+              className={btnSecondaryClass}
+            >
+              Back
+            </button>
+          ) : null}
+          {currentStep < lastStep ? (
+            <button type="button" onClick={() => void handleContinue()} className={btnPrimaryClass}>
+              Continue
+            </button>
+          ) : null}
+        </div>
+        <button
+          type="submit"
+          disabled={isLoading || logoUploading || photoUploading}
+          className={btnPrimaryClass}
+        >
+          {isLoading
+            ? isOnboarding
+              ? 'Submitting...'
+              : 'Saving...'
+            : isOnboarding
+              ? 'Submit for review'
+              : 'Save profile'}
+        </button>
       </div>
+    </form>
+  );
+
+  const formCard = (
+    <>
+      {isOnboarding ? (
+        <>
+          {renderTabNavigation()}
+          <div className="clinic-panel mt-4 p-5 sm:p-8">{profileFormBody}</div>
+        </>
+      ) : (
+        <div className="clinic-panel overflow-hidden">
+          <ClinicPanelHeader
+            eyebrow="Account"
+            title={stepPanelTitle}
+            description="Keep your personal, professional, and practice details up to date."
+          />
+          <div className="flex justify-center border-b border-[var(--glass-edge)] px-4 py-3 sm:px-5">
+            {renderTabNavigation()}
+          </div>
+          <div className="p-4 sm:p-5">{profileFormBody}</div>
+        </div>
+      )}
 
       {cropImageSrc && (
         <LogoCropModal
@@ -1272,15 +1291,7 @@ const ProfessionalProfileForm: React.FC<ProfessionalProfileFormProps> = ({
     return formCard;
   }
 
-  return (
-    <PageShell>
-      <PageHeader
-        title="Professional Profile"
-        description="Keep your personal, professional, and practice details up to date."
-      />
-      {formCard}
-    </PageShell>
-  );
+  return <PageShell>{formCard}</PageShell>;
 };
 
 export default ProfessionalProfileForm;

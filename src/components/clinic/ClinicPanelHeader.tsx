@@ -24,7 +24,7 @@ export function ClinicPanelHeader({
   return (
     <div
       className={clsx(
-        'flex flex-col gap-3 border-b border-[var(--glass-edge)] bg-white/35 px-4 py-3 sm:flex-row sm:items-end sm:justify-between sm:px-5 sm:py-4',
+        'relative z-[1] flex flex-col gap-3 border-b border-[var(--glass-edge)] bg-[var(--glass-bg-subtle)] px-4 py-3 sm:flex-row sm:items-end sm:justify-between sm:px-5 sm:py-4',
         className,
       )}
     >
@@ -37,7 +37,9 @@ export function ClinicPanelHeader({
         {title || titleExtra ? (
           <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2">
             {title ? (
-              <h2 className="font-heading text-base font-bold text-[#1a4d4d] sm:text-lg">{title}</h2>
+              <h1 className="font-heading text-lg font-bold tracking-tight text-[#1a4d4d] sm:text-xl">
+                {title}
+              </h1>
             ) : null}
             {titleExtra}
           </div>

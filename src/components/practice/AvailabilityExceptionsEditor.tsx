@@ -83,7 +83,7 @@ export const AvailabilityExceptionsEditor: React.FC<Props> = ({
         </p>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-[#e1e7ef] bg-[#f8fafc] p-3.5">
+      <div className="space-y-3 rounded-xl border border-[var(--glass-edge)] bg-white/40 p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-[11px] font-medium text-[#8FA0B6]">
@@ -93,7 +93,7 @@ export const AvailabilityExceptionsEditor: React.FC<Props> = ({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#e1e7ef] bg-white px-3 text-sm outline-none focus:border-anixi-green"
+              className="glass-input h-10 w-full rounded-xl border px-3 text-sm shadow-none ring-0 focus:ring-0"
             />
           </div>
           <div>
@@ -103,7 +103,7 @@ export const AvailabilityExceptionsEditor: React.FC<Props> = ({
             <select
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#e1e7ef] bg-white px-3 text-sm outline-none focus:border-anixi-green"
+              className="glass-input h-10 w-full rounded-xl border px-3 text-sm shadow-none ring-0 focus:ring-0"
             >
               {REASON_PRESETS.map((reason) => (
                 <option key={reason} value={reason}>
@@ -149,7 +149,7 @@ export const AvailabilityExceptionsEditor: React.FC<Props> = ({
                 type="time"
                 value={openTime}
                 onChange={(e) => setOpenTime(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#e1e7ef] bg-white px-3 text-sm"
+                className="glass-input h-10 w-full rounded-xl border px-3 text-sm shadow-none ring-0 focus:ring-0"
               />
             </div>
             <div>
@@ -160,7 +160,7 @@ export const AvailabilityExceptionsEditor: React.FC<Props> = ({
                 type="time"
                 value={closeTime}
                 onChange={(e) => setCloseTime(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#e1e7ef] bg-white px-3 text-sm"
+                className="glass-input h-10 w-full rounded-xl border px-3 text-sm shadow-none ring-0 focus:ring-0"
               />
             </div>
           </div>
@@ -170,7 +170,7 @@ export const AvailabilityExceptionsEditor: React.FC<Props> = ({
           <p className="text-[12px] text-red-600">{error}</p>
         )}
 
-        <div className="flex justify-end border-t border-[#eef2f6] pt-4">
+        <div className="flex justify-end border-t border-[var(--glass-edge)] pt-4">
           <button
             type="button"
             onClick={() => void handleSave()}
@@ -185,7 +185,7 @@ export const AvailabilityExceptionsEditor: React.FC<Props> = ({
       {upcoming.length === 0 ? (
         <p className="text-[12px] text-[#94a3b8]">No upcoming exceptions.</p>
       ) : (
-        <ul className="divide-y divide-[#eef2f6] rounded-xl border border-[#e1e7ef] bg-white">
+        <ul className="divide-y divide-[var(--glass-edge)] rounded-xl border border-[var(--glass-edge)] bg-white/55">
           {upcoming.map((item) => (
             <li
               key={item.date}

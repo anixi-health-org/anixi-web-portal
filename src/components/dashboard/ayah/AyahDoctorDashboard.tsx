@@ -63,7 +63,7 @@ export function AyahDoctorDashboard() {
 
   if (isCreating && !hasLayout && !hasBoards) {
     return (
-      <div className="flex h-full min-h-0 flex-col bg-[#f7f6f3]">
+      <div className="flex h-full min-h-0 flex-col">
         <DashboardCreatingState />
       </div>
     );
@@ -71,7 +71,7 @@ export function AyahDoctorDashboard() {
 
   if (!showWorkspace) {
     return (
-      <div className="flex h-full min-h-0 flex-col bg-[#f7f6f3]">
+      <div className="flex h-full min-h-0 flex-col">
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-5 py-8 lg:px-8">
           <DashboardAyahChat {...chatProps} mode="landing" />
         </div>
@@ -80,7 +80,7 @@ export function AyahDoctorDashboard() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#f7f6f3]">
+    <div className="flex h-full min-h-0 flex-col">
       <section
         className={clsx(
           'min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5 lg:px-8',
@@ -88,7 +88,7 @@ export function AyahDoctorDashboard() {
         )}
         style={hasLayout ? { animationFillMode: 'both' } : undefined}
       >
-        <div className="mx-auto max-w-6xl pb-4">
+        <div className="mx-auto max-w-6xl pb-2">
           {hasLayout && displayBoard ? (
             <DashboardCanvas
               boards={boards}
