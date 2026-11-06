@@ -237,7 +237,7 @@ export function DashboardAyahChat({
   const placeholder =
     mode === 'landing'
       ? 'Describe the dashboard you want…'
-      : 'Ask Ayah to add, remove, move, or rename something…';
+      : 'e.g. Add a follow-up tracker next to my schedule…';
 
   const typewriterPhrases =
     mode === 'landing' ? DASHBOARD_LANDING_PHRASES : DASHBOARD_DOCK_PHRASES;
@@ -285,7 +285,7 @@ export function DashboardAyahChat({
   }
 
   return (
-    <footer className="shrink-0 border-t border-[#eceae6] bg-white/95 backdrop-blur-sm">
+    <footer className="glass-header shrink-0 border-t border-[var(--glass-edge)]">
       <div className="mx-auto max-w-2xl px-3 py-2.5 sm:px-4">
         <div className="flex flex-col items-center gap-2">
           {replyCard}

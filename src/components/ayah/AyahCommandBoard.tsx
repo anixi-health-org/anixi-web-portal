@@ -69,13 +69,14 @@ export function AyahCommandBoard({
   const hasQueue = snapshot.attentionItems.length > 0 || reviewableDrafts.length > 0;
 
   return (
-    <aside className="flex max-h-[42vh] w-full shrink-0 flex-col overflow-y-auto border-b border-[#e1e7ef] bg-white lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-r xl:w-[360px]">
+    <aside className="flex max-h-[42vh] w-full shrink-0 flex-col border-b border-[var(--glass-edge)] bg-[var(--glass-bg-subtle)] lg:h-full lg:max-h-none lg:min-h-0 lg:w-[340px] lg:border-b-0 xl:w-[360px]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <header className="px-5 pb-4 pt-5">
         <div className="flex items-center gap-3">
           <AyahAvatar size="md" />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
-              Clinical copilot
+              Ayah
             </p>
             <h1 className="truncate text-[17px] font-semibold tracking-tight text-[#1b2b2b]">
               {greeting}, {greetingName}
@@ -84,7 +85,7 @@ export function AyahCommandBoard({
         </div>
       </header>
 
-      <div className="mx-5 grid grid-cols-3 overflow-hidden rounded-xl border border-[#e1e7ef] bg-[#f8fafc]">
+      <div className="mx-5 grid grid-cols-3 overflow-hidden rounded-xl border border-[var(--glass-border)] bg-white/70 shadow-sm backdrop-blur-sm">
         <Metric
           value={snapshot.todayAppointments.length}
           label="On today"
@@ -126,7 +127,7 @@ export function AyahCommandBoard({
         </Link>
       </div>
 
-      <section className="mt-2 border-t border-[#e1e7ef] px-5 py-4">
+      <section className="mt-2 border-t border-[var(--glass-edge)] px-5 py-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
           Next
         </p>
@@ -164,7 +165,7 @@ export function AyahCommandBoard({
         )}
       </section>
 
-      <section className="flex-1 border-t border-[#e1e7ef] px-5 py-4">
+      <section className="flex-1 border-t border-[var(--glass-edge)] px-5 py-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
           Needs you
         </p>
@@ -225,9 +226,10 @@ export function AyahCommandBoard({
         </div>
       </section>
 
-      <p className="border-t border-[#e1e7ef] px-5 py-3 text-[11px] leading-relaxed text-[#9aa8a2]">
+      <p className="border-t border-[var(--glass-edge)] px-5 py-3 text-[11px] leading-relaxed text-[#9aa8a2]">
         Ayah ONLY monitors & proposes. All Clinical Decisions are made by you.
       </p>
+      </div>
     </aside>
   );
 }

@@ -733,7 +733,7 @@ export const AyahPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f8faf8] lg:flex-row">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {showAIDisclaimer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="mx-4 max-w-lg rounded-2xl bg-white p-6 shadow-xl">
@@ -797,6 +797,8 @@ export const AyahPage: React.FC = () => {
         </div>
       )}
 
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6 sm:py-4 lg:px-8">
+        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
       <AyahCommandBoard
         greeting={greeting}
         greetingName={greetingName}
@@ -813,8 +815,8 @@ export const AyahPage: React.FC = () => {
         onResolveDraft={(draft, decision) => void onResolveDraft(draft, decision)}
       />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="border-b border-[#e1e7ef] bg-white px-4 py-3 lg:hidden shrink-0">
+      <div className="clinic-ayah-chat-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="shrink-0 border-b border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-3 lg:hidden">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
           {greeting}, {greetingName}
         </p>
@@ -865,6 +867,8 @@ export const AyahPage: React.FC = () => {
         onConfirmUnichart={() => void onConfirmUnichart()}
         onDismissUnichart={() => setPendingUnichart(null)}
       />
+      </div>
+        </div>
       </div>
 
       <AyahVoicePanel

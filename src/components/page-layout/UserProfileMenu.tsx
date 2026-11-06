@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import clsx from 'clsx';
 import {
   ArrowRightOnRectangleIcon,
   ChevronDownIcon,
   Cog6ToothIcon,
   LockClosedIcon,
+  QuestionMarkCircleIcon,
   RectangleStackIcon,
-  ShareIcon,
   TrashIcon,
   UserCircleIcon,
 } from '@heroicons/react/24/outline';
@@ -29,6 +30,89 @@ interface UserProfileMenuProps {
   displayLabel?: string;
 }
 
+type MenuItemDef = {
+  label: string;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  onClick: () => void;
+  matchPath?: string;
+};
+
+function menuItemIsActive(matchPath: string | undefined, pathname: string, search: string): boolean {
+  if (!matchPath) return false;
+  const [path, query] = matchPath.split('?');
+  if (pathname !== path && !pathname.startsWith(`${path}/`)) return false;
+  if (!query) return true;
+  const expected = new URLSearchParams(query);
+  const current = new URLSearchParams(search);
+  let matches = true;
+  expected.forEach((value, key) => {
+    if (current.get(key) !== value) matches = false;
+  });
+  return matches;
+}
+
+function ProfileAvatar({
+  profileImageUrl,
+  initial,
+  size = 'md',
+}: {
+  profileImageUrl?: string | null;
+  initial: string;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  const sizeClass =
+    size === 'lg' ? 'h-9 w-9 text-sm' : size === 'sm' ? 'h-8 w-8 text-xs' : 'h-9 w-9 text-sm';
+  return (
+    <div
+      className={clsx(
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#427160] font-semibold text-white ring-1 ring-white/90',
+        sizeClass,
+      )}
+    >
+      {profileImageUrl ? (
+        <img src={profileImageUrl} alt="" className="h-full w-full object-cover" />
+      ) : (
+        initial
+      )}
+    </div>
+  );
+}
+
+function AccountMenuRow({
+  item,
+  active,
+}: {
+  item: MenuItemDef;
+  active: boolean;
+}) {
+  const Icon = item.icon;
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={item.onClick}
+      className={clsx(
+        'group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150',
+        active
+          ? 'bg-[#eef6f2] text-[#1a4d4d]'
+          : 'text-[#344256] hover:bg-[#f8fafc]',
+      )}
+    >
+      <span
+        className={clsx(
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors duration-150',
+          active
+            ? 'bg-[#427160] text-white'
+            : 'bg-[#eef4f1] text-anixi-green group-hover:bg-[#e3ede8]',
+        )}
+      >
+        <Icon className="h-4 w-4" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug">{item.label}</span>
+    </button>
+  );
+}
+
 export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
   variant = 'header',
   onNavigate,
@@ -38,6 +122,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
   const { user, logout, practiceSession, joinIntent } = useAuth();
   const { canManageContent, roles } = usePermissions();
   const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -49,7 +134,6 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
       user.accountKind === 'clinic_admin' &&
       user.role === 'doctor');
   const isMarketPartner = joinIntent === 'market_partner' && user?.role === 'staff';
-  const location = useLocation();
   const workspace =
     location.pathname === '/clinic' || location.pathname.startsWith('/clinic/') ? 'clinic' : 'clinical';
   const practiceName = practiceSession?.practice?.tradingName || practiceSession?.practice?.name;
@@ -59,7 +143,6 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
     memberEmail: practiceSession?.member?.email,
     userEmail: user?.email,
   });
-  // The role for the workspace on screen, with the practice, so two roles never blur together.
   const roleSubtitle =
     workspaceRoleSubtitle(roles, workspace, practiceName, {
       isClinician: practiceSession?.member?.isClinician === true,
@@ -85,14 +168,30 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
         : roleSubtitle ||
           (isClinicAdmin ? 'Clinic/Hospital admin' : memberUsesDoctorHonorific(roles) ? 'Physician' : 'Team member'));
 
+  const panelDisplayName =
+    isCaregiver || isClinicAdmin || !memberUsesDoctorHonorific(roles)
+      ? displayName
+      : clinicianDisplayName(displayName);
+
+  const profileImageUrl = user?.role === 'doctor' ? user.profileImageUrl : undefined;
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
-    if (open) document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    if (open) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, [open]);
 
   const close = () => setOpen(false);
@@ -114,22 +213,25 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
     }
   };
 
-  const menuItems = isCaregiver
+  const menuItems: MenuItemDef[] = isCaregiver
     ? [
         {
           label: 'My Profile',
           icon: UserCircleIcon,
           onClick: () => handleNavigate('/caregiver/profile'),
+          matchPath: '/caregiver/profile',
         },
         {
-          label: 'Share Anixi',
-          icon: ShareIcon,
-          onClick: () => handleNavigate('/caregiver/share'),
+          label: 'Support',
+          icon: QuestionMarkCircleIcon,
+          onClick: () => handleNavigate('/caregiver/support'),
+          matchPath: '/caregiver/support',
         },
         {
           label: 'Change Password',
           icon: LockClosedIcon,
           onClick: () => handleNavigate('/caregiver/change-password'),
+          matchPath: '/caregiver/change-password',
         },
       ]
     : isMarketPartner
@@ -138,62 +240,72 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
             label: 'Partner overview',
             icon: UserCircleIcon,
             onClick: () => handleNavigate('/partner'),
+            matchPath: '/partner',
           },
           {
             label: 'Listing profile',
             icon: Cog6ToothIcon,
             onClick: () => handleNavigate('/partner/listing'),
+            matchPath: '/partner/listing',
           },
           {
             label: 'Account',
             icon: Cog6ToothIcon,
             onClick: () => handleNavigate('/partner/account'),
+            matchPath: '/partner/account',
           },
           {
             label: 'Change Password',
             icon: LockClosedIcon,
             onClick: () => handleNavigate('/change-password'),
+            matchPath: '/change-password',
           },
         ]
       : isClinicAdmin
-      ? [
-          ...(canManageContent
-            ? [
-                {
-                  label: 'Content library',
-                  icon: RectangleStackIcon,
-                  onClick: () => handleNavigate('/clinic/content'),
-                },
-              ]
-            : []),
-          {
-            label: 'Clinic settings',
-            icon: Cog6ToothIcon,
-            onClick: () => handleNavigate('/clinic/settings'),
-          },
-          {
-            label: 'Change Password',
-            icon: LockClosedIcon,
-            onClick: () => handleNavigate('/clinic/change-password'),
-          },
-        ]
-      : [
-          {
-            label: 'Professional Profile',
-            icon: UserCircleIcon,
-            onClick: () => handleNavigate('/professional-profile'),
-          },
-          {
-            label: 'Share Anixi',
-            icon: ShareIcon,
-            onClick: () => handleNavigate('/share-anixi'),
-          },
-          {
-            label: 'Change Password',
-            icon: LockClosedIcon,
-            onClick: () => handleNavigate('/change-password'),
-          },
-        ];
+        ? [
+            ...(canManageContent
+              ? [
+                  {
+                    label: 'Content library',
+                    icon: RectangleStackIcon,
+                    onClick: () => handleNavigate('/clinic/programs?tab=content'),
+                    matchPath: '/clinic/programs?tab=content',
+                  },
+                ]
+              : []),
+            {
+              label: 'Clinic settings',
+              icon: Cog6ToothIcon,
+              onClick: () => handleNavigate('/clinic/settings'),
+              matchPath: '/clinic/settings',
+            },
+            {
+              label: 'Change Password',
+              icon: LockClosedIcon,
+              onClick: () => handleNavigate('/clinic/change-password'),
+              matchPath: '/clinic/change-password',
+            },
+          ]
+        : [
+            {
+              label: 'Professional Profile',
+              icon: UserCircleIcon,
+              onClick: () => handleNavigate('/professional-profile'),
+              matchPath: '/professional-profile',
+            },
+            {
+              label: 'Support',
+              icon: QuestionMarkCircleIcon,
+              onClick: () => handleNavigate('/support'),
+              matchPath: '/support',
+            },
+            {
+              label: 'Change Password',
+              icon: LockClosedIcon,
+              onClick: () => handleNavigate('/change-password'),
+              matchPath: '/change-password',
+            },
+          ];
 
   const deleteAccountPath = isCaregiver
     ? '/caregiver/delete-account'
@@ -212,24 +324,29 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
             key={item.label}
             type="button"
             onClick={item.onClick}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/90 transition-colors hover:bg-white/10"
+            className={clsx(
+              'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+              menuItemIsActive(item.matchPath, location.pathname, location.search)
+                ? 'bg-white/20 text-white'
+                : 'text-white/90 hover:bg-white/10',
+            )}
           >
-            <item.icon className="h-5 w-5 shrink-0 opacity-80" />
+            <item.icon className="h-5 w-5 shrink-0 opacity-90" />
             {item.label}
           </button>
         ))}
         <button
           type="button"
           onClick={() => handleNavigate(deleteAccountPath)}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-300 transition-colors hover:bg-red-500/10"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-300 transition-colors hover:bg-red-500/10"
         >
           <TrashIcon className="h-5 w-5 shrink-0" />
-          Delete Account
+          Delete account
         </button>
         <button
           type="button"
           onClick={handleLogout}
-          className="mt-2 flex w-full items-center gap-3 rounded-lg bg-white/10 px-3 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/15"
+          className="mt-2 flex w-full items-center gap-3 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
         >
           <ArrowRightOnRectangleIcon className="h-5 w-5 shrink-0" />
           Sign out
@@ -243,99 +360,82 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 rounded-[8px] px-1.5 py-1 transition-all hover:bg-[#f8fafc]"
+        className={clsx(
+          'flex items-center gap-1.5 rounded-lg border px-1 py-0.5 transition-all duration-200',
+          open
+            ? 'border-[#427160]/25 bg-white shadow-sm'
+            : 'border-transparent hover:bg-[#f8fafc]',
+        )}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Open account menu"
       >
-        <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#427160] text-sm font-semibold text-white">
-          {user?.role === 'doctor' && user.profileImageUrl ? (
-            <img
-              src={user.profileImageUrl}
-              alt=""
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            initial
-          )}
-        </div>
+        <ProfileAvatar profileImageUrl={profileImageUrl} initial={initial} size="md" />
         <div className="hidden min-w-0 text-left lg:block">
-          <p className="max-w-[140px] truncate text-sm font-semibold text-[#0a0a0a]">
-            {headerLabel}
-          </p>
+          <p className="max-w-[140px] truncate text-sm font-semibold text-[#0E2340]">{headerLabel}</p>
           <p className="max-w-[140px] truncate text-xs text-[#65758b]">{headerSubtitle}</p>
         </div>
         <ChevronDownIcon
-          className={`h-4 w-4 text-[#65758b] transition-transform ${open ? 'rotate-180' : ''}`}
+          className={clsx('h-4 w-4 shrink-0 text-[#65758b] transition-transform duration-200', open && 'rotate-180')}
+          aria-hidden
         />
       </button>
 
-      {open && (
+      {open ? (
         <div
-          className="absolute right-0 z-50 mt-2 w-72 origin-top-right overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl shadow-gray-200/50"
+          className="absolute right-0 z-50 mt-1.5 w-56 origin-top-right overflow-hidden rounded-xl border border-[#e1e7ef] bg-white shadow-xl shadow-gray-200/60 animate-portal-fade-in"
           role="menu"
+          aria-label="Account menu"
         >
-          <div className="border-b border-gray-100 bg-gradient-to-br from-anixi-green/5 to-transparent px-4 py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-anixi-green text-base font-semibold text-white">
-                {user?.role === 'doctor' && user.profileImageUrl ? (
-                  <img
-                    src={user.profileImageUrl}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
+          <div className="border-b border-[#eef2f6] bg-[#f8fafc] px-3 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <ProfileAvatar profileImageUrl={profileImageUrl} initial={initial} size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-[#0E2340]">{panelDisplayName}</p>
+                <p className="truncate text-[11px] text-[#65758b]">{email}</p>
+                {practiceName && !isCaregiver && !isMarketPartner ? (
+                  <p className="truncate text-[10px] font-medium uppercase tracking-wide text-anixi-green/90">
+                    {practiceName}
+                  </p>
                 ) : (
-                  initial
+                  <p className="truncate text-[10px] text-[#94a3b8]">{headerSubtitle}</p>
                 )}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate font-sans text-sm font-semibold text-gray-900">
-                  {isCaregiver || isClinicAdmin || !memberUsesDoctorHonorific(roles)
-                    ? displayName
-                    : clinicianDisplayName(displayName)}
-                </p>
-                <p className="truncate text-xs text-gray-500">{email}</p>
               </div>
             </div>
           </div>
 
-          <div className="p-1.5">
+          <div className="bg-white p-1">
             {menuItems.map((item) => (
-              <button
+              <AccountMenuRow
                 key={item.label}
-                type="button"
-                role="menuitem"
-                onClick={item.onClick}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-700 transition-colors hover:bg-gray-50"
-              >
-                <item.icon className="h-5 w-5 shrink-0 text-gray-400" />
-                {item.label}
-              </button>
+                item={item}
+                active={menuItemIsActive(item.matchPath, location.pathname, location.search)}
+              />
             ))}
           </div>
 
-          <div className="border-t border-gray-100 p-1.5">
+          <div className="border-t border-[#eef2f6] bg-white p-1">
             <button
               type="button"
               role="menuitem"
               onClick={() => handleNavigate(deleteAccountPath)}
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-red-600 transition-colors hover:bg-red-50"
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-medium text-red-600 transition-colors hover:bg-red-50"
             >
-              <TrashIcon className="h-5 w-5 shrink-0" />
-              Delete Account
+              <TrashIcon className="h-4 w-4 shrink-0 text-red-400" aria-hidden />
+              Delete account
             </button>
             <button
               type="button"
               role="menuitem"
-              onClick={handleLogout}
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-50"
+              onClick={() => void handleLogout()}
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-medium text-[#65758b] transition-colors hover:bg-[#f8fafc] hover:text-[#344256]"
             >
-              <ArrowRightOnRectangleIcon className="h-5 w-5 shrink-0 text-gray-400" />
+              <ArrowRightOnRectangleIcon className="h-4 w-4 shrink-0" aria-hidden />
               Sign out
             </button>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 };

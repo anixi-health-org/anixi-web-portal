@@ -304,7 +304,7 @@ export function AyahWorkspace({
     <div
       className={clsx(
         'flex min-h-0 min-w-0 flex-1 flex-col',
-        isClinicSurface ? 'bg-transparent' : 'bg-[#f7f6f3]',
+        'bg-transparent',
       )}
     >
       <input

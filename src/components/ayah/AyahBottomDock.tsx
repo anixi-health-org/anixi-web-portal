@@ -9,7 +9,6 @@ type Props = {
   placeholder?: string;
   typewriterPhrases?: string[];
   hint?: string;
-  label?: string;
   className?: string;
 };
 
@@ -21,22 +20,11 @@ export function AyahBottomDock({
   placeholder = 'Message Ayah…',
   typewriterPhrases,
   hint,
-  label = 'Context for Ayah',
   className,
 }: Props) {
   return (
-    <div
-      className={clsx(
-        'shrink-0 border-t border-[var(--glass-edge)] bg-[var(--glass-bg-subtle)] px-4 py-3 sm:px-5 sm:py-4',
-        className,
-      )}
-    >
+    <div className={clsx('shrink-0 px-4 py-3 sm:px-5 sm:py-4', className)}>
       <div className="mx-auto w-full max-w-3xl">
-        {label ? (
-          <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wide text-[#65758b]">
-            {label}
-          </p>
-        ) : null}
         <AyahComposer
           input={value}
           onInputChange={onChange}
@@ -47,7 +35,7 @@ export function AyahBottomDock({
           compact
           hideSubmit
           onBlur={(text) => onCommit?.(text)}
-          className="w-full [&_textarea]:!max-h-32 [&_textarea]:!min-h-[2.75rem] [&_textarea]:!py-2.5"
+          className="w-full [&_textarea]:!max-h-36 [&_textarea]:!min-h-[3.5rem] [&_textarea]:!py-3"
         />
         {hint ? <p className="mt-2 text-center text-xs text-[#65758b]">{hint}</p> : null}
       </div>

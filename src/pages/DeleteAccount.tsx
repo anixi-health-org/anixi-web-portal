@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useNavigateWithFallback } from '../hooks/useNavigateWithFallback';
 import { useNavigate } from 'react-router-dom';
+import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
+import { PageShell } from '../components/page-layout';
+import { useNavigateWithFallback } from '../hooks/useNavigateWithFallback';
 import { useAuth } from '../hooks/useAuth';
 import { usesClinicAdminPortal } from '../lib/doctorAccess';
 import { isDjangoAuthOnly } from '../lib/runtimeConfig';
@@ -23,7 +25,7 @@ const DeleteAccount: React.FC = () => {
 
   const handleDelete = async () => {
     const confirmed = window.confirm(
-      'Are you sure you want to permanently delete your account? Clinical invoices and appointment records may be retained for legal periods as described in our privacy notice.'
+      'Are you sure you want to permanently delete your account? Clinical invoices and appointment records may be retained for legal periods as described in our privacy notice.',
     );
     if (!confirmed) return;
     setLoading(true);
@@ -46,42 +48,51 @@ const DeleteAccount: React.FC = () => {
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
-      <div className="bg-anixi-card border border-gray-200 rounded-lg p-6 shadow-sm">
-        <h2 className="text-2xl font-bold mb-4">Delete Account</h2>
-        <p className="text-gray-600 mb-4">
-          Clicking the button below will permanently delete your portal account and profile data.
-        </p>
-        <div className="mb-6 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-medium">POPIA &amp; clinical record retention</p>
-          <p className="mt-2">
-            Invoices, appointment records, and clinical documents linked to patient care may be
-            retained for periods required by law, regulation, or legitimate clinical audit - even
-            after your account is deleted. See our{' '}
-            <Link to="/privacy" className="font-medium text-anixi-green underline">
-              privacy notice
-            </Link>{' '}
-            for details and how to exercise your POPIA rights.
-          </p>
-        </div>
-        {error && <div className="text-red-600 mb-4">{error}</div>}
-        <div className="flex gap-3">
-          <button
-            onClick={handleDelete}
-            disabled={loading}
-            className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-60"
-          >
-            {loading ? 'Deleting…' : 'Delete Account'}
-          </button>
-          <button
-            onClick={() => navigateBack(homePath)}
-            className="px-4 py-2 bg-gray-100 text-gray-800 rounded-md hover:bg-gray-200"
-          >
-            Cancel
-          </button>
+    <PageShell maxWidth="default">
+      <div className="clinic-panel overflow-hidden">
+        <ClinicPanelHeader
+          eyebrow="Account"
+          title="Delete account"
+          description="Permanently remove your portal login and profile. This cannot be undone."
+        />
+        <div className="space-y-5 p-4 sm:p-6">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="font-semibold">POPIA &amp; clinical record retention</p>
+            <p className="mt-2 leading-relaxed">
+              Invoices, appointment records, and clinical documents linked to patient care may be retained for
+              periods required by law, regulation, or legitimate clinical audit — even after your account is
+              deleted. See our{' '}
+              <Link to="/privacy" className="font-semibold text-anixi-green underline">
+                privacy notice
+              </Link>{' '}
+              for details and how to exercise your POPIA rights.
+            </p>
+          </div>
+
+          {error ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>
+          ) : null}
+
+          <div className="flex flex-col gap-3 border-t border-[var(--glass-edge)] pt-5 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={loading}
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-red-600 px-5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+            >
+              {loading ? 'Deleting…' : 'Delete account'}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateBack(homePath)}
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-[#e1e7ef] bg-white px-5 text-sm font-semibold text-[#344256] transition hover:border-anixi-green/40 hover:text-anixi-green"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 };
 

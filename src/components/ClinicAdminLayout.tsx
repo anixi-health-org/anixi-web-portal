@@ -1,12 +1,11 @@
 import {
   Bars3Icon,
+  BeakerIcon,
   CalendarDaysIcon,
   BanknotesIcon,
   ChartBarIcon,
-  ClipboardDocumentListIcon,
   Cog6ToothIcon,
   DocumentTextIcon,
-  BookOpenIcon,
   HomeIcon,
   IdentificationIcon,
   LifebuoyIcon,
@@ -62,6 +61,7 @@ const NAV_SECTION_ORDER: NavSectionId[] = ['today', 'care', 'business', 'admin']
 /** Daily workflow first, then roster/AI, billing/analytics, compliance last. */
 const mainNav: NavItem[] = [
   { section: 'today', name: 'Overview', href: '/clinic', icon: HomeIcon },
+  { section: 'today', name: 'Ayah', href: '/clinic/ayah', icon: SparklesIcon },
   {
     section: 'today',
     name: 'Schedule & Appointments',
@@ -90,13 +90,11 @@ const mainNav: NavItem[] = [
     icon: UsersIcon,
     requires: 'managePatients',
   },
-  { section: 'care', name: 'Ayah', href: '/clinic/ayah', icon: SparklesIcon },
   {
     section: 'care',
-    name: 'Content library',
-    href: '/clinic/content',
-    icon: BookOpenIcon,
-    requires: 'manageContent',
+    name: 'Screening & programs',
+    href: '/clinic/programs',
+    icon: BeakerIcon,
   },
   {
     section: 'care',
@@ -105,25 +103,11 @@ const mainNav: NavItem[] = [
     icon: UserGroupIcon,
     requires: 'manageMembers',
   },
-  // Access per role is enforced by the nursing API; the page shows only permitted tabs.
-  {
-    section: 'care',
-    name: 'Agency nurses',
-    href: '/clinic/nursing',
-    icon: IdentificationIcon,
-  },
   {
     section: 'business',
-    name: 'Invoices',
-    href: '/clinic/invoices',
+    name: 'Invoices & claims',
+    href: '/clinic/billing',
     icon: BanknotesIcon,
-    requires: 'viewBilling',
-  },
-  {
-    section: 'business',
-    name: 'Claims',
-    href: '/clinic/claims',
-    icon: ClipboardDocumentListIcon,
     requires: 'viewBilling',
   },
   {
@@ -213,7 +197,7 @@ const ClinicAdminShell: React.FC = () => {
         if (contentCreatorOnly) {
           return (
             item.href === '/clinic' ||
-            item.href === '/clinic/content' ||
+            item.href === '/clinic/programs' ||
             item.href === '/clinic/ayah'
           );
         }
@@ -244,6 +228,18 @@ const ClinicAdminShell: React.FC = () => {
   const isActive = (path: string) => {
     if (path === '/clinic') {
       return location.pathname === '/clinic';
+    }
+    if (path === '/clinic/programs') {
+      return (
+        location.pathname === '/clinic/programs' ||
+        location.pathname.startsWith('/clinic/screenings/')
+      );
+    }
+    if (path === '/clinic/billing') {
+      return (
+        location.pathname === '/clinic/billing' ||
+        location.pathname.startsWith('/clinic/invoices/')
+      );
     }
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };

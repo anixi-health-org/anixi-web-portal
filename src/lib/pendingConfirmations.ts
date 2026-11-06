@@ -9,5 +9,6 @@ export function pendingConfirmationAppointments(appointments: Appointment[]): Ap
 }
 
 export function appointmentsPageHref(focusPending?: boolean): string {
-  return focusPending ? `/appointments?focus=${APPOINTMENTS_FOCUS_PENDING}` : '/appointments';
+  const base = '/patients?tab=appointments';
+  return focusPending ? `${base}&focus=${APPOINTMENTS_FOCUS_PENDING}` : base;
 }

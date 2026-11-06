@@ -112,7 +112,7 @@ const ScreeningDayDetailPage: React.FC = () => {
   return (
     <PageShell>
       <Link
-        to="/screenings"
+        to="/clinic/programs?tab=screenings"
         className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#65758b] hover:text-anixi-green"
       >
         <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />

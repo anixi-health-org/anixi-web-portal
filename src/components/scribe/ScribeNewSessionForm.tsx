@@ -215,7 +215,6 @@ export function ScribeNewSessionForm({ templates, defaultKey, onCreated }: Props
         onChange={setContextNotes}
         typewriterPhrases={SCRIBE_CONTEXT_PHRASES}
         placeholder="Reason for visit, results to review, or exam findings you want in the note…"
-        hint="Saved with this session · Ayah weaves this into the note"
       />
 
       <ScribeSetupFooter

@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import AppointmentsPage from './pages/AppointmentsPage';
+import ClinicalWorkPage from './pages/ClinicalWorkPage';
 import { Dashboard } from './pages/Dashboard';
 import AyahPage from './pages/AyahPage';
 import ScribePage from './pages/ScribePage';
@@ -26,7 +26,6 @@ import { CaregiverSupportPage } from './pages/caregiver/CaregiverSupportPage';
 import { CaregiverSharePage } from './pages/caregiver/CaregiverSharePage';
 import { PatientProfile } from './pages/PatientProfile';
 import { PatientFullDetailsPage } from './pages/PatientFullDetailsPage';
-import { Patients } from './pages/Patients';
 import DelegateAccept from './pages/DelegateAccept';
 import ProfessionalProfile from './pages/Profile';
 import PracticeSettingsPage from './pages/PracticeSettingsPage';
@@ -62,19 +61,15 @@ import ClinicAdminPatientAccountPage from './pages/clinic/ClinicAdminPatientAcco
 import ClinicAdminMemberAccountPage from './pages/clinic/ClinicAdminMemberAccountPage';
 import ClinicAdminSettingsPage from './pages/clinic/ClinicAdminSettingsPage';
 import ClinicAdminSchedulePage from './pages/clinic/ClinicAdminSchedulePage';
-import ClinicAdminInvoicesPage from './pages/clinic/ClinicAdminInvoicesPage';
-import ClinicAdminClaimsPage from './pages/clinic/ClinicAdminClaimsPage';
+import ClinicProgramsHubPage from './pages/clinic/ClinicProgramsHubPage';
+import ClinicBillingHubPage from './pages/clinic/ClinicBillingHubPage';
 import ClinicAdminQueuePage from './pages/clinic/ClinicAdminQueuePage';
 import ClinicAdminRoomsPage from './pages/clinic/ClinicAdminRoomsPage';
 import ClinicRoomDetailPage from './pages/clinic/ClinicRoomDetailPage';
 import ClinicAdminReportsPage from './pages/clinic/ClinicAdminReportsPage';
 import ClinicAdminAuditLogPage from './pages/clinic/ClinicAdminAuditLogPage';
-import NursingAgenciesPage from './pages/NursingAgenciesPage';
-import ReferralsPage from './pages/ReferralsPage';
-import ScreeningDaysPage from './pages/ScreeningDaysPage';
+import InvoicesReferralsPage from './pages/InvoicesReferralsPage';
 import ScreeningDayDetailPage from './pages/ScreeningDayDetailPage';
-import ContentLibraryPage from './pages/ContentLibraryPage';
-import { ContentPermissionRoute } from './components/ContentPermissionRoute';
 import { ClinicOperationalSettingsGate } from './components/ClinicOperationalSettingsGate';
 import EmployerDashboardPage from './pages/employer/EmployerDashboardPage';
 import { EmployerRoute } from './components/EmployerRoute';
@@ -95,7 +90,6 @@ import WearableDataPage from './pages/WearableDataPage';
 import { PatientPrescriptionsPage } from './pages/PatientPrescriptionsPage';
 import { PatientFormsPage } from './pages/PatientFormsPage';
 import PostConsultPage from './pages/PostConsultPage';
-import InvoicesPage from './pages/InvoicesPage';
 import InvoiceCreate from './pages/InvoiceCreate';
 import InvoiceDetails from './pages/InvoiceDetails';
 import PrintDocumentsPage from './pages/PrintDocumentsPage';
@@ -117,6 +111,16 @@ const SignUpRedirect: React.FC = () => {
     ? `/register?role=patient&ref=${encodeURIComponent(ref)}`
     : '/register?role=patient';
   return <Navigate to={target} replace />;
+};
+
+const ScreeningDayLegacyRedirect: React.FC = () => {
+  const { eventId } = useParams<{ eventId: string }>();
+  return (
+    <Navigate
+      to={eventId ? `/clinic/screenings/${eventId}` : '/clinic/programs?tab=screenings'}
+      replace
+    />
+  );
 };
 
 function App() {
@@ -250,26 +254,47 @@ function App() {
               }
             />
             <Route
-              path="invoices"
+              path="billing"
               element={
                 <ClinicPermissionGate requires="viewBilling">
-                  <ClinicAdminInvoicesPage />
+                  <ClinicBillingHubPage />
+                </ClinicPermissionGate>
+              }
+            />
+            <Route
+              path="invoices"
+              element={<Navigate to="/clinic/billing?tab=invoices" replace />}
+            />
+            <Route
+              path="invoices/:invoiceId"
+              element={
+                <ClinicPermissionGate requires="viewBilling">
+                  <InvoiceDetails />
                 </ClinicPermissionGate>
               }
             />
             <Route
               path="claims"
-              element={
-                <ClinicPermissionGate requires="viewBilling">
-                  <ClinicAdminClaimsPage />
-                </ClinicPermissionGate>
-              }
+              element={<Navigate to="/clinic/billing?tab=claims" replace />}
             />
             <Route
               path="queue"
               element={
                 <ClinicPermissionGate requires="manageAppointments">
                   <ClinicAdminQueuePage />
+                </ClinicPermissionGate>
+              }
+            />
+            <Route path="programs" element={<ClinicProgramsHubPage />} />
+            <Route
+              path="screenings"
+              element={<Navigate to="/clinic/programs?tab=screenings" replace />}
+            />
+            <Route
+              path="screenings/:eventId"
+              element={
+                <ClinicPermissionGate requires="manageAppointments">
+                  <ScreeningDayDetailPage />
                 </ClinicPermissionGate>
               }
             />
@@ -297,7 +322,7 @@ function App() {
                 </ClinicPermissionGate>
               }
             />
-            <Route path="nursing" element={<NursingAgenciesPage />} />
+            <Route path="nursing" element={<Navigate to="/clinic/programs?tab=nursing" replace />} />
             <Route
               path="audit"
               element={
@@ -306,14 +331,7 @@ function App() {
                 </ClinicPermissionGate>
               }
             />
-            <Route
-              path="content"
-              element={
-                <ContentPermissionRoute>
-                  <ContentLibraryPage />
-                </ContentPermissionRoute>
-              }
-            />
+            <Route path="content" element={<Navigate to="/clinic/programs?tab=content" replace />} />
             <Route path="share" element={<Navigate to="/clinic" replace />} />
             <Route path="appointments" element={<Navigate to="/clinic/schedule" replace />} />
             <Route path="calendar" element={<Navigate to="/clinic/schedule" replace />} />
@@ -388,8 +406,8 @@ function App() {
                     <Route path="/patient-profile/:patientId/wearable" element={<WearableDataPage />} />
                     <Route path="/patient-profile/:patientId/prescriptions" element={<PatientPrescriptionsPage />} />
                     <Route path="/patient-profile/:patientId/forms" element={<PatientFormsPage />} />
-                    <Route path="/patients" element={<Patients />} />
-                    <Route path="/appointments" element={<AppointmentsPage />} />
+                    <Route path="/patients" element={<ClinicalWorkPage />} />
+                    <Route path="/appointments" element={<Navigate to="/patients?tab=appointments" replace />} />
                     <Route path="/appointments/:appointmentId" element={<AppointmentSummary />} />
                     <Route path="/appointments/:appointmentId/post-consult" element={<PostConsultPage />} />
                     <Route path="/teleconsult/:appointmentId" element={<TeleconsultPage />} />
@@ -398,10 +416,10 @@ function App() {
                     <Route path="/messages" element={<MessagesPage />} />
                     <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/health-monitor" element={<HealthMonitorPage />} />
-                    <Route path="/invoices" element={<InvoicesPage />} />
-                    <Route path="/referrals" element={<ReferralsPage />} />
-                    <Route path="/screenings" element={<ScreeningDaysPage />} />
-                    <Route path="/screenings/:eventId" element={<ScreeningDayDetailPage />} />
+                    <Route path="/invoices" element={<InvoicesReferralsPage />} />
+                    <Route path="/referrals" element={<Navigate to="/invoices?tab=referrals" replace />} />
+                    <Route path="/screenings" element={<Navigate to="/clinic/programs?tab=screenings" replace />} />
+                    <Route path="/screenings/:eventId" element={<ScreeningDayLegacyRedirect />} />
                     <Route path="/invoices/new/:appointmentId" element={<InvoiceCreate />} />
                     <Route path="/invoices/:invoiceId" element={<InvoiceDetails />} />
                     <Route path="/appointments/:appointmentId/print-docs" element={<PrintDocumentsPage />} />
