@@ -28,7 +28,8 @@ export const ClinicProgramsHubPage: React.FC = () => {
     if (isOwner || isPracticeManager || can('manageAppointments')) {
       tabs.push({ id: 'screenings', label: 'Screening days' });
     }
-    if (isOwner || isPracticeManager || can('manageContent')) {
+    // Same rule as the server: owners, and anyone with the content permission (administrators have it).
+    if (isOwner || can('manageContent')) {
       tabs.push({ id: 'content', label: 'Content library' });
     }
     tabs.push({ id: 'nursing', label: 'Agency nurses' });
@@ -77,7 +78,7 @@ export const ClinicProgramsHubPage: React.FC = () => {
       <div className="min-w-0">
         {activeTab === 'screenings' ? <ScreeningDaysPage embedded /> : null}
         {activeTab === 'content' ? (
-          contentCreatorOnly || isOwner || isPracticeManager || can('manageContent') ? (
+          contentCreatorOnly || isOwner || can('manageContent') ? (
             <ContentLibraryPage embedded />
           ) : (
             <p className="text-sm text-[#65758b]">You do not have permission to manage community content.</p>
