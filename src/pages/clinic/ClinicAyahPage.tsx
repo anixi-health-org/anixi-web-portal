@@ -1,3 +1,4 @@
+import type { AyahResponse } from '../../lib/ayahResponse';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { AyahWorkspace, type AyahFileUpload } from '../../components/ayah/AyahWorkspace';
@@ -369,6 +370,7 @@ export default function ClinicAyahPage() {
       const controller = new AbortController();
       abortRef.current = controller;
       let accumulated = '';
+      let card: AyahResponse | null = null;
 
       try {
         await streamAskAnixi({
@@ -388,6 +390,9 @@ export default function ClinicAyahPage() {
               prev.map((m) => (m.id === assistantId ? { ...m, content: visible } : m)),
             );
           },
+          onResponse: (response) => {
+            card = response;
+          },
         });
 
         const visible = formatAyahReply(accumulated);
@@ -396,9 +401,12 @@ export default function ClinicAyahPage() {
             m.id === assistantId
               ? {
                   ...m,
-                  content:
-                    visible.trim() ||
-                    'I finished looking, but had nothing to add. Try a quick action or ask again.',
+                  // A structured answer replaces the words Ayah said while looking.
+                  response: card,
+                  content: card
+                    ? visible
+                    : visible.trim() ||
+                      'I finished looking, but had nothing to add. Try a quick action or ask again.',
                 }
               : m,
           ),
