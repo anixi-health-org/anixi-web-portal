@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -341,24 +342,35 @@ export const ClinicAppointmentSheet: React.FC<Props> = ({ appointment, onClose, 
     onChanged('Invoice created.');
   };
 
-  return (
-    <>
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
+
+  const sheet = (
+    <div
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-[#0E2340]/50 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      role="presentation"
+    >
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2340]/35 p-0 backdrop-blur-md sm:items-center sm:p-8"
-        onClick={onClose}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') onClose();
-        }}
-        role="presentation"
+        className="flex max-h-[min(100vh,920px)] w-full max-w-6xl flex-col overflow-hidden rounded-t-2xl border border-[#e1e7ef] bg-white shadow-2xl sm:max-h-[92vh] sm:min-h-[36rem] sm:rounded-[28px]"
+        onMouseDown={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="clinic-appointment-title"
       >
-        <div
-          className="glass-panel flex max-h-[100vh] w-full max-w-6xl flex-col overflow-hidden rounded-none shadow-2xl sm:max-h-[92vh] sm:min-h-[40rem] sm:rounded-[28px]"
-          onClick={(event) => event.stopPropagation()}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="clinic-appointment-title"
-        >
-          <header className="glass-header flex items-start justify-between gap-4 px-6 py-5 sm:px-10">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eef2f6] bg-white px-6 py-5 sm:px-10">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8FA0B6]">
                 {practice?.name || 'Clinic diary'}
@@ -734,7 +746,12 @@ export const ClinicAppointmentSheet: React.FC<Props> = ({ appointment, onClose, 
             </div>
           </div>
         </div>
-      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {createPortal(sheet, document.body)}
 
       {invoiceOpen ? (
         <InvoiceModal
