@@ -1,3 +1,4 @@
+import type { AyahResponse } from '../lib/ayahResponse';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -274,6 +275,7 @@ export const AyahPage: React.FC = () => {
       const controller = new AbortController();
       abortRef.current = controller;
       let accumulated = '';
+      let card: AyahResponse | null = null;
 
       try {
         await streamAskAnixi({
@@ -292,6 +294,9 @@ export const AyahPage: React.FC = () => {
               prev.map((m) => (m.id === assistantId ? { ...m, content: visible } : m)),
             );
           },
+          onResponse: (response) => {
+            card = response;
+          },
         });
 
         const visible = formatAyahReply(accumulated);
@@ -300,9 +305,12 @@ export const AyahPage: React.FC = () => {
             m.id === assistantId
               ? {
                   ...m,
-                  content:
-                    visible.trim() ||
-                    'I finished looking, but had nothing to add. Try “Today’s briefing” or ask again.',
+                  // A structured answer replaces the words Ayah said while looking.
+                  response: card,
+                  content: card
+                    ? visible
+                    : visible.trim() ||
+                      'I finished looking, but had nothing to add. Try “Today’s briefing” or ask again.',
                 }
               : m,
           ),

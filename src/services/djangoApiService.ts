@@ -9,6 +9,7 @@
  */
 import { API_BASE, isDjangoApiEnabled as djangoEnabled } from '../lib/runtimeConfig';
 import { parseCompanionStreamLine } from '../lib/companionStreamParse';
+import { parseAyahResponseLine, type AyahResponse } from '../lib/ayahResponse';
 import {
   encodeMediaStorageKey,
   extractMediaStorageKey,
@@ -211,6 +212,8 @@ export async function djangoCompanionStream(params: {
   threadId?: string;
   agentId?: string;
   onChunk: (chunk: string) => void;
+  /** Ayah's structured answer, when she sends one. */
+  onResponse?: (response: AyahResponse) => void;
   signal?: AbortSignal;
 }): Promise<void> {
   if (!enabled()) throw new Error('Django API not configured');
@@ -243,6 +246,11 @@ export async function djangoCompanionStream(params: {
         if (!line.startsWith('data:')) continue;
         const payload = line.slice(5).trim();
         if (payload === '[DONE]') return;
+        const card = parseAyahResponseLine(line);
+        if (card) {
+          params.onResponse?.(card);
+          continue;
+        }
         const text = parseCompanionStreamLine(line);
         if (text) params.onChunk(text);
       }
@@ -254,6 +262,11 @@ export async function djangoCompanionStream(params: {
       if (!line.startsWith('data:')) continue;
       const payload = line.slice(5).trim();
       if (payload === '[DONE]') return;
+      const card = parseAyahResponseLine(line);
+      if (card) {
+        params.onResponse?.(card);
+        continue;
+      }
       const text = parseCompanionStreamLine(line);
       if (text) params.onChunk(text);
     }

@@ -1,3 +1,4 @@
+import { AyahResponseCard } from './AyahResponseCard';
 import {
   ArrowPathIcon,
   BeakerIcon,
@@ -422,7 +423,25 @@ export function AyahWorkspace({
             <div className="mx-auto max-w-2xl space-y-4">
               {messages.map((message) => {
                 const isUser = message.role === 'user';
-                if (!isUser && !message.content && streaming) return null;
+                if (!isUser && !message.content && !message.response && streaming) return null;
+                if (!isUser && message.response) {
+                  return (
+                    <article
+                      key={message.id}
+                      className={ayahMessageClass('flex items-start gap-2.5 justify-start')}
+                    >
+                      <AyahAvatar size="md" className="mt-1 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <AyahResponseCard
+                          response={message.response}
+                          disabled={streaming}
+                          onChoose={(prompt) => onSend(prompt)}
+                        />
+                        <p className="mt-1 px-1 text-[11px] text-[#9aa3ad]">{message.time}</p>
+                      </div>
+                    </article>
+                  );
+                }
                 return (
                   <article
                     key={message.id}
