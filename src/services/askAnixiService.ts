@@ -1,3 +1,4 @@
+import type { AyahResponse } from '../lib/ayahResponse';
 import {
   djangoCompanionStream,
   djangoListDoctorDrafts,
@@ -146,6 +147,8 @@ export async function streamAskAnixi(params: {
   threadId?: string;
   agentId?: string;
   onChunk: (text: string) => void;
+  /** Ayah's structured answer, rendered as a card instead of her streamed text. */
+  onResponse?: (response: AyahResponse) => void;
   signal?: AbortSignal;
 }): Promise<void> {
   // Django path owns the companion stream once REACT_APP_ANIXI_API_URL is set.
@@ -156,6 +159,7 @@ export async function streamAskAnixi(params: {
       threadId: params.threadId,
       agentId: params.agentId,
       onChunk: params.onChunk,
+      onResponse: params.onResponse,
       signal: params.signal,
     });
     return;

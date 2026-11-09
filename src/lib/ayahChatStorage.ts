@@ -1,8 +1,12 @@
+import type { AyahResponse } from './ayahResponse';
+
 export type StoredAyahMessage = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   time: string;
+  /** Ayah's structured answer; when present it is shown instead of the text. */
+  response?: AyahResponse | null;
 };
 
 const STORAGE_PREFIX = 'ayah-doctor-chat-v2';
