@@ -4,9 +4,15 @@ import { useAuth } from '../hooks/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { getDoctorAppointments } from '../services/appointmentService';
 import {
+  ensureDefaultClinicalHours,
   getBookableBlocks,
   getAllSoftBlocks,
 } from '../services/practiceSettingsService';
+import {
+  effectiveBookableBlocksForDay,
+  getPracticeDailySchedule,
+} from '../services/practiceCalendarService';
+import type { PracticeDailySchedule } from '../types';
 import type { Appointment, BookableBlock, SoftBlock } from '../types';
 import { CalendarGridView } from '../components/calendar/CalendarGridView';
 import { DayAgendaView } from '../components/calendar/DayAgendaView';
@@ -55,6 +61,7 @@ const PracticeCalendarPage: React.FC = () => {
   const [clinicHours, setClinicHours] = useState<BookableBlock[]>([]);
   const [softBlocks, setSoftBlocks] = useState<SoftBlock[]>([]);
   const [loadingHours, setLoadingHours] = useState(false);
+  const [dailySchedule, setDailySchedule] = useState<PracticeDailySchedule | null>(null);
 
   const practice = practiceSession?.practice;
   const today = toDateKey(new Date());
@@ -65,6 +72,9 @@ const PracticeCalendarPage: React.FC = () => {
     if (!practice?.id || !user?.id) return;
     setLoadingHours(true);
     try {
+      if (!isClinicEmployedClinician && practice) {
+        await ensureDefaultClinicalHours(practice.id).catch(() => undefined);
+      }
       const [blocks, soft] = await Promise.all([
         getBookableBlocks(practice.id),
         getAllSoftBlocks(practice.id),
@@ -77,11 +87,19 @@ const PracticeCalendarPage: React.FC = () => {
     } finally {
       setLoadingHours(false);
     }
-  }, [practice?.id, user?.id]);
+  }, [isClinicEmployedClinician, practice, user?.id]);
 
   useEffect(() => {
     void loadPracticeSchedule();
   }, [loadPracticeSchedule, calendarReloadToken]);
+
+  useEffect(() => {
+    if (!practice?.id) {
+      setDailySchedule(null);
+      return;
+    }
+    void getPracticeDailySchedule(practice.id, selectedDate).then(setDailySchedule);
+  }, [practice?.id, selectedDate, calendarReloadToken]);
 
   const loadAppointments = useCallback(async () => {
     if (!user?.id) return;
@@ -101,14 +119,12 @@ const PracticeCalendarPage: React.FC = () => {
   }, [loadAppointments, calendarReloadToken]);
 
   const selectedDay = useMemo(() => parseDateKey(selectedDate), [selectedDate]);
-  const selectedDow = selectedDay.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-
   const dayClinicHours = useMemo(
     () =>
-      clinicHours
-        .filter((b) => b.dayOfWeek === selectedDow)
-        .sort((a, b) => a.startTime.localeCompare(b.startTime)),
-    [clinicHours, selectedDow]
+      effectiveBookableBlocksForDay(clinicHours, selectedDay, dailySchedule).sort((a, b) =>
+        a.startTime.localeCompare(b.startTime),
+      ),
+    [clinicHours, dailySchedule, selectedDay],
   );
 
   const dayBlockedTime = useMemo(

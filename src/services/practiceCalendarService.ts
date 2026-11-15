@@ -4,7 +4,8 @@ import {
   djangoGetPracticeScheduleMap,
   djangoSetPracticeDailySchedule,
 } from './djangoApiService';
-import type { PracticeDailySchedule } from '../types';
+import { applyDailyScheduleToBlocks } from './schedulingService';
+import type { BookableBlock, PracticeDailySchedule } from '../types';
 
 const VALID_AVAILABILITY = new Set(['open', 'limited', 'closed']);
 
@@ -96,6 +97,48 @@ export const listPracticeDailySchedules = async (
     return [];
   }
 };
+
+/** Weekly bookable blocks for a calendar day, after one-off exceptions (closed / limited). */
+export function effectiveBookableBlocksForDay(
+  blocks: BookableBlock[],
+  date: Date,
+  dailySchedule?: PracticeDailySchedule | null,
+): BookableBlock[] {
+  const dow = date.getDay() as BookableBlock['dayOfWeek'];
+  const dayBlocks = blocks.filter((block) => block.dayOfWeek === dow && block.active !== false);
+  return applyDailyScheduleToBlocks(dayBlocks, date, dailySchedule);
+}
+
+export async function getPracticeDailySchedulesForDates(
+  practiceId: string,
+  dateKeys: string[],
+): Promise<Record<string, PracticeDailySchedule>> {
+  if (dateKeys.length === 0) return {};
+  const unique = Array.from(new Set(dateKeys));
+  try {
+    const payload = await djangoGetPracticeScheduleMap(practiceId);
+    const daySchedules = payload.daySchedules || {};
+    const out: Record<string, PracticeDailySchedule> = {};
+    for (const date of unique) {
+      const raw = daySchedules[date];
+      const row = parseDailyScheduleRecord(
+        practiceId,
+        date,
+        raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null,
+      );
+      if (row) out[date] = row;
+    }
+    return out;
+  } catch {
+    const entries = await Promise.all(
+      unique.map(async (date) => {
+        const row = await getPracticeDailySchedule(practiceId, date);
+        return row ? ([date, row] as const) : null;
+      }),
+    );
+    return Object.fromEntries(entries.filter((entry): entry is [string, PracticeDailySchedule] => entry != null));
+  }
+}
 
 const toDate = (v: unknown): Date => {
   if (v instanceof Date) return v;
