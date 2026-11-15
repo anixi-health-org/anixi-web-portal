@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowDownTrayIcon,
+  BeakerIcon,
   DocumentTextIcon,
   EyeIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
-import { djangoOpenMediaDocument } from '../../services/djangoApiService';
+import { useNavigate } from 'react-router-dom';
+import { djangoLabReportFromDocument, djangoOpenMediaDocument } from '../../services/djangoApiService';
 import { InlinePanelSkeleton } from '../ui/Skeleton';
 import {
   getPatientMedicalFiles,
@@ -37,6 +39,23 @@ export const PatientMedicalFilesSection: React.FC<Props> = ({
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+  const [readingLabs, setReadingLabs] = useState<string | null>(null);
+
+  // Lab PDFs become a report a clinician checks on the Lab results page before anything is saved.
+  const readLabResults = async (file: PatientUploadedFile) => {
+    setReadingLabs(file.id);
+    setError(null);
+    try {
+      const report = await djangoLabReportFromDocument(file.id);
+      const base = window.location.pathname.startsWith('/clinic') ? '/clinic/labs' : '/labs';
+      navigate(`${base}?report=${report.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read lab results from this file.');
+    } finally {
+      setReadingLabs(null);
+    }
+  };
 
   const load = useCallback(async () => {
     if (!patientId) {
@@ -216,6 +235,17 @@ export const PatientMedicalFilesSection: React.FC<Props> = ({
                     <ArrowDownTrayIcon className="h-4 w-4" />
                     Download
                   </button>
+                  {canUpload && file.category === 'blood_tests' ? (
+                    <button
+                      type="button"
+                      disabled={readingLabs === file.id}
+                      onClick={() => void readLabResults(file)}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#e1e7ef] px-3 text-xs font-semibold text-[#344256] hover:border-anixi-green/40 disabled:opacity-60"
+                    >
+                      <BeakerIcon className="h-4 w-4" />
+                      {readingLabs === file.id ? 'Reading...' : 'Read lab results'}
+                    </button>
+                  ) : null}
                   {canDelete ? (
                     <button
                       type="button"

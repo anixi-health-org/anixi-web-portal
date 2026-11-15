@@ -2,6 +2,7 @@ import {
   Bars3Icon,
   CalendarDaysIcon,
   ArrowTrendingUpIcon,
+  BeakerIcon,
   ChartBarIcon,
   ChatBubbleLeftRightIcon,
   ClipboardDocumentListIcon,
@@ -199,6 +200,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
       },
       { section: 'clinical', name: 'Analytics', href: '/analytics', icon: ChartBarIcon },
       { section: 'clinical', name: 'Outcomes', href: '/outcomes', icon: ArrowTrendingUpIcon },
+      { section: 'clinical', name: 'Lab results', href: '/labs', icon: BeakerIcon },
       {
         section: 'communication',
         name: 'Messages',

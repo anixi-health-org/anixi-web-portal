@@ -68,6 +68,7 @@ import ClinicAdminRoomsPage from './pages/clinic/ClinicAdminRoomsPage';
 import ClinicRoomDetailPage from './pages/clinic/ClinicRoomDetailPage';
 import ClinicAdminReportsPage from './pages/clinic/ClinicAdminReportsPage';
 import PracticeOutcomesPage from './pages/outcomes/PracticeOutcomesPage';
+import LabResultsPage from './pages/labs/LabResultsPage';
 import ClinicAdminAuditLogPage from './pages/clinic/ClinicAdminAuditLogPage';
 import InvoicesReferralsPage from './pages/InvoicesReferralsPage';
 import ScreeningDayDetailPage from './pages/ScreeningDayDetailPage';
@@ -316,6 +317,7 @@ function App() {
               }
             />
             <Route path="outcomes" element={<PracticeOutcomesPage />} />
+            <Route path="labs" element={<LabResultsPage />} />
             <Route
               path="reports"
               element={
@@ -416,6 +418,7 @@ function App() {
                     <Route path="/medical-records" element={<MedicalRecordsPage />} />
                     <Route path="/analytics" element={<AnalyticsPage />} />
                     <Route path="/outcomes" element={<PracticeOutcomesPage />} />
+                    <Route path="/labs" element={<LabResultsPage />} />
                     <Route path="/messages" element={<MessagesPage />} />
                     <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/health-monitor" element={<HealthMonitorPage />} />
