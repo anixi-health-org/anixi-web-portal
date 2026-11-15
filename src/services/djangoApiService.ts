@@ -433,13 +433,17 @@ export async function djangoSaveDoctorDashboard(
   return (await djangoJson<DjangoDashboardWorkspace>(res)) ?? workspace;
 }
 
-export async function djangoResolveDoctorDraft(draftId: string, decision: 'approved' | 'rejected') {
+export async function djangoResolveDoctorDraft(
+  draftId: string,
+  decision: 'approved' | 'rejected',
+  details: { content?: string; reason?: string } = {},
+) {
   if (!enabled()) throw new Error('Django API not configured');
   const headers = await authHeaders();
   const res = await fetch(`${API_BASE}/api/v1/companion/drafts/${draftId}/resolve/`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ decision }),
+    body: JSON.stringify({ decision, ...details }),
   });
   return djangoJson<{
     draftId: string;
@@ -452,6 +456,72 @@ export async function djangoResolveDoctorDraft(draftId: string, decision: 'appro
     sent?: boolean;
     result?: Record<string, unknown> | null;
   }>(res);
+}
+
+export type DraftQuality = {
+  daysBack: number;
+  decided: number;
+  approvedUnchanged: number;
+  approvedEdited: number;
+  rejected: number;
+  unchangedRate: number | null;
+  medianMinutesToDecide: number | null;
+  pending: number;
+};
+
+/** What this clinician did with Ayah's drafts: counted on the server. */
+export async function djangoGetDraftQuality(days = 90): Promise<DraftQuality | null> {
+  if (!enabled()) return null;
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}/api/v1/companion/drafts/quality/?days=${days}`, { headers });
+  return djangoJson<DraftQuality>(res);
+}
+
+export type PracticeOutcomeMonth = {
+  month: string;
+  current: boolean;
+  patients: number;
+  withReadings: number;
+  controlled: number;
+  aboveTarget: number;
+  newlyControlled: number;
+  controlRate: number | null;
+  readingCoverage: number | null;
+};
+
+export type PracticeOutcomeRecord = {
+  practice: { id: string; name: string };
+  condition: string;
+  definition: string;
+  threshold: { systolic: number; diastolic: number };
+  months: PracticeOutcomeMonth[];
+  ayah: Array<{
+    month: string;
+    warriorsOnWhatsApp: number;
+    readingsOnWhatsApp: number;
+    reviewsDrafted: number;
+    reviewsApproved: number;
+    reviewsRejected: number;
+  }>;
+  /** Null when this person may not read the practice's charts. */
+  aboveTarget: Array<{
+    patientId: string;
+    displayName: string;
+    systolic: number;
+    diastolic: number;
+    recordedAt: string;
+    ayah: string;
+    reviewDraftId: string | null;
+  }> | null;
+  drafts: DraftQuality;
+};
+
+/** The practice's blood pressure outcome record, month by month (counted on the server). */
+export async function djangoGetPracticeOutcomes(months = 12): Promise<PracticeOutcomeRecord> {
+  if (!enabled()) throw new Error('Django API not configured');
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}/api/v1/clinical/outcomes/?months=${months}`, { headers });
+  return djangoJson<PracticeOutcomeRecord>(res);
 }
 
 export async function djangoScribeTranscribe(audioBase64: string, mimeType: string) {

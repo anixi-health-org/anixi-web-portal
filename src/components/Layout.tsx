@@ -1,6 +1,7 @@
 import {
   Bars3Icon,
   CalendarDaysIcon,
+  ArrowTrendingUpIcon,
   ChartBarIcon,
   ChatBubbleLeftRightIcon,
   ClipboardDocumentListIcon,
@@ -197,6 +198,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
         badgeTone: 'teal',
       },
       { section: 'clinical', name: 'Analytics', href: '/analytics', icon: ChartBarIcon },
+      { section: 'clinical', name: 'Outcomes', href: '/outcomes', icon: ArrowTrendingUpIcon },
       {
         section: 'communication',
         name: 'Messages',

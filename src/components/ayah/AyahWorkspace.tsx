@@ -33,7 +33,7 @@ import {
   PRACTICE_COMPOSER_PHRASES,
 } from '../../lib/ayahComposerPhrases';
 import { displayUserMessage } from '../../lib/ayahUserMessage';
-import type { DoctorAgentDraft } from '../../services/askAnixiService';
+import type { DoctorAgentDraft, DraftDecisionDetails } from '../../services/askAnixiService';
 import type { UnichartPreview } from '../../services/djangoApiService';
 import { AyahAvatar } from './AyahAvatar';
 import { AyahBriefingContent } from './AyahBriefingContent';
@@ -89,7 +89,11 @@ type Props = {
   onNewConversation?: () => void;
   onFileUpload?: (upload: AyahFileUpload) => void;
   pendingDrafts?: DoctorAgentDraft[];
-  onResolveDraft?: (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => void | Promise<unknown>;
+  onResolveDraft?: (
+    draft: DoctorAgentDraft,
+    decision: 'approved' | 'rejected',
+    details?: DraftDecisionDetails,
+  ) => void | Promise<unknown>;
   scrollRef?: React.RefObject<HTMLDivElement | null>;
   onVoiceMode?: () => void;
   pendingUnichart?: UnichartPreview | null;

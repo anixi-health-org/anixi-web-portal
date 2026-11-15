@@ -3,6 +3,7 @@ import {
   listDoctorPendingDrafts,
   resolveDoctorDraft,
   type DoctorAgentDraft,
+  type DraftDecisionDetails,
 } from '../services/askAnixiService';
 
 /**
@@ -25,9 +26,9 @@ export function useAyahPracticeDrafts(onOutcome: (text: string) => void) {
   }, [loadDrafts]);
 
   const resolveDraft = useCallback(
-    async (draft: DoctorAgentDraft, decision: 'approved' | 'rejected') => {
+    async (draft: DoctorAgentDraft, decision: 'approved' | 'rejected', details?: DraftDecisionDetails) => {
       try {
-        const resolved = await resolveDoctorDraft(draft.id, decision);
+        const resolved = await resolveDoctorDraft(draft.id, decision, details);
         const done = (resolved.payload?.copy as { done?: unknown } | undefined)?.done;
         if (decision === 'approved' && typeof done === 'string') onOutcome(done);
       } catch (err) {
