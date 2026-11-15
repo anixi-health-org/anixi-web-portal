@@ -92,6 +92,12 @@ const mainNav: NavItem[] = [
   },
   {
     section: 'care',
+    name: 'Lab results',
+    href: '/clinic/labs',
+    icon: BeakerIcon,
+  },
+  {
+    section: 'care',
     name: 'Outcomes',
     href: '/clinic/outcomes',
     icon: ArrowTrendingUpIcon,

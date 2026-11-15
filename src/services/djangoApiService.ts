@@ -524,6 +524,100 @@ export async function djangoGetPracticeOutcomes(months = 12): Promise<PracticeOu
   return djangoJson<PracticeOutcomeRecord>(res);
 }
 
+export type LabResultRow = {
+  id: string;
+  analyte: string | null;
+  loinc: string | null;
+  name: string;
+  valueNumeric: number | null;
+  valueComparator: string | null;
+  valueText: string | null;
+  unit: string;
+  referenceLow: number | null;
+  referenceHigh: number | null;
+  referenceText: string | null;
+  flag: 'N' | 'H' | 'L' | 'HH' | 'LL' | 'A' | null;
+  observedAt: string | null;
+  excluded: boolean;
+  edited: boolean;
+};
+
+export type LabReport = {
+  id: string;
+  status: 'pending_review' | 'confirmed' | 'rejected';
+  source: 'pdf' | 'hl7v2' | 'fhir';
+  provider: { code: string; name: string } | null;
+  patientId: string | null;
+  patientName: string | null;
+  patientDetails: { family?: string; given?: string; birthDate?: string; identifiers?: { value: string }[] };
+  matchNote: string | null;
+  accession: string | null;
+  collectedAt: string | null;
+  reportedAt: string | null;
+  documentId: string | null;
+  supersedes: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  abnormal: number;
+  results?: LabResultRow[];
+};
+
+export type LabResultEdit = { id: string; excluded?: boolean; valueNumeric?: string | null; unit?: string };
+
+export type LabConnection = {
+  id: string;
+  provider: { code: string; name: string };
+  channel: 'pdf' | 'hl7v2' | 'fhir';
+  practitionerCode: string;
+  enabled: boolean;
+  lastReceivedAt: string | null;
+  lastError: string | null;
+  inboundPath: string | null;
+  signingSecret?: string;
+};
+
+async function labsRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!enabled()) throw new Error('Django API not configured');
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}/api/v1/labs/${path}`, { ...init, headers });
+  return djangoJson<T>(res);
+}
+
+export const djangoListLabReports = (status = 'pending_review') =>
+  labsRequest<{ pending: number; reports: LabReport[] }>(`reports/?status=${encodeURIComponent(status)}`);
+
+export const djangoGetLabReport = (id: string) => labsRequest<LabReport>(`reports/${id}/`);
+
+export const djangoConfirmLabReport = (
+  id: string,
+  body: { patientId?: string; edits?: LabResultEdit[]; note?: string },
+) => labsRequest<LabReport>(`reports/${id}/confirm/`, { method: 'POST', body: JSON.stringify(body) });
+
+export const djangoRejectLabReport = (id: string, note = '') =>
+  labsRequest<LabReport>(`reports/${id}/reject/`, { method: 'POST', body: JSON.stringify({ note }) });
+
+/** Read results out of a lab PDF already in the Warrior's documents. */
+export const djangoLabReportFromDocument = (documentId: string) =>
+  labsRequest<LabReport>('reports/from-document/', { method: 'POST', body: JSON.stringify({ documentId }) });
+
+export const djangoListLabProviders = () =>
+  labsRequest<{ code: string; name: string; kind: string }[]>('providers/');
+
+export const djangoListLabConnections = (practiceId: string) =>
+  labsRequest<LabConnection[]>(`connections/?practiceId=${encodeURIComponent(practiceId)}`);
+
+export const djangoCreateLabConnection = (body: {
+  practiceId: string;
+  provider: string;
+  channel: LabConnection['channel'];
+  practitionerCode?: string;
+}) => labsRequest<LabConnection>('connections/', { method: 'POST', body: JSON.stringify(body) });
+
+export const djangoUpdateLabConnection = (
+  id: string,
+  body: { enabled?: boolean; practitionerCode?: string; rotateSecret?: boolean },
+) => labsRequest<LabConnection>(`connections/${id}/`, { method: 'PATCH', body: JSON.stringify(body) });
+
 export async function djangoScribeTranscribe(audioBase64: string, mimeType: string) {
   if (!enabled()) throw new Error('Django API not configured');
   const headers = await authHeaders();

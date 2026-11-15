@@ -49,6 +49,8 @@ const ROUTES: RouteEntry[] = [
   { path: '/analytics', screen: 'Analytics' },
   { path: '/outcomes', screen: 'Outcomes' },
   { path: '/clinic/outcomes', screen: 'Outcomes' },
+  { path: '/labs', screen: 'Lab results' },
+  { path: '/clinic/labs', screen: 'Lab results' },
   { path: '/referrals', screen: 'Referrals' },
   { path: '/professional-profile', screen: 'Professional profile' },
   { path: '/practice-settings', screen: 'Practice settings' },
