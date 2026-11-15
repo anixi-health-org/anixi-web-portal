@@ -13,8 +13,6 @@ import { formatAppointmentStatusLabel } from '../../services/appointmentCanonica
 
 const ROW_HEIGHT = 56;
 const TIME_GUTTER = 56;
-/** Keeps a long open day scannable instead of stretching the page. */
-const GRID_MAX_HEIGHT = 620;
 
 const STATUS_STYLES: Record<string, string> = {
   confirmed: 'border-l-emerald-500 bg-emerald-50 text-emerald-900',
@@ -68,11 +66,19 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
   const windows = useMemo(() => clinicWindows(clinicHours), [clinicHours]);
 
   const { startHour, endHour } = useMemo(
-    () => visibleHourRange(windows, appointments),
+    () =>
+      visibleHourRange(windows, appointments, {
+        fallback: windows.length === 0 ? null : { startHour: 8, endHour: 17 },
+        endPaddingMinutes: 30,
+      }),
     [windows, appointments],
   );
 
   const visibleHours = endHour - startHour;
+  const gridScrollMaxHeight = useMemo(
+    () => Math.min(Math.max(visibleHours * ROW_HEIGHT + 16, 280), 900),
+    [visibleHours],
+  );
   const dayStartMin = startHour * 60;
   const dayEndMin = endHour * 60;
   const hours = useMemo(
@@ -170,6 +176,8 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
     );
   }
 
+  const closedEmptyDay = visibleHours === 0;
+
   const hoursSummary =
     windows.length > 0
       ? `Open ${formatMinutesClock(windows[0].start)}–${formatMinutesClock(windows[windows.length - 1].end)}`
@@ -232,10 +240,30 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
         </div>
       </div>
 
+      {closedEmptyDay ? (
+        <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#dfe6e1] bg-[#f8fafc] px-6 py-16 text-center">
+          <p className="text-sm font-semibold text-[#344256]">No clinic hours on this day</p>
+          <p className="mt-2 max-w-sm text-sm text-[#65758b]">
+            The time grid is hidden because you have no working hours set for this weekday.
+            {onManageHours
+              ? ' Set hours in practice settings, or book anyway and times will appear when visits are added.'
+              : ' Visits will still appear here when they are booked.'}
+          </p>
+          {onQuickAdd && (
+            <button
+              type="button"
+              onClick={onQuickAdd}
+              className="mt-5 inline-flex h-10 items-center rounded-full bg-anixi-green px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#365c4f]"
+            >
+              + Book this day
+            </button>
+          )}
+        </div>
+      ) : (
       <div
         ref={gridRef}
         className="overflow-y-auto overscroll-contain rounded-xl border border-[#e1e7ef] bg-[#fafbfc]"
-        style={{ maxHeight: GRID_MAX_HEIGHT }}
+        style={{ maxHeight: gridScrollMaxHeight }}
       >
         <div
           className="relative bg-white"
@@ -363,6 +391,7 @@ export const DayAgendaView: React.FC<DayAgendaViewProps> = ({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 };

@@ -17,6 +17,11 @@ import {
   toDateKey,
   visibleHourRange,
 } from './calendarDateUtils';
+import {
+  effectiveBookableBlocksForDay,
+  getPracticeDailySchedulesForDates,
+} from '../../services/practiceCalendarService';
+import type { PracticeDailySchedule } from '../../types';
 
 const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
@@ -123,6 +128,7 @@ export const CalendarGridView: React.FC<CalendarGridViewProps> = ({
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [softBlocks, setSoftBlocks] = useState<SoftBlock[]>([]);
   const [clinicHours, setClinicHours] = useState<BookableBlock[]>([]);
+  const [dailySchedules, setDailySchedules] = useState<Record<string, PracticeDailySchedule>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -137,20 +143,34 @@ export const CalendarGridView: React.FC<CalendarGridViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appointments, weekStart]);
 
-  const { startHour, endHour } = useMemo(() => {
-    const windows = clinicHours
-      .map((block) => {
+  const weekHourWindows = useMemo(() => {
+    const windows: { start: number; end: number }[] = [];
+    for (let index = 0; index < 7; index += 1) {
+      const day = addDays(weekStart, index);
+      const dayKey = toDateKey(day);
+      const effective = effectiveBookableBlocksForDay(
+        clinicHours,
+        day,
+        dailySchedules[dayKey],
+      );
+      effective.forEach((block) => {
         const start = parseHhmmToMinutes(block.startTime);
         const end = parseHhmmToMinutes(block.endTime);
-        if (start == null || end == null || end <= start) return null;
-        return { start, end };
-      })
-      .filter((window): window is { start: number; end: number } => window != null);
-    return visibleHourRange(windows, weekAppointments, {
-      startHour: FALLBACK_START_HOUR,
-      endHour: FALLBACK_END_HOUR,
-    });
-  }, [clinicHours, weekAppointments]);
+        if (start == null || end == null || end <= start) return;
+        windows.push({ start, end });
+      });
+    }
+    return windows;
+  }, [clinicHours, dailySchedules, weekStart]);
+
+  const { startHour, endHour } = useMemo(
+    () =>
+      visibleHourRange(weekHourWindows, weekAppointments, {
+        fallback: { startHour: FALLBACK_START_HOUR, endHour: FALLBACK_END_HOUR },
+        endPaddingMinutes: 30,
+      }),
+    [weekAppointments, weekHourWindows],
+  );
 
   const visibleHours = endHour - startHour;
   const hours = useMemo(
@@ -185,6 +205,13 @@ export const CalendarGridView: React.FC<CalendarGridViewProps> = ({
       setAppointments(apts);
       setSoftBlocks(blocks.filter((b) => b.doctorId === user.id));
       setClinicHours(hours.filter((b) => b.doctorId === user.id && b.active !== false));
+      if (practiceId) {
+        const keys = Array.from({ length: 7 }, (_, i) => toDateKey(addDays(weekStart, i)));
+        const schedules = await getPracticeDailySchedulesForDates(practiceId, keys);
+        setDailySchedules(schedules);
+      } else {
+        setDailySchedules({});
+      }
     } finally {
       setIsLoading(false);
     }
@@ -209,15 +236,16 @@ export const CalendarGridView: React.FC<CalendarGridViewProps> = ({
   };
 
   const clinicWindowsForDay = (day: Date) => {
-    const dow = day.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-    return clinicHours
-      .filter((b) => b.dayOfWeek === dow)
+    const dayKey = toDateKey(day);
+    const effective = effectiveBookableBlocksForDay(clinicHours, day, dailySchedules[dayKey]);
+    return effective
       .map((b) => {
-        const [sh, sm] = b.startTime.split(':').map(Number);
-        const [eh, em] = b.endTime.split(':').map(Number);
-        return { start: toMinutes(sh || 0, sm || 0), end: toMinutes(eh || 0, em || 0) };
+        const start = parseHhmmToMinutes(b.startTime);
+        const end = parseHhmmToMinutes(b.endTime);
+        if (start == null || end == null || end <= start) return null;
+        return { start, end };
       })
-      .filter((w) => w.end > w.start);
+      .filter((w): w is { start: number; end: number } => w != null);
   };
 
   /** Outside clinic hours - shaded like non-working time on Google Calendar. */
@@ -300,7 +328,7 @@ export const CalendarGridView: React.FC<CalendarGridViewProps> = ({
       ) : (
         <div
           className="overflow-auto overscroll-contain rounded-xl border border-[#e1e7ef] bg-white shadow-sm"
-          style={{ maxHeight: 620 }}
+          style={{ maxHeight: Math.min(Math.max(visibleHours * ROW_HEIGHT + 80, 400), 900) }}
         >
           <div
             className="sticky top-0 z-10 grid border-b border-[#e1e7ef] bg-white"

@@ -125,6 +125,16 @@ export const parseHhmmToMinutes = (hhmm: string | null | undefined): number | nu
   return hours * 60 + minutes;
 };
 
+export type VisibleHourRangeOptions = {
+  /**
+   * When there are no clinic windows and no appointments, use this range.
+   * Pass `null` to signal a closed/empty day (0–0) instead of a generic 08:00–17:00 grid.
+   */
+  fallback?: { startHour: number; endHour: number } | null;
+  startPaddingMinutes?: number;
+  endPaddingMinutes?: number;
+};
+
 /**
  * Hour range a day grid must cover. Visits are included alongside clinic hours
  * so a booking outside the open window is still drawn instead of clipped away.
@@ -132,24 +142,36 @@ export const parseHhmmToMinutes = (hhmm: string | null | undefined): number | nu
 export const visibleHourRange = (
   windows: { start: number; end: number }[],
   appointments: Appointment[] = [],
-  fallback: { startHour: number; endHour: number } = { startHour: 8, endHour: 17 },
+  options: VisibleHourRangeOptions = {},
 ): { startHour: number; endHour: number } => {
+  const {
+    fallback = { startHour: 8, endHour: 17 },
+    startPaddingMinutes = 0,
+    endPaddingMinutes = 30,
+  } = options;
+
   const starts: number[] = windows.map((w) => w.start);
   const ends: number[] = windows.map((w) => w.end);
 
   appointments.forEach((apt) => {
-    if (apt.status === 'cancelled') return;
+    if (apt.status === 'cancelled' || apt.status === 'auto_cancelled') return;
     const start = appointmentStartMinutes(apt);
     if (start == null) return;
     starts.push(start);
     ends.push(start + appointmentDurationMinutes(apt));
   });
 
-  if (starts.length === 0) return fallback;
+  if (starts.length === 0) {
+    if (fallback) return fallback;
+    return { startHour: 0, endHour: 0 };
+  }
 
-  const startHour = Math.max(0, Math.floor(Math.min(...starts) / 60));
-  const endHour = Math.min(24, Math.ceil(Math.max(...ends) / 60));
-  return { startHour, endHour: Math.max(endHour, startHour + 1) };
+  const minStart = Math.min(...starts);
+  const maxEnd = Math.max(...ends);
+  const startHour = Math.max(0, Math.floor((minStart - startPaddingMinutes) / 60));
+  let endHour = Math.min(24, Math.ceil((maxEnd + endPaddingMinutes) / 60));
+  if (endHour <= startHour) endHour = startHour + 1;
+  return { startHour, endHour };
 };
 
 /** Visit length for calendar blocks. Ignore bogus endAt spans (e.g. all-day). */
