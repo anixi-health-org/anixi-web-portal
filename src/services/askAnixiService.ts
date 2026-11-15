@@ -90,7 +90,12 @@ export type DoctorAgentDraft = {
   payload?: Record<string, unknown>;
   patientId?: string;
   appointmentId?: string;
+  /** True when the clinician may reword the text before approving. */
+  editable?: boolean;
 };
+
+/** The clinician's own wording (editable drafts) and why they discarded it. */
+export type DraftDecisionDetails = { content?: string; reason?: string };
 
 export type ResolvedDoctorDraftResult = {
   draftId: string;
@@ -118,6 +123,7 @@ function normalizeDoctorDraft(row: Record<string, unknown>): DoctorAgentDraft {
     payload: (row.payload as Record<string, unknown> | undefined) ?? {},
     patientId: row.patientId != null ? String(row.patientId) : undefined,
     appointmentId: row.appointmentId != null ? String(row.appointmentId) : undefined,
+    editable: row.editable === true,
   };
 }
 
@@ -185,9 +191,10 @@ export async function listDoctorPendingDrafts(): Promise<DoctorAgentDraft[]> {
 export async function resolveDoctorDraft(
   draftId: string,
   decision: 'approved' | 'rejected',
+  details: DraftDecisionDetails = {},
 ): Promise<ResolvedDoctorDraftResult> {
   if (isDjangoApiEnabled()) {
-    const result = await djangoResolveDoctorDraft(draftId, decision);
+    const result = await djangoResolveDoctorDraft(draftId, decision, details);
     return {
       draftId,
       status: result?.status,

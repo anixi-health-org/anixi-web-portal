@@ -3,6 +3,7 @@ import {
   BeakerIcon,
   CalendarDaysIcon,
   BanknotesIcon,
+  ArrowTrendingUpIcon,
   ChartBarIcon,
   Cog6ToothIcon,
   DocumentTextIcon,
@@ -88,6 +89,12 @@ const mainNav: NavItem[] = [
     href: '/clinic/patients',
     icon: UsersIcon,
     requires: 'managePatients',
+  },
+  {
+    section: 'care',
+    name: 'Outcomes',
+    href: '/clinic/outcomes',
+    icon: ArrowTrendingUpIcon,
   },
   {
     section: 'care',

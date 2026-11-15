@@ -29,6 +29,7 @@ import {
   streamAskAnixi,
   type AskAnixiContext,
   type DoctorAgentDraft,
+  type DraftDecisionDetails,
 } from '../services/askAnixiService';
 import {
   parsePatientBulkCsv,
@@ -381,10 +382,11 @@ export const AyahPage: React.FC = () => {
   const onResolveDraft = async (
     draft: DoctorAgentDraft,
     decision: 'approved' | 'rejected',
+    details?: DraftDecisionDetails,
   ) => {
     let resolved: Awaited<ReturnType<typeof resolveDoctorDraft>>;
     try {
-      resolved = await resolveDoctorDraft(draft.id, decision);
+      resolved = await resolveDoctorDraft(draft.id, decision, details);
     } catch (err) {
       // Approving now really books, adds or invites, so a refusal must be visible.
       setMessages((prev) => [

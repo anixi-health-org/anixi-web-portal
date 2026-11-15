@@ -47,6 +47,8 @@ const ROUTES: RouteEntry[] = [
   { path: '/health-monitor', screen: 'Health monitor' },
   { path: '/medical-records', screen: 'Medical records' },
   { path: '/analytics', screen: 'Analytics' },
+  { path: '/outcomes', screen: 'Outcomes' },
+  { path: '/clinic/outcomes', screen: 'Outcomes' },
   { path: '/referrals', screen: 'Referrals' },
   { path: '/professional-profile', screen: 'Professional profile' },
   { path: '/practice-settings', screen: 'Practice settings' },
