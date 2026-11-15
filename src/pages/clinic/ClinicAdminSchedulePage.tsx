@@ -18,6 +18,11 @@ import { ClinicAdminSetupBanner } from '../../components/clinic/ClinicAdminSetup
 import { DayAgendaView } from '../../components/calendar/DayAgendaView';
 import { WeekDayStrip } from '../../components/calendar/WeekDayStrip';
 import { toDateKey, parseDateKey, asDate } from '../../components/calendar/calendarDateUtils';
+import {
+  effectiveBookableBlocksForDay,
+  getPracticeDailySchedule,
+} from '../../services/practiceCalendarService';
+import type { PracticeDailySchedule } from '../../types';
 import { Toast, AppointmentsPageSkeleton } from '../../components/ui';
 import { PageHeader, PageShell } from '../../components/page-layout';
 import { TabBar, TabPill } from '../../components/ui/TabPill';
@@ -122,6 +127,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [selectedDate, setSelectedDate] = useState(toDateKey(new Date()));
+  const [dailySchedule, setDailySchedule] = useState<PracticeDailySchedule | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({
     visible: false,
@@ -155,6 +161,14 @@ export const ClinicAdminSchedulePage: React.FC = () => {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    if (!practiceId) {
+      setDailySchedule(null);
+      return;
+    }
+    void getPracticeDailySchedule(practiceId, selectedDate).then(setDailySchedule);
+  }, [practiceId, selectedDate]);
 
   useEffect(() => {
     if (!toast.visible) return;
@@ -212,16 +226,15 @@ export const ClinicAdminSchedulePage: React.FC = () => {
   );
 
   const doctorHoursForDay = useMemo(() => {
-    const dow = calendarDay.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
     const relevantDoctorIds =
       selectedDoctorId === 'all' ? clinicians.map((clinician) => clinician.uid) : [selectedDoctorId];
-    return bookableBlocks.filter(
-      (block) =>
-        block.dayOfWeek === dow &&
-        block.active !== false &&
-        relevantDoctorIds.includes(block.doctorId),
+    const scoped = bookableBlocks.filter(
+      (block) => block.active !== false && relevantDoctorIds.includes(block.doctorId),
     );
-  }, [bookableBlocks, calendarDay, clinicians, selectedDoctorId]);
+    const effective = effectiveBookableBlocksForDay(scoped, calendarDay, dailySchedule);
+    if (selectedDoctorId === 'all') return effective;
+    return effective.filter((block) => block.doctorId === selectedDoctorId);
+  }, [bookableBlocks, calendarDay, clinicians, dailySchedule, selectedDoctorId]);
 
   const weekDays = useMemo(() => {
     const base = parseDateKey(selectedDate);
