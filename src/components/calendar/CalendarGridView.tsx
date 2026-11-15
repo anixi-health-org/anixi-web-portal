@@ -145,7 +145,8 @@ export const CalendarGridView: React.FC<CalendarGridViewProps> = ({
 
   const weekHourWindows = useMemo(() => {
     const windows: { start: number; end: number }[] = [];
-    for (const day of days) {
+    for (let index = 0; index < 7; index += 1) {
+      const day = addDays(weekStart, index);
       const dayKey = toDateKey(day);
       const effective = effectiveBookableBlocksForDay(
         clinicHours,
