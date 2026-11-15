@@ -87,7 +87,7 @@ const PracticeCalendarPage: React.FC = () => {
     } finally {
       setLoadingHours(false);
     }
-  }, [isClinicEmployedClinician, practice, practice?.id, user?.id]);
+  }, [isClinicEmployedClinician, practice, user?.id]);
 
   useEffect(() => {
     void loadPracticeSchedule();
