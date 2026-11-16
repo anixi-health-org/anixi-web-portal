@@ -86,7 +86,7 @@ function NavLink({
       className={clsx(
         'group flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-[14px] font-medium leading-snug transition-all duration-200',
         active
-          ? 'portal-nav-active text-[#344256]'
+          ? 'portal-nav-active text-white'
           : 'text-white/90 hover:bg-white/15 hover:text-white hover:shadow-sm'
       )}
     >
