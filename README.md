@@ -84,6 +84,8 @@ Copy `.env.example` if present and set:
 REACT_APP_ANIXI_API_URL=http://127.0.0.1:8000
 ```
 
+Optional variables, all listed in `.env.example`: `REACT_APP_TERMS_URL` (terms link on sign-up), `REACT_APP_PATIENT_APP_URL` (patient activation link), `REACT_APP_WEB_APP_URL` and `REACT_APP_WEB_SIGNUP_URL` (links in delegate invite emails).
+
 The portal sends `X-Client: doctor-web` and a JWT from `/api/v1/auth/login/`. Practice role and permissions come from `/api/v1/practices/mine/session/` — the browser does not choose another practice.
 
 Doctor web joins teleconsult at `/teleconsult/:appointmentId`. LiveKit tokens are issued by the Django API, not by a portal Cloud Function.
