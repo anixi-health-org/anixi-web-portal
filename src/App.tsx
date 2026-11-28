@@ -91,6 +91,8 @@ import { PatientMedicalVaultPage } from './pages/PatientMedicalVaultPage';
 import WearableDataPage from './pages/WearableDataPage';
 import { PatientPrescriptionsPage } from './pages/PatientPrescriptionsPage';
 import { PatientFormsPage } from './pages/PatientFormsPage';
+import NursingAgenciesPage from './pages/NursingAgenciesPage';
+import OccupationalHealthPage from './pages/OccupationalHealthPage';
 import PostConsultPage from './pages/PostConsultPage';
 import InvoiceCreate from './pages/InvoiceCreate';
 import InvoiceDetails from './pages/InvoiceDetails';
@@ -419,6 +421,8 @@ function App() {
                     <Route path="/analytics" element={<AnalyticsPage />} />
                     <Route path="/outcomes" element={<PracticeOutcomesPage />} />
                     <Route path="/labs" element={<LabResultsPage />} />
+                    <Route path="/nursing" element={<NursingAgenciesPage />} />
+                    <Route path="/occupational-health" element={<OccupationalHealthPage />} />
                     <Route path="/messages" element={<MessagesPage />} />
                     <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/health-monitor" element={<HealthMonitorPage />} />
