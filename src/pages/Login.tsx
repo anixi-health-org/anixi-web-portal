@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent } from '../components/ui/Card';
 import { Toast } from '../components/ui';
 import { useAuth } from '../hooks/AuthContext';
+import { MfaRequiredError } from '../services/djangoApiService';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { RegisterPrompt } from '../components/auth/AuthLinks';
 import { professionalHomePath, isManagedOrgType } from '../lib/doctorAccess';
@@ -15,7 +16,18 @@ export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const { login, isLoading, isAuthenticated, user, practiceSession, joinIntent, clinicOnboardingComplete } = useAuth();
+  const {
+    login,
+    completeMfaLogin,
+    isLoading,
+    isAuthenticated,
+    user,
+    practiceSession,
+    joinIntent,
+    clinicOnboardingComplete,
+  } = useAuth();
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({
@@ -76,12 +88,18 @@ export const Login: React.FC = () => {
     setSuccess('');
 
     try {
-      const signedIn = await login(email.trim(), password);
+      const signedIn = mfaToken
+        ? await completeMfaLogin(mfaToken, mfaCode)
+        : await login(email.trim(), password);
 
       if (!signedIn) {
         setError('Invalid email or password.');
       }
     } catch (err: unknown) {
+      if (err instanceof MfaRequiredError) {
+        setMfaToken(err.mfaToken);
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Could not sign in. Please try again.';
       if (msg.toLowerCase().includes('access denied') || msg.toLowerCase().includes('register')) {
         setToast({ message: msg, visible: true });
@@ -112,6 +130,37 @@ export const Login: React.FC = () => {
             </div>
           )}
           <form className="space-y-4" onSubmit={handleSubmit}>
+            {mfaToken ? (
+              <div>
+                <label htmlFor="mfa-code" className="block text-sm font-medium text-[#3d4d46]">
+                  Code from your authenticator app
+                </label>
+                <input
+                  id="mfa-code"
+                  name="mfa-code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  autoFocus
+                  className={inputClassName}
+                  placeholder="6-digit code or a recovery code"
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="mt-2 text-sm font-semibold text-anixi-green hover:underline"
+                  onClick={() => {
+                    setMfaToken(null);
+                    setMfaCode('');
+                    setError('');
+                  }}
+                >
+                  Use a different account
+                </button>
+              </div>
+            ) : (
+              <>
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-[#3d4d46]">
                 Email address
@@ -154,6 +203,8 @@ export const Login: React.FC = () => {
                 </button>
               </div>
             </div>
+              </>
+            )}
             {error ? (
               <div
                 role="alert"
@@ -175,7 +226,7 @@ export const Login: React.FC = () => {
               disabled={isLoading}
               className="mt-1 w-full rounded-xl bg-anixi-green py-3 px-4 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-anixi-green focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isLoading ? 'Signing in…' : 'Sign in'}
+              {isLoading ? 'Signing in…' : mfaToken ? 'Verify code' : 'Sign in'}
             </button>
           </form>
           <div className="mt-6 border-t border-[#eef2ef] pt-5">

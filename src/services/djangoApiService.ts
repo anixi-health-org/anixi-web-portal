@@ -1215,11 +1215,38 @@ export async function djangoLogin(email: string, password: string) {
     headers: { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' },
     body: JSON.stringify({ email, password }),
   });
+  const json = (await res.json()) as Envelope<
+    | { user: Record<string, unknown>; tokens: { access: string; refresh: string } }
+    | { mfaRequired: true; mfaToken: string }
+  >;
+  if (!json.success) throw new Error(formatDjangoError(json.error, 'Login failed'));
+  if ('mfaRequired' in json.data) throw new MfaRequiredError(json.data.mfaToken);
+  localStorage.setItem('anixi_jwt_access', json.data.tokens.access);
+  localStorage.setItem('anixi_jwt_refresh', json.data.tokens.refresh);
+  return json.data;
+}
+
+/** The password was right and the account has an authenticator app: ask for the code next. */
+export class MfaRequiredError extends Error {
+  constructor(public readonly mfaToken: string) {
+    super('Enter the code from your authenticator app.');
+    this.name = 'MfaRequiredError';
+  }
+}
+
+export async function djangoVerifyMfa(mfaToken: string, code: string) {
+  if (!enabled()) throw new Error('Django API not configured');
+  assertApiReachable();
+  const res = await djangoFetch(`${API_BASE}/api/v1/auth/mfa/verify/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' },
+    body: JSON.stringify({ mfaToken, code: code.trim() }),
+  });
   const json = (await res.json()) as Envelope<{
     user: Record<string, unknown>;
     tokens: { access: string; refresh: string };
   }>;
-  if (!json.success) throw new Error(formatDjangoError(json.error, 'Login failed'));
+  if (!json.success) throw new Error(formatDjangoError(json.error, 'That code did not match.'));
   localStorage.setItem('anixi_jwt_access', json.data.tokens.access);
   localStorage.setItem('anixi_jwt_refresh', json.data.tokens.refresh);
   return json.data;
