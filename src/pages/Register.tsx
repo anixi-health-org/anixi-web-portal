@@ -245,7 +245,7 @@ export const Register: React.FC = () => {
                 <span className="text-sm text-gray-600">
                   I accept the{' '}
                   <a
-                    href="/terms"
+                    href={process.env.REACT_APP_TERMS_URL || 'https://anixihealth.com/terms-of-service'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-anixi-green underline hover:text-anixi-green/80"
