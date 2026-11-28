@@ -18,6 +18,7 @@ export type PrescriptionItemField = (typeof PRESCRIPTION_ITEM_FIELDS)[number];
 export type PrescriptionItem = Record<PrescriptionItemField, string>;
 
 export const MAX_PRESCRIPTION_ITEMS = 30;
+export const MAX_PRESCRIPTION_NAME_LENGTH = 255;
 
 const ICD10_RE = /^[A-Z][0-9]{2}(\.[0-9A-Z]{1,4})?$/;
 const NAPPI_RE = /^[0-9]{6,9}(-?[0-9]{1,3})?$/;
@@ -51,6 +52,24 @@ export function removePrescriptionItem(items: readonly PrescriptionItem[], index
 export function addPrescriptionItem(items: readonly PrescriptionItem[]): PrescriptionItem[] {
   if (items.length >= MAX_PRESCRIPTION_ITEMS) return [...items];
   return [...items, emptyPrescriptionItem()];
+}
+
+/**
+ * One medicine per non-empty line. The line becomes the medicine name (trimmed, capped).
+ * The full consult text is stored separately as notes.
+ */
+export function itemsFromPrescriptionText(text: string): PrescriptionItem[] {
+  const items: PrescriptionItem[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (items.length >= MAX_PRESCRIPTION_ITEMS) break;
+    items.push({
+      ...emptyPrescriptionItem(),
+      name: line.slice(0, MAX_PRESCRIPTION_NAME_LENGTH),
+    });
+  }
+  return items;
 }
 
 function isBlankItem(item: PrescriptionItem): boolean {

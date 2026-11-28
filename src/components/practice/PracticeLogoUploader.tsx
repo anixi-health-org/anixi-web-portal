@@ -78,7 +78,7 @@ export const PracticeLogoUploader: React.FC<PracticeLogoUploaderProps> = ({
     try {
       let uploadedUrl: string;
       if (practiceId) {
-        const uploaded = await djangoUploadDocument(file, 'practice-logo', 'logo.jpg');
+        const uploaded = await djangoUploadDocument(file, 'practice-logo', 'logo.jpg', { practiceId });
         await djangoPatchPractice(practiceId, { logoUrl: uploaded.storageKey });
         uploadedUrl = (await djangoResolveMediaUrl(uploaded.url)) ?? uploaded.url;
         await refreshPracticeSession();

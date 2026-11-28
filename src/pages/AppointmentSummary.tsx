@@ -281,6 +281,19 @@ export const AppointmentSummary: React.FC = () => {
           >
             Manage appointment
           </button>
+          {appointment.patientId ? (
+            <button
+              type="button"
+              onClick={() =>
+                navigate(
+                  `/patient-profile/${appointment.patientId}/forms?appointmentId=${encodeURIComponent(appointment.id)}`,
+                )
+              }
+              className="inline-flex h-10 items-center justify-center rounded-[10px] border border-[#e1e7ef] bg-white px-4 text-sm font-semibold text-[#344256] hover:border-anixi-green/40 hover:text-anixi-green"
+            >
+              Fill form
+            </button>
+          ) : null}
         </div>
       </div>
 

@@ -525,7 +525,8 @@ export const AppointmentDetails: React.FC<AppointmentDetailsProps> = ({
         appointment.id,
         scanFile,
         user.id,
-        scanTitle
+        scanTitle,
+        appointment.practiceId ?? practiceSession?.practice?.id,
       );
       setDocuments((prev) => [saved, ...prev]);
       setShowScanModal(false);

@@ -809,14 +809,18 @@ export async function djangoUploadDocument(
     | 'community-post'
     | 'medical-file'
     | 'appointment-document'
-    | 'doctor-credential',
+    | 'doctor-credential'
+    | 'chart-import',
   filename: string,
+  options?: { practiceId?: string | null },
 ): Promise<{ storageKey: string; url: string; mimeType: string; sizeBytes: number; recordId?: string }> {
   if (!enabled()) throw new Error('Django API not configured');
   const token = await resolveAccessToken();
   const form = new FormData();
   form.append('file', file, filename);
   form.append('purpose', purpose);
+  const practiceId = options?.practiceId?.trim();
+  if (practiceId) form.append('practiceId', practiceId);
   const res = await fetch(`${API_BASE}/api/v1/documents/upload/`, {
     method: 'POST',
     headers: {
