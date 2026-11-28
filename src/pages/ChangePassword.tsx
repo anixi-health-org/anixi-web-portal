@@ -5,6 +5,7 @@ import { PageHeader, PageShell } from '../components/page-layout';
 import { useNavigateWithFallback } from '../hooks/useNavigateWithFallback';
 import { useAuth } from '../hooks/useAuth';
 import { djangoChangePassword } from '../services/djangoApiService';
+import TwoStepSignInCard from '../components/account/TwoStepSignInCard';
 
 const MIN_PASSWORD_LENGTH = 10;
 
@@ -196,6 +197,7 @@ const ChangePassword: React.FC = () => {
           </form>
         </div>
       </div>
+      <TwoStepSignInCard />
     </PageShell>
   );
 };
