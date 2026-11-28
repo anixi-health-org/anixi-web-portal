@@ -130,6 +130,8 @@ const doctor = user?.role === 'doctor' ? user : null;
   const [icd10Code, setIcd10Code] = useState('');
   const [icd10Custom, setIcd10Custom] = useState('');
   const [isSavingPrescription, setIsSavingPrescription] = useState(false);
+  // The note action already saved for this exact text, so a retry only redoes the Rx draft.
+  const savedPrescriptionActionText = useRef<string | null>(null);
   const [showDoctorLetterModal, setShowDoctorLetterModal] = useState(false);
   const [showTrackedReferralModal, setShowTrackedReferralModal] = useState(false);
   const [doctorLetterDraft, setDoctorLetterDraft] = useState('');
@@ -1035,23 +1037,35 @@ const doctor = user?.role === 'doctor' ? user : null;
     try {
       setIsSavingPrescription(true);
       const text = prescriptionDraft.trim();
-      await appendPostConsultAction('prescription_draft', {
-        title: 'Prescription draft',
-        content: text,
-        metadata: {
-          ...(nappiCode.trim() ? { nappiCode: nappiCode.trim() } : {}),
-          ...(resolvedPrescriptionIcd10 ? { icd10Code: resolvedPrescriptionIcd10 } : {}),
-        },
-      });
+      if (savedPrescriptionActionText.current !== text) {
+        await appendPostConsultAction('prescription_draft', {
+          title: 'Prescription draft',
+          content: text,
+          metadata: {
+            ...(nappiCode.trim() ? { nappiCode: nappiCode.trim() } : {}),
+            ...(resolvedPrescriptionIcd10 ? { icd10Code: resolvedPrescriptionIcd10 } : {}),
+          },
+        });
+        savedPrescriptionActionText.current = text;
+      }
       if (user?.id && appointment?.patientId && appointment.id) {
         const icd = resolvedPrescriptionIcd10.toUpperCase();
         const nappi = nappiCode.trim().toUpperCase();
-        await upsertAppointmentPrescriptionDraft(appointment.patientId, appointment.id, {
-          items: itemsFromPrescriptionText(text),
-          notes: text.slice(0, 4000),
-          icd10Codes: icd && invalidIcd10Codes([icd]).length === 0 ? [icd] : [],
-          nappiCodes: nappi && invalidNappiCodes([nappi]).length === 0 ? [nappi] : [],
-        });
+        try {
+          await upsertAppointmentPrescriptionDraft(appointment.patientId, appointment.id, {
+            items: itemsFromPrescriptionText(text),
+            notes: text.slice(0, 4000),
+            icd10Codes: icd && invalidIcd10Codes([icd]).length === 0 ? [icd] : [],
+            nappiCodes: nappi && invalidNappiCodes([nappi]).length === 0 ? [nappi] : [],
+          });
+        } catch {
+          setToast({
+            visible: true,
+            message: 'Saved to the consult notes, but the prescription draft did not update. Save again to retry.',
+            type: 'error',
+          });
+          return;
+        }
       }
       setToast({ visible: true, message: 'Prescription draft saved.', type: 'success' });
     } catch {

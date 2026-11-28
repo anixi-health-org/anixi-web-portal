@@ -12,3 +12,6 @@ node_modules
 *.log
 .vercel
 .DS_Store
+
+# Graphify local knowledge graph
+graphify-out/
