@@ -90,6 +90,14 @@ describe('prescriptionItems', () => {
     expect(many).toHaveLength(MAX_PRESCRIPTION_ITEMS);
   });
 
+  it('keeps directions with the medicine above instead of making them medicines', () => {
+    const items = itemsFromPrescriptionText('Amlodipine 5 mg\nTake with food\n- Metformin 500 mg\nAvoid alcohol\n');
+    expect(items.map((item) => item.name)).toEqual(['Amlodipine 5 mg', 'Metformin 500 mg']);
+    expect(items[0].instructions).toBe('Take with food');
+    expect(items[1].instructions).toBe('Avoid alcohol');
+    expect(itemsFromPrescriptionText('Take with food')).toHaveLength(0);
+  });
+
   it('formats a printable line', () => {
     expect(formatPrescriptionItemLine(amlodipine)).toBe(
       'Amlodipine 5 mg: 1 tablet once daily for 30 days. Qty 30, 5 repeats. Take in the morning',
