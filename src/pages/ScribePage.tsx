@@ -38,6 +38,7 @@ import { DictationControls } from '../components/clinical/DictationControls';
 import { EvidenceAnswerView, EvidenceAsk } from '../components/evidence/EvidencePanel';
 import { canDoctorStartVideoCall } from '../utils/teleconsult';
 import { AfterVisitTray } from '../components/scribe/AfterVisitTray';
+import { LiveDraftPanel } from '../components/scribe/LiveDraftPanel';
 import { PatientRecordRail } from '../components/scribe/PatientRecordRail';
 import { SourceButton, WhatWasSaid } from '../components/scribe/WhatWasSaid';
 import { useLiveScribe } from '../hooks/useLiveScribe';
@@ -285,6 +286,38 @@ function SessionView({
     [segments],
   );
 
+  const marked = useMemo(() => new Set(session?.markedSegments ?? []), [session?.markedSegments]);
+  const markMoment = useCallback(() => {
+    const last = segments[segments.length - 1];
+    if (!session || !last || marked.has(last.id)) return;
+    void scribeApi
+      .update(session.id, { markedSegments: [...Array.from(marked), last.id] })
+      .then(apply)
+      .catch(() => undefined);
+  }, [session, segments, marked, apply]);
+
+  // Shortcuts while recording: P pauses or resumes, M marks the last line. Ignored while typing.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      const key = event.key.toLowerCase();
+      if (key === 'm' && (live.state === 'recording' || live.state === 'paused')) {
+        event.preventDefault();
+        markMoment();
+      } else if (key === 'p' && live.state === 'recording') {
+        event.preventDefault();
+        live.pause();
+      } else if (key === 'p' && live.state === 'paused') {
+        event.preventDefault();
+        live.resume();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [live, markMoment]);
+
   if (!session) {
     return <p className="text-sm text-[#65758b]">{error ?? 'Loading...'}</p>;
   }
@@ -486,6 +519,17 @@ function SessionView({
               <StopIcon className="h-5 w-5 text-red-600" />
             </button>
           ) : null}
+          {live.state === 'recording' || live.state === 'paused' ? (
+            <button
+              type="button"
+              onClick={markMoment}
+              disabled={!segments.length}
+              title="Mark the last line as important (M). Pause or resume with P."
+              className={clsx(scribeBtnSecondary, scribeBtnSm, 'disabled:opacity-50')}
+            >
+              Mark this moment
+            </button>
+          ) : null}
           <span className="font-mono text-sm tabular-nums text-[#344256]">
             {clock(session.recordedSeconds + live.seconds)}
           </span>
@@ -576,7 +620,13 @@ function SessionView({
               <div className="glass-stat min-h-0 flex-1 rounded-2xl p-4 sm:p-5">
                 <div className="space-y-3">
                   {segments.map((segment) => (
-                    <p key={segment.id} className="text-sm leading-relaxed text-[#1a4d4d]">
+                    <p
+                      key={segment.id}
+                      className={clsx(
+                        'text-sm leading-relaxed text-[#1a4d4d]',
+                        marked.has(segment.id) && 'rounded-md border-l-4 border-[#427160] bg-[#eef4f1] py-1 pl-2',
+                      )}
+                    >
                       <span className="mr-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
                         {speakerLabel(session, segment.speaker)}
                       </span>
@@ -600,10 +650,17 @@ function SessionView({
                 ) : null}
               </div>
             </div>
-            <aside aria-label="Patient record" className="glass-stat h-fit rounded-2xl p-4">
-              <h2 className="mb-3 text-sm font-semibold text-[#344256]">From the record</h2>
-              <PatientRecordRail patientId={session.patientId} />
-            </aside>
+            <div className="space-y-4">
+              {session.mode !== 'dictation' && !recordingLocked ? (
+                <aside aria-label="Ayah's draft so far" className="glass-stat rounded-2xl p-4">
+                  <LiveDraftPanel sessionId={session.id} active={live.state === 'recording'} />
+                </aside>
+              ) : null}
+              <aside aria-label="Patient record" className="glass-stat h-fit rounded-2xl p-4">
+                <h2 className="mb-3 text-sm font-semibold text-[#344256]">From the record</h2>
+                <PatientRecordRail patientId={session.patientId} />
+              </aside>
+            </div>
             </div>
           ) : null}
 
