@@ -36,6 +36,10 @@ import { getDoctorAppointments } from '../services/appointmentService';
 import type { Appointment } from '../types';
 import { DictationControls } from '../components/clinical/DictationControls';
 import { EvidenceAnswerView, EvidenceAsk } from '../components/evidence/EvidencePanel';
+import { canDoctorStartVideoCall } from '../utils/teleconsult';
+import { AfterVisitTray } from '../components/scribe/AfterVisitTray';
+import { PatientRecordRail } from '../components/scribe/PatientRecordRail';
+import { SourceButton, WhatWasSaid } from '../components/scribe/WhatWasSaid';
 import { useLiveScribe } from '../hooks/useLiveScribe';
 import { captureOtherAppWithMic } from '../lib/scribe/otherAppAudio';
 import { djangoRequest, djangoSendCareMessage } from '../services/djangoApiService';
@@ -190,6 +194,7 @@ function SessionView({
   const [sections, setSections] = useState<NoteSection[]>([]);
   const [context, setContext] = useState('');
   const [sent, setSent] = useState(false);
+  const [sourceView, setSourceView] = useState<string[] | null>(null);
 
   const live = useLiveScribe(sessionId, (incoming) => setSegments((prev) => [...prev, ...incoming]));
   const otherAppRef = React.useRef<(() => void) | null>(null);
@@ -256,8 +261,27 @@ function SessionView({
     }
   };
 
+  // Video consultations: Ayah writes the note on the server after the call. Check until it is ready.
+  const waitingForAyah =
+    session?.mode === 'teleconsult' && !session.note?.sections?.length &&
+    ['ready', 'recording', 'paused', 'generating'].includes(session.status);
+  useEffect(() => {
+    if (!waitingForAyah) return;
+    const timer = window.setInterval(() => {
+      void scribeApi.get(sessionId).then((next) => {
+        apply(next);
+        if (next.note?.sections?.length) setTab('note');
+      }).catch(() => undefined);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [waitingForAyah, sessionId, apply]);
+
   const speakers = useMemo(
-    () => Array.from(new Set(segments.map((s) => s.speaker).filter(Boolean))).sort(),
+    // Video calls and settled recordings already say who is who; only unnamed voices need picking.
+    () =>
+      Array.from(
+        new Set(segments.map((s) => s.speaker).filter((sp) => sp && sp !== 'clinician' && sp !== 'patient')),
+      ).sort(),
     [segments],
   );
 
@@ -390,7 +414,15 @@ function SessionView({
         </div>
       ) : null}
 
-      {!needsConsent && !recordingLocked ? (
+      {waitingForAyah ? (
+        <p className="shrink-0 border-b border-[var(--glass-edge)] bg-[#eef4f1] px-4 py-2.5 text-sm text-[#344256] sm:px-5">
+          {session.status === 'generating'
+            ? 'Ayah is writing the note, prescription draft and next steps. This takes about a minute.'
+            : 'Ayah is taking notes in the video call. The note appears here when the call ends.'}
+        </p>
+      ) : null}
+
+      {!needsConsent && !recordingLocked && session.mode !== 'teleconsult' ? (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--glass-edge)] bg-white/30 px-4 py-2.5 sm:gap-3 sm:px-5">
           {live.state === 'recording' ? (
             <button
@@ -496,6 +528,9 @@ function SessionView({
         </div>
       ) : null}
 
+      {live.notice ? (
+        <p className="shrink-0 border-b border-amber-100 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-5">{live.notice}</p>
+      ) : null}
       {live.error || error ? (
         <p className="shrink-0 border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700 sm:px-5">
           {live.error ?? error}
@@ -513,6 +548,7 @@ function SessionView({
 
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
           {tab === 'transcript' ? (
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
             <div className="flex min-h-[min(420px,50vh)] flex-col">
               {speakers.length > 1 ? (
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#65758b]">
@@ -564,9 +600,15 @@ function SessionView({
                 ) : null}
               </div>
             </div>
+            <aside aria-label="Patient record" className="glass-stat h-fit rounded-2xl p-4">
+              <h2 className="mb-3 text-sm font-semibold text-[#344256]">From the record</h2>
+              <PatientRecordRail patientId={session.patientId} />
+            </aside>
+            </div>
           ) : null}
 
           {tab === 'note' ? (
+        <div className={clsx(session.note?.structured && 'grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]')}>
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {sections.length ? (
@@ -604,7 +646,7 @@ function SessionView({
               }
             />
           ) : null}
-          {extras.red_flags && !/^-?\s*none/i.test(extras.red_flags.trim()) ? (
+          {!session.note?.structured && extras.red_flags && !/^-?\s*none/i.test(extras.red_flags.trim()) ? (
             <div className="flex gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-900 ring-1 ring-red-100">
               <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
               <span className="whitespace-pre-wrap">{extras.red_flags}</span>
@@ -615,13 +657,22 @@ function SessionView({
               Record the visit, then choose Write note. Ayah writes it as {templateName}, one heading per section.
             </p>
           ) : null}
+          {session.note?.structured?.summary?.text ? (
+            <p className="rounded-xl bg-[#eef4f1] px-4 py-3 text-sm leading-relaxed text-[#344256]">
+              {session.note.structured.summary.text}{' '}
+              <SourceButton sources={session.note.structured.summary.sources} onOpen={setSourceView} />
+            </p>
+          ) : null}
           {sections.map((section, index) => (
             <div key={section.key}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[#1d2939]">{section.title}</h3>
-                <button type="button" onClick={() => void copy(section.text)} className="text-xs text-[#65758b]">
-                  Copy
-                </button>
+                <div className="flex items-center gap-2">
+                  <SourceButton sources={section.sources} onOpen={setSourceView} />
+                  <button type="button" onClick={() => void copy(section.text)} className="text-xs text-[#65758b]">
+                    Copy
+                  </button>
+                </div>
               </div>
               <textarea
                 value={section.text}
@@ -635,7 +686,7 @@ function SessionView({
               />
             </div>
           ))}
-          {sections.length ? (
+          {sections.length && !session.note?.structured ? (
             <div className="grid gap-3 md:grid-cols-3">
               <Extra
                 title="Follow-up tasks"
@@ -693,11 +744,29 @@ function SessionView({
             </p>
           ) : null}
         </div>
+        {session.note?.structured ? (
+          <aside className="glass-stat h-fit rounded-2xl p-4 xl:sticky xl:top-0">
+            <AfterVisitTray
+              session={session}
+              structured={session.note.structured}
+              onOpenSources={setSourceView}
+              onChanged={() => void scribeApi.get(session.id).then(apply).then(onChanged)}
+            />
+          </aside>
+        ) : null}
+        </div>
           ) : null}
         </div>
       </div>
 
-      {recordingLocked ? null : (
+      <WhatWasSaid
+        sources={sourceView}
+        segments={segments}
+        speakerLabel={(speaker) => speakerLabel(session, speaker)}
+        onClose={() => setSourceView(null)}
+      />
+
+      {recordingLocked || session.mode === 'teleconsult' ? null : (
       <AyahBottomDock
         value={context}
         onChange={setContext}
@@ -1058,27 +1127,35 @@ function TodaySchedule() {
     <div className="border-t border-[var(--glass-edge)] pt-3">
       <h2 className={scribeFieldLabel}>Today</h2>
       <ul className="mt-2 space-y-1">
-        {rows.map((a) => (
-          <li key={a.id}>
-            <button
-              type="button"
-              onClick={() =>
-                navigate(
-                  `/scribe?${new URLSearchParams({
-                    mode: 'in_person',
-                    appointmentId: a.id,
-                    patientId: a.patientId,
-                    patientName: a.patientName,
-                  }).toString()}`,
-                )
-              }
-              className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-sm hover:bg-[#f6f8f7]"
-            >
-              <span className="truncate">{a.patientName}</span>
-              <span className="ml-2 shrink-0 text-xs text-[#65758b]">{a.time}</span>
-            </button>
-          </li>
-        ))}
+        {rows.map((a) => {
+          const video = canDoctorStartVideoCall(a);
+          return (
+            <li key={a.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-[#f6f8f7]">
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-[#344256]">{a.patientName}</span>
+                <span className="text-xs text-[#65758b]">{a.time}{video ? ', video' : ''}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  video
+                    ? navigate(`/teleconsult/${a.id}`)
+                    : navigate(
+                        `/scribe?${new URLSearchParams({
+                          mode: 'in_person',
+                          appointmentId: a.id,
+                          patientId: a.patientId,
+                          patientName: a.patientName,
+                        }).toString()}`,
+                      )
+                }
+                className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#427160] ring-1 ring-[#cfe0d8] hover:bg-white"
+              >
+                {video ? 'Join video' : 'Start'}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
