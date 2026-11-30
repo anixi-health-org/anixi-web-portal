@@ -91,6 +91,7 @@ import { PatientMedicalVaultPage } from './pages/PatientMedicalVaultPage';
 import WearableDataPage from './pages/WearableDataPage';
 import { PatientPrescriptionsPage } from './pages/PatientPrescriptionsPage';
 import { PatientFormsPage } from './pages/PatientFormsPage';
+import PatientRecordPage from './pages/PatientRecordPage';
 import NursingAgenciesPage from './pages/NursingAgenciesPage';
 import OccupationalHealthPage from './pages/OccupationalHealthPage';
 import PostConsultPage from './pages/PostConsultPage';
@@ -412,6 +413,7 @@ function App() {
                     <Route path="/patient-profile/:patientId/wearable" element={<WearableDataPage />} />
                     <Route path="/patient-profile/:patientId/prescriptions" element={<PatientPrescriptionsPage />} />
                     <Route path="/patient-profile/:patientId/forms" element={<PatientFormsPage />} />
+                    <Route path="/patient-profile/:patientId/record" element={<PatientRecordPage />} />
                     <Route path="/patients" element={<ClinicalWorkPage />} />
                     <Route path="/appointments" element={<Navigate to="/patients?tab=appointments" replace />} />
                     <Route path="/appointments/:appointmentId" element={<AppointmentSummary />} />
