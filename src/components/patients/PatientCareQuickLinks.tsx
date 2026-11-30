@@ -10,6 +10,7 @@ import {
   FaceSmileIcon,
   FolderOpenIcon,
   HeartIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 
@@ -123,6 +124,19 @@ export const PatientCareQuickLinks: React.FC<PatientCareQuickLinksProps> = ({
             onClick: openPrescriptions,
             accent: 'hover:border-indigo-200 hover:bg-indigo-50/50',
             iconBg: 'bg-indigo-50 text-indigo-700',
+          } satisfies QuickLink,
+        ]
+      : []),
+    ...(patientId
+      ? [
+          {
+            id: 'record',
+            title: 'Sourced record',
+            description: 'Conditions, allergies, labs and gaps, with sources',
+            icon: ShieldCheckIcon,
+            onClick: () => navigate(`/patient-profile/${patientId}/record`),
+            accent: 'hover:border-teal-200 hover:bg-teal-50/50',
+            iconBg: 'bg-teal-50 text-teal-700',
           } satisfies QuickLink,
         ]
       : []),
