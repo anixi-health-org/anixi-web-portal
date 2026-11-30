@@ -728,6 +728,9 @@ export interface TeleconsultConsent {
     /** Patient agreed to Ayah transcribing the call for the doctor's notes (asked separately). */
     scribe?: boolean;
     scribeAt?: Date;
+    /** The patient agreed in the Anixi app (lobby) to Ayah taking notes during the call. */
+    ayahNotes?: boolean;
+    ayahNotesAt?: Date;
 }
 
 export interface Appointment {

@@ -7,6 +7,9 @@ export interface TeleconsultTokenResult {
   serverUrl: string;
   token: string;
   roomName: string;
+  /** Ayah's listener was sent into the call (the patient agreed in the app). */
+  ayahTakingNotes?: boolean;
+  ayahSessionId?: string | null;
 }
 
 export async function fetchTeleconsultToken(

@@ -2267,7 +2267,13 @@ export async function djangoFetchTeleconsultToken(appointmentId: string) {
     `${API_BASE}/api/v1/appointments/${appointmentId}/teleconsult/token/`,
     { method: 'POST', headers, body: JSON.stringify({}) },
   );
-  return djangoJson<{ serverUrl: string; token: string; roomName: string }>(res);
+  return djangoJson<{
+    serverUrl: string;
+    token: string;
+    roomName: string;
+    ayahTakingNotes?: boolean;
+    ayahSessionId?: string | null;
+  }>(res);
 }
 
 export async function djangoListConversations() {
