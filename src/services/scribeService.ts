@@ -70,6 +70,16 @@ export type ScribeNote = {
   generatedAt?: string;
 };
 
+export type SpecialtyPack = { key: string; name: string; focus: string; exam: string; coding: string };
+
+export type LiveDraft = {
+  keyPoints: string[];
+  stillToAsk: string[];
+  planSoFar: string[];
+  lines: number;
+  updated: boolean;
+};
+
 export type ScribeSession = {
   id: string;
   patientId: string | null;
@@ -81,6 +91,8 @@ export type ScribeSession = {
   templateKey: string;
   contextNotes: string;
   speakerRoles: Record<string, 'clinician' | 'patient' | 'other'>;
+  /** Transcript lines the clinician marked as important during the visit. */
+  markedSegments?: string[];
   note: ScribeNote;
   noteId: string | null;
   recordedSeconds: number;
@@ -213,6 +225,8 @@ export const scribeApi = {
       method: 'POST',
       body: { sections },
     }),
+  specialties: () => djangoRequest<SpecialtyPack[]>(`${base}/specialties/`),
+  liveDraft: (id: string) => djangoRequest<LiveDraft>(`${base}/sessions/${id}/live-draft/`),
   /** Apply one thing from Ayah's note after the doctor approves it. */
   action: (id: string, kind: ScribeActionKind, body: Record<string, unknown> = {}) =>
     djangoRequest<ScribeActionResult>(`${base}/sessions/${id}/actions/${kind}/`, { method: 'POST', body }),

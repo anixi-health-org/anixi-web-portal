@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AyahWritingPreferences } from '../components/scribe/AyahWritingPreferences';
+import { SpecialtyPacks } from '../components/scribe/SpecialtyPacks';
 import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
 import { TemplateListCard } from '../components/scribe/TemplateListCard';
 import { PageShell } from '../components/page-layout';
@@ -365,6 +366,8 @@ export default function ScribeTemplatesPage() {
             <ScribeUsageCard />
           </div>
         </div>
+
+        <SpecialtyPacks />
 
         {style ? (
           <AyahWritingPreferences
