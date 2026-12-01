@@ -10,10 +10,8 @@ import {
   CurrencyDollarIcon,
   HeartIcon,
   HomeIcon,
-  UserGroupIcon,
   SparklesIcon,
   MicrophoneIcon,
-  BookOpenIcon,
   WrenchScrewdriverIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
@@ -95,7 +93,7 @@ function NavLink({
       <Icon
         className={clsx(
           'h-5 w-5 shrink-0 transition-colors duration-200',
-          active ? 'text-anixi-green' : 'text-white/80 group-hover:text-white'
+          active ? 'text-white' : 'text-white/80 group-hover:text-white'
         )}
       />
       <span className="line-clamp-2 min-w-0 flex-1 leading-snug" title={item.name}>
@@ -168,6 +166,13 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
   const closeMobile = () => setMobileNavOpen(false);
 
+  const fillsViewport =
+    location.pathname === '/ayah' ||
+    location.pathname === '/dashboard' ||
+    location.pathname === '/patients' ||
+    location.pathname === '/scribe' ||
+    (location.pathname.startsWith('/scribe/') && location.pathname !== '/scribe/templates');
+
   const practiceName =
     practiceSession?.practice?.tradingName?.trim() ||
     practiceSession?.practice?.name?.trim() ||
@@ -178,7 +183,6 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
     const items: NavItem[] = [
       { section: 'copilot', name: 'Ayah', href: '/ayah', icon: SparklesIcon },
       { section: 'copilot', name: 'Scribe', href: '/scribe', icon: MicrophoneIcon },
-      { section: 'copilot', name: 'Evidence', href: '/evidence', icon: BookOpenIcon },
       { section: 'copilot', name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
       {
         section: 'clinical',
@@ -203,7 +207,6 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
       { section: 'clinical', name: 'Analytics', href: '/analytics', icon: ChartBarIcon },
       { section: 'clinical', name: 'Outcomes', href: '/outcomes', icon: ArrowTrendingUpIcon },
       { section: 'clinical', name: 'Lab results', href: '/labs', icon: BeakerIcon },
-      { section: 'clinical', name: 'Agency nurses', href: '/nursing', icon: UserGroupIcon },
       { section: 'clinical', name: 'Occupational health', href: '/occupational-health', icon: ShieldCheckIcon },
       {
         section: 'communication',
@@ -273,7 +276,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
   const sidebarNav = (onNavigate?: () => void) => (
     <nav className="flex flex-1 flex-col overflow-hidden px-3 pb-5 pt-2">
-      <div className="flex-1 space-y-4 overflow-y-auto">
+      <div className="portal-sidebar-scroll flex-1 space-y-4">
         {navBySection.map((block) => (
           <div key={block.section}>
             {block.label ? (
@@ -307,7 +310,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-0 md:pl-64">
           <header className="glass-header sticky top-0 z-30 shrink-0">
-          <div className="flex h-[4.25rem] items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -317,9 +320,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
               <Bars3Icon className="h-5 w-5" />
             </button>
             <div className="min-w-0 flex-1 md:max-w-[min(320px,30vw)] md:flex-none">
-              <h1 className="truncate font-heading text-2xl font-bold tracking-tight text-[var(--portal-heading)] sm:text-[1.75rem]">
-                {practiceName}
-              </h1>
+              <h1 className="portal-shell-title">{practiceName}</h1>
             </div>
             <div className="hidden min-w-0 flex-1 justify-center px-2 md:flex">
               <div className="w-full max-w-xl">
@@ -375,11 +376,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
             ref={mainRef}
             className={clsx(
               'portal-canvas relative z-10 min-w-0 flex-1 scroll-pt-[4.25rem]',
-              location.pathname === '/ayah' ||
-                location.pathname === '/dashboard' ||
-                location.pathname === '/evidence' ||
-                location.pathname === '/scribe' ||
-                location.pathname.startsWith('/scribe/')
+              fillsViewport
                 ? 'flex min-h-0 flex-col overflow-hidden'
                 : 'overflow-x-hidden overflow-y-auto overscroll-y-contain',
             )}
@@ -387,12 +384,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
             <div
               className={clsx(
                 'min-w-0',
-                location.pathname === '/ayah' ||
-                  location.pathname === '/dashboard' ||
-                  location.pathname === '/evidence' ||
-                  location.pathname === '/scribe' ||
-                  location.pathname.startsWith('/scribe/')
-                  ? 'flex min-h-0 flex-1 flex-col'
+                fillsViewport ? 'flex min-h-0 flex-1 flex-col'
                   : undefined,
               )}
             >

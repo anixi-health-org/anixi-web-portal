@@ -269,10 +269,10 @@ export function DashboardAyahChat({
     return (
       <div className="flex w-full max-w-[640px] flex-col gap-5">
         <div className="text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-tight text-[#344256] sm:text-4xl">
+          <h2 className="portal-page-title text-[#344256]">
             How should your dashboard look?
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#65758b]">
+          <p className="portal-page-description mx-auto mt-2 max-w-md">
             Tell Ayah what you want to see. She builds it live from your practice data.
           </p>
         </div>

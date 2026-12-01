@@ -4,6 +4,7 @@ import {
   ExclamationTriangleIcon,
   XCircleIcon,
 } from '@heroicons/react/24/outline';
+import clsx from 'clsx';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { AttentionItem, DoctorBriefingSnapshot } from '../../hooks/useDoctorBriefingData';
@@ -69,23 +70,29 @@ export function AyahCommandBoard({
   const hasQueue = snapshot.attentionItems.length > 0 || reviewableDrafts.length > 0;
 
   return (
-    <aside className="flex max-h-[42vh] w-full shrink-0 flex-col border-b border-[var(--glass-edge)] bg-[var(--glass-bg-subtle)] lg:h-full lg:max-h-none lg:min-h-0 lg:w-[340px] lg:border-b-0 xl:w-[360px]">
+    <aside className="relative flex max-h-[42vh] w-full shrink-0 flex-col border-b border-[var(--glass-edge)] bg-gradient-to-b from-[#eef4f1]/90 via-[#f6f9f7]/85 to-white/70 lg:h-full lg:max-h-none lg:min-h-0 lg:w-[340px] lg:border-b-0 lg:border-r lg:border-[var(--glass-edge)] xl:w-[360px]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-20 top-8 h-40 w-40 rounded-full bg-[#e7ce8f]/20 blur-3xl"
+      />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <header className="px-5 pb-4 pt-5">
+      <header className="relative border-b border-[var(--glass-edge)]/80 bg-white/35 px-5 pb-4 pt-5 backdrop-blur-sm">
         <div className="flex items-center gap-3">
-          <AyahAvatar size="md" />
+          <div className="rounded-2xl bg-white/90 p-1 shadow-sm ring-1 ring-[var(--glass-edge)]">
+            <AyahAvatar size="md" />
+          </div>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
-              Ayah
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-anixi-green">
+              Clinical copilot
             </p>
-            <h1 className="truncate text-[17px] font-semibold tracking-tight text-[#1b2b2b]">
+            <h1 className="truncate font-heading text-lg font-semibold tracking-tight text-[#1b2b2b]">
               {greeting}, {greetingName}
             </h1>
           </div>
         </div>
       </header>
 
-      <div className="mx-5 grid grid-cols-3 overflow-hidden rounded-xl border border-[var(--glass-border)] bg-white/70 shadow-sm backdrop-blur-sm">
+      <div className="mx-5 mt-4 grid grid-cols-3 divide-x divide-[var(--glass-edge)] overflow-hidden rounded-xl border border-[var(--glass-border)] bg-white/85 shadow-sm backdrop-blur-sm">
         <Metric
           value={snapshot.todayAppointments.length}
           label="On today"
@@ -108,7 +115,7 @@ export function AyahCommandBoard({
         />
       </div>
 
-      <div className="mx-5 mt-3 flex items-center justify-between gap-3 px-1 py-1">
+      <div className="mx-5 mt-3 flex items-center justify-between gap-3 rounded-xl border border-[var(--glass-edge)] bg-white/70 px-3 py-2.5 shadow-sm">
         <button type="button" onClick={onAskPanel} className="min-w-0 text-left">
           <p className="text-sm font-semibold text-[#1b2b2b]">
             {briefingLoading ? '…' : snapshot.totalPatients} patients in your care
@@ -121,13 +128,13 @@ export function AyahCommandBoard({
         </button>
         <Link
           to="/patients"
-          className="shrink-0 text-xs font-semibold text-[#427160] hover:underline"
+          className="shrink-0 rounded-lg bg-[#eef4f1] px-2.5 py-1 text-xs font-semibold text-[#427160] ring-1 ring-[#427160]/15 transition hover:bg-[#e3ede8]"
         >
           Open list
         </Link>
       </div>
 
-      <section className="mt-2 border-t border-[var(--glass-edge)] px-5 py-4">
+      <section className="mt-3 border-t border-[var(--glass-edge)] px-5 py-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
           Next
         </p>
@@ -153,7 +160,7 @@ export function AyahCommandBoard({
             <button
               type="button"
               onClick={onPrepareNext}
-              className="mt-3 w-full rounded-xl bg-[#427160] px-3 py-2 text-sm font-semibold text-white hover:bg-[#365c4e]"
+              className="mt-3 w-full rounded-xl bg-gradient-to-r from-[#427160] to-[#365c4e] px-3 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#427160]/25 transition hover:brightness-105"
             >
               Prepare this visit
             </button>
@@ -208,7 +215,7 @@ export function AyahCommandBoard({
               key={item.id}
               type="button"
               onClick={() => onAttention(item)}
-              className="flex w-full items-start gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-[#f8fafc]"
+              className="flex w-full items-start gap-3 rounded-xl border border-transparent bg-white/50 px-3 py-2.5 text-left transition hover:border-[var(--glass-edge)] hover:bg-white hover:shadow-sm"
             >
               {item.tone !== 'routine' ? (
                 <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
@@ -226,8 +233,8 @@ export function AyahCommandBoard({
         </div>
       </section>
 
-      <p className="border-t border-[var(--glass-edge)] px-5 py-3 text-[11px] leading-relaxed text-[#9aa8a2]">
-        Ayah ONLY monitors & proposes. All Clinical Decisions are made by you.
+      <p className="mx-5 mb-4 mt-auto rounded-xl border border-[#427160]/10 bg-[#eef4f1]/80 px-3 py-2.5 text-center text-[11px] leading-relaxed text-[#5a6b64]">
+        Ayah monitors and proposes. You make every clinical decision.
       </p>
       </div>
     </aside>
@@ -250,10 +257,20 @@ function Metric({
   return (
     <Link
       to={to}
-      className={`px-2 py-3 text-center hover:bg-white ${emphasize ? 'bg-amber-50' : ''}`}
+      className={clsx(
+        'px-2 py-3 text-center transition hover:bg-[#f8faf9]',
+        emphasize && 'bg-amber-50/90 hover:bg-amber-50',
+      )}
     >
-      <p className="text-xl font-semibold tabular-nums text-[#1b2b2b]">{loading ? '…' : value}</p>
-      <p className="mt-0.5 text-[11px] text-[#65758b]">{label}</p>
+      <p
+        className={clsx(
+          'text-xl font-semibold tabular-nums',
+          emphasize ? 'text-amber-900' : 'text-[#1b2b2b]',
+        )}
+      >
+        {loading ? '…' : value}
+      </p>
+      <p className="mt-0.5 text-[11px] font-medium text-[#65758b]">{label}</p>
     </Link>
   );
 }

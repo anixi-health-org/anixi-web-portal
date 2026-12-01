@@ -5,12 +5,11 @@ import { TabBar, TabPill } from '../../components/ui/TabPill';
 import { usePermissions } from '../../hooks/usePermissions';
 import ScreeningDaysPage from '../ScreeningDaysPage';
 import ContentLibraryPage from '../ContentLibraryPage';
-import NursingAgenciesPage from '../NursingAgenciesPage';
 
-export type ProgramsTab = 'screenings' | 'content' | 'nursing';
+export type ProgramsTab = 'screenings' | 'content';
 
 function parseTab(value: string | null): ProgramsTab | null {
-  if (value === 'screenings' || value === 'content' || value === 'nursing') return value;
+  if (value === 'screenings' || value === 'content') return value;
   return null;
 }
 
@@ -32,7 +31,6 @@ export const ClinicProgramsHubPage: React.FC = () => {
     if (isOwner || can('manageContent')) {
       tabs.push({ id: 'content', label: 'Content library' });
     }
-    tabs.push({ id: 'nursing', label: 'Agency nurses' });
     return tabs;
   }, [can, contentCreatorOnly, isOwner, isPracticeManager]);
 
@@ -40,7 +38,7 @@ export const ClinicProgramsHubPage: React.FC = () => {
   const activeTab =
     requested && availableTabs.some((t) => t.id === requested)
       ? requested
-      : (availableTabs[0]?.id ?? 'nursing');
+      : (availableTabs[0]?.id ?? 'screenings');
 
   useEffect(() => {
     if (requested === activeTab) return;
@@ -59,7 +57,7 @@ export const ClinicProgramsHubPage: React.FC = () => {
     <PageShell maxWidth="full" className="py-6 sm:py-8">
       <PageHeader
         title="Screening & programs"
-        description="Corporate screening days, community content for patients, and agency nursing in one place."
+        description="Corporate screening days and community content for patients."
       />
 
       <TabBar className="mb-6">
@@ -84,7 +82,6 @@ export const ClinicProgramsHubPage: React.FC = () => {
             <p className="text-sm text-[#65758b]">You do not have permission to manage community content.</p>
           )
         ) : null}
-        {activeTab === 'nursing' ? <NursingAgenciesPage embedded /> : null}
       </div>
     </PageShell>
   );

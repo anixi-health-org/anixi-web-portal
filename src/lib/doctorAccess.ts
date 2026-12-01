@@ -156,7 +156,7 @@ export function clinicAdminHomePath(session?: PracticeSession | null): string {
       return '/clinic/programs?tab=content';
     }
   }
-  return '/clinic';
+  return '/clinic/ayah';
 }
 
 const PRACTICE_INVITE_DOCTOR_AUTH_ROLES: PracticeRole[] = [
@@ -209,7 +209,7 @@ export function postPracticeInviteAcceptPath(roles: PracticeRole[]): string {
   if (usesClinicPortal && normalized.some(isClinicianRole)) {
     return clinicAdminHomePath();
   }
-  return '/dashboard';
+  return '/ayah';
 }
 
 /** Clinic owner who manages the practice but does not see patients */

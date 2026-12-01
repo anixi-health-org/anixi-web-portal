@@ -8,6 +8,8 @@ type Props = {
   description?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
+  /** Shorter title and padding for dense workspaces. */
+  compact?: boolean;
 };
 
 /** Shared header band for clinic-admin `clinic-panel` sections. */
@@ -18,13 +20,15 @@ export function ClinicPanelHeader({
   description,
   actions,
   className,
+  compact = false,
 }: Props) {
   if (!eyebrow && !title && !description && !actions) return null;
 
   return (
     <div
       className={clsx(
-        'relative z-[1] flex flex-col gap-3 border-b border-[var(--glass-edge)] bg-[var(--glass-bg-subtle)] px-4 py-3 sm:flex-row sm:items-end sm:justify-between sm:px-5 sm:py-4',
+        'relative z-[1] flex flex-col border-b border-[var(--glass-edge)] bg-[var(--glass-bg-subtle)] sm:flex-row sm:items-end sm:justify-between',
+        compact ? 'gap-2 px-4 py-2 sm:px-5' : 'gap-3 px-4 py-3 sm:px-5 sm:py-4',
         className,
       )}
     >
@@ -37,7 +41,12 @@ export function ClinicPanelHeader({
         {title || titleExtra ? (
           <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2">
             {title ? (
-              <h1 className="font-heading text-lg font-bold tracking-tight text-[#1a4d4d] sm:text-xl">
+              <h1
+                className={clsx(
+                  'font-heading font-bold tracking-tight text-[#1a4d4d]',
+                  compact ? 'text-sm sm:text-base' : 'text-base sm:text-lg',
+                )}
+              >
                 {title}
               </h1>
             ) : null}
@@ -45,7 +54,7 @@ export function ClinicPanelHeader({
           </div>
         ) : null}
         {description ? (
-          <div className="mt-1 text-sm text-[#65758b]">{description}</div>
+          <div className="portal-section-description mt-1">{description}</div>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}

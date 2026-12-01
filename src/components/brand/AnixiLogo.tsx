@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { AUTH_LOGO_PNG, AUTH_LOGO_WEBP } from '../../lib/authHeroMedia';
 
 interface AnixiLogoProps {
   variant?: 'sidebar' | 'header' | 'auth';
@@ -26,11 +27,18 @@ export const AnixiLogo: React.FC<AnixiLogoProps> = ({
 
   if (isAuth && !showWordmark) {
     const img = (
-      <img
-        src="/anixi.png"
-        alt="Anixi Health"
-        className="mx-auto mb-1.5 h-14 w-14 object-contain sm:h-16 sm:w-16"
-      />
+      <picture className="mx-auto mb-1.5 block h-14 w-14 sm:h-16 sm:w-16">
+        <source srcSet={AUTH_LOGO_WEBP} type="image/webp" />
+        <img
+          src={AUTH_LOGO_PNG}
+          alt="Anixi Health"
+          width={144}
+          height={144}
+          decoding="async"
+          fetchPriority="high"
+          className="h-full w-full object-contain"
+        />
+      </picture>
     );
     return linkTo ? <Link to={linkTo} onClick={onClick}>{img}</Link> : img;
   }

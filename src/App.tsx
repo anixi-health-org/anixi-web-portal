@@ -8,7 +8,6 @@ import { Dashboard } from './pages/Dashboard';
 import AyahPage from './pages/AyahPage';
 import ScribePage from './pages/ScribePage';
 import ScribeTemplatesPage from './pages/ScribeTemplatesPage';
-import EvidencePage from './pages/EvidencePage';
 import AppointmentSummary from './pages/AppointmentSummary';
 import TeleconsultPage from './pages/TeleconsultPage';
 import { Login } from './pages/Login';
@@ -92,7 +91,6 @@ import WearableDataPage from './pages/WearableDataPage';
 import { PatientPrescriptionsPage } from './pages/PatientPrescriptionsPage';
 import { PatientFormsPage } from './pages/PatientFormsPage';
 import PatientRecordPage from './pages/PatientRecordPage';
-import NursingAgenciesPage from './pages/NursingAgenciesPage';
 import OccupationalHealthPage from './pages/OccupationalHealthPage';
 import PostConsultPage from './pages/PostConsultPage';
 import InvoiceCreate from './pages/InvoiceCreate';
@@ -329,7 +327,7 @@ function App() {
                 </ClinicPermissionGate>
               }
             />
-            <Route path="nursing" element={<Navigate to="/clinic/programs?tab=nursing" replace />} />
+            <Route path="nursing" element={<Navigate to="/clinic" replace />} />
             <Route
               path="audit"
               element={
@@ -399,7 +397,7 @@ function App() {
                     <Route path="/scribe" element={<ScribePage />} />
                     <Route path="/scribe/templates" element={<ScribeTemplatesPage />} />
                     <Route path="/scribe/:sessionId" element={<ScribePage />} />
-                    <Route path="/evidence" element={<EvidencePage />} />
+                    <Route path="/evidence" element={<Navigate to="/dashboard" replace />} />
                     <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="/patient-list" element={<Navigate to="/patients" replace />} />
                     <Route path="/patient-profile/:patientId" element={<PatientProfile />} />
@@ -423,7 +421,7 @@ function App() {
                     <Route path="/analytics" element={<AnalyticsPage />} />
                     <Route path="/outcomes" element={<PracticeOutcomesPage />} />
                     <Route path="/labs" element={<LabResultsPage />} />
-                    <Route path="/nursing" element={<NursingAgenciesPage />} />
+                    <Route path="/nursing" element={<Navigate to="/dashboard" replace />} />
                     <Route path="/occupational-health" element={<OccupationalHealthPage />} />
                     <Route path="/messages" element={<MessagesPage />} />
                     <Route path="/notifications" element={<NotificationsPage />} />

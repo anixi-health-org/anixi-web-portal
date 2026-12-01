@@ -39,6 +39,10 @@ export const scribeBtnDanger =
 
 export const scribeBtnSm = '!px-2.5 !py-1.5 !text-xs !rounded-lg';
 
+/** Secondary actions on glass panels (Manage templates, Templates link). */
+export const scribeOutlineBtn =
+  'border border-[var(--glass-edge)] bg-white/75 shadow-sm ring-1 ring-black/[0.04] hover:border-anixi-green/35 hover:bg-white';
+
 /** Visit-type tiles — same edge token as inputs; selection uses tint, not a heavy ring. */
 export const scribeChoiceTile =
   'flex flex-col items-start rounded-xl border px-3.5 py-3.5 text-left transition-colors duration-200';

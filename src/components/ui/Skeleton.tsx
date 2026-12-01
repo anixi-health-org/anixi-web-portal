@@ -19,10 +19,10 @@ export const SkeletonCircle: React.FC<{ size?: string; className?: string }> = (
 }) => <Skeleton className={clsx('rounded-full', size, className)} />;
 
 export const PageHeaderSkeleton: React.FC = () => (
-  <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div className="space-y-2">
-      <Skeleton className="h-8 w-56 sm:h-9" />
-      <Skeleton className="h-4 w-72 max-w-full" />
+      <Skeleton className="h-7 w-52 sm:h-8" />
+      <Skeleton className="h-3.5 w-64 max-w-full" />
     </div>
     <Skeleton className="h-10 w-40 rounded-xl" />
   </div>

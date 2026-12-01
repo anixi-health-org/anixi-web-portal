@@ -128,9 +128,9 @@ export default function ScribeTemplatesPage() {
   const specialtyChoices = { ...SCRIBE_SPECIALTY_LABELS, ...specialtyLabels };
 
   return (
-    <PageShell maxWidth="wide" className="flex min-h-0 flex-1 flex-col !pb-0 sm:!pb-0">
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
+    <PageShell maxWidth="wide">
+      <div>
+        <div className="mb-4 flex items-center justify-between gap-3">
           <Link to="/scribe" className={clsx(scribeBtnSecondary, scribeBtnSm, 'inline-flex items-center gap-1')}>
             ← Back to Scribe
           </Link>
@@ -152,7 +152,7 @@ export default function ScribeTemplatesPage() {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-6">
+        <div className="space-y-4 pb-6">
           {draft ? (
             <div className="clinic-panel mx-auto max-w-6xl overflow-hidden">
               <ClinicPanelHeader

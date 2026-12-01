@@ -22,7 +22,7 @@ export const PageShell: React.FC<PageShellProps> = ({
   return (
     <div
       className={clsx(
-        'relative z-[1] mx-auto w-full animate-portal-fade-in px-4 py-4 sm:px-6 sm:py-5 lg:px-8',
+        'portal-page-shell relative z-[1] mx-auto w-full animate-portal-fade-in px-4 py-4 sm:px-6 sm:py-5 lg:px-8',
         portalPageBounds,
         portalPageScrollPad,
         widthClass,

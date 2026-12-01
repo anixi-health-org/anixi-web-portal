@@ -36,7 +36,7 @@ export function ReportMetricCard({
         onClick && 'm-0 cursor-pointer appearance-none font-inherit transition-shadow duration-200 hover:shadow-[var(--glass-shadow)]',
         compact
           ? clsx(
-              'min-h-[5.75rem] justify-between rounded-xl border-l-[3px] p-3.5 sm:min-h-[6rem] sm:p-4',
+              'min-h-0 justify-between rounded-xl border-l-[3px] px-3 py-2.5',
               accentBorder,
             )
           : 'rounded-2xl p-4 sm:p-5',
@@ -68,7 +68,7 @@ export function ReportMetricCard({
       <p
         className={clsx(
           'font-heading font-bold tabular-nums tracking-tight text-[#1a4d4d]',
-          compact ? 'mt-auto pt-1.5 text-2xl leading-none sm:text-[1.75rem]' : 'mt-2 text-2xl',
+          compact ? 'mt-1 text-xl leading-none' : 'mt-2 text-2xl',
         )}
       >
         {value}

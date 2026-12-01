@@ -178,7 +178,7 @@ function NavLink({
       <Icon
         className={clsx(
           'h-5 w-5 shrink-0',
-          active ? 'text-anixi-green' : 'text-white/80 group-hover:text-white'
+          active ? 'text-white' : 'text-white/80 group-hover:text-white'
         )}
       />
       <span className="line-clamp-2 min-w-0 leading-snug" title={item.name}>
@@ -292,7 +292,7 @@ const ClinicAdminShell: React.FC = () => {
 
   const sidebarNav = (onNavigate?: () => void) => (
     <nav className="flex flex-1 flex-col overflow-hidden px-3 pb-5 pt-2">
-      <div className="flex-1 space-y-4 overflow-y-auto">
+      <div className="portal-sidebar-scroll flex-1 space-y-4">
         {navBySection.map((block) => (
           <div key={block.section}>
             {block.label ? (
@@ -318,14 +318,14 @@ const ClinicAdminShell: React.FC = () => {
     <div className="flex h-screen overflow-hidden bg-[var(--portal-bg-base)]">
       <aside className="portal-sidebar portal-sidebar--desktop fixed inset-y-0 left-0">
         <div className="border-b border-white/10 px-4 py-5">
-          <AnixiLogo variant="sidebar" subtitle="CLINIC ADMIN" linkTo="/clinic" />
+          <AnixiLogo variant="sidebar" subtitle="CLINIC ADMIN" linkTo="/clinic/ayah" />
         </div>
         {sidebarNav()}
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-0 md:pl-64">
         <header className="glass-header sticky top-0 z-30">
-          <div className="flex h-[4.25rem] items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -335,9 +335,7 @@ const ClinicAdminShell: React.FC = () => {
               <Bars3Icon className="h-5 w-5" />
             </button>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate font-heading text-2xl font-bold tracking-tight text-[var(--portal-heading)] sm:text-[1.75rem]">
-                {clinicName}
-              </h1>
+              <h1 className="portal-shell-title">{clinicName}</h1>
             </div>
             <UserProfileMenu displayLabel={profileLabel} subtitle={memberSubtitle ?? undefined} />
           </div>
@@ -356,7 +354,7 @@ const ClinicAdminShell: React.FC = () => {
                 <AnixiLogo
                   variant="sidebar"
                   subtitle="CLINIC ADMIN"
-                  linkTo="/clinic"
+                  linkTo="/clinic/ayah"
                   onClick={closeMobile}
                 />
                 <button
