@@ -41,7 +41,6 @@ const ROUTES: RouteEntry[] = [
   { path: '/scribe', screen: 'Scribe' },
   { path: '/scribe/templates', screen: 'Scribe templates' },
   { path: '/scribe/:sessionId', screen: 'Scribe session', params: { sessionId: 'sessionId' } },
-  { path: '/evidence', screen: 'Evidence' },
   { path: '/messages', screen: 'Messages' },
   { path: '/notifications', screen: 'Notifications' },
   { path: '/health-monitor', screen: 'Health monitor' },

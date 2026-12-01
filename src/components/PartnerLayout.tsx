@@ -325,10 +325,8 @@ export const PartnerLayout: React.FC = () => {
                 <Bars3Icon className="h-5 w-5" />
               </button>
               <div className="min-w-0 flex-1">
-                <h1 className="truncate font-heading text-2xl font-bold tracking-tight text-[#1a4d4d] sm:text-[1.75rem]">
-                  {businessName}
-                </h1>
-                <p className="truncate text-xs text-[#65758b] sm:text-sm">
+                <h1 className="portal-shell-title">{businessName}</h1>
+                <p className="portal-shell-subtitle">
                   {listing?.partnerType === 'pharmacy' ? 'Pharmacy partner' : 'Wellness partner'}
                   {listing?.verified ? ' · Verified' : ''}
                   {listing ? (listing.published ? ' · Live on Market' : ' · Hidden') : ''}

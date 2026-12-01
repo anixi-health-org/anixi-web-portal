@@ -167,7 +167,8 @@
 
   /** Chat column on Clinic Ayah — divider on the left at desktop. */
   .clinic-ayah-chat-pane {
-    background: rgba(255, 255, 255, 0.28);
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.55) 0%, rgba(248, 252, 249, 0.85) 45%, rgba(255, 255, 255, 0.4) 100%);
   }
 
   @media (min-width: 1024px) {
@@ -181,6 +182,35 @@
 
   .clinic-panel-pad {
     @apply clinic-panel p-4 sm:p-5;
+  }
+
+  /** Shared page typography — one step smaller than legacy sizes. */
+  .portal-page-title {
+    @apply font-heading text-lg font-bold tracking-tight text-[var(--portal-heading)] sm:text-xl;
+  }
+
+  .portal-page-description {
+    @apply mt-1 max-w-2xl text-xs leading-relaxed text-[#65758b] sm:text-sm;
+  }
+
+  .portal-shell-title {
+    @apply truncate font-heading text-lg font-bold tracking-tight text-[var(--portal-heading)] sm:text-xl;
+  }
+
+  .portal-shell-subtitle {
+    @apply truncate text-[11px] text-[#65758b] sm:text-xs;
+  }
+
+  .portal-section-title {
+    @apply text-sm font-semibold text-[var(--portal-heading)];
+  }
+
+  .portal-section-description {
+    @apply text-xs leading-relaxed text-[#65758b] sm:text-sm;
+  }
+
+  .portal-page-shell h3 {
+    @apply text-sm font-semibold text-[var(--portal-heading)];
   }
 
   .clinic-table-shell {
@@ -225,6 +255,19 @@
     .portal-sidebar--desktop {
       display: none !important;
     }
+  }
+
+  .portal-sidebar-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .portal-sidebar-scroll::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   .portal-canvas > * {

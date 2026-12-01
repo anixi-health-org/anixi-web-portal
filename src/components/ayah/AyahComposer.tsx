@@ -162,7 +162,7 @@ export function AyahComposer({
               'w-full resize-none bg-transparent text-[#344256] outline-none placeholder:text-[#94a3b8]',
               dense
                 ? 'max-h-16 min-h-[32px] py-1 text-[13px] leading-snug'
-                : 'max-h-24 min-h-[40px] py-2 text-[15px] leading-relaxed',
+                : 'max-h-20 min-h-[34px] py-1.5 text-[15px] leading-snug',
             )}
           />
           {hideSubmit ? null : (
@@ -236,17 +236,17 @@ export function AyahComposer({
             setFocused(false);
             onBlur?.(input);
           }}
-          rows={tall ? 5 : 3}
-          typewriterClassName="px-5 pt-4"
+          rows={tall ? 4 : 2}
+          typewriterClassName="px-5 pt-3"
           className={clsx(
-            'w-full resize-none bg-transparent px-5 pt-4 text-[15px] leading-relaxed text-[#344256] outline-none transition-colors duration-200 placeholder:text-[#94a3b8]',
-            tall ? 'min-h-[108px]' : 'min-h-[72px]',
+            'w-full resize-none bg-transparent px-5 pt-3 pb-0.5 text-[15px] leading-snug text-[#344256] outline-none transition-colors duration-200 placeholder:text-[#94a3b8]',
+            tall ? 'min-h-[88px]' : 'min-h-[52px]',
             focused && 'placeholder:text-[#b0b6bd]',
           )}
         />
         <div
           className={clsx(
-            'flex items-center px-4 pb-3.5',
+            'flex items-center px-4 pb-2.5 pt-0.5',
             onPickFile || onVoiceMode ? 'justify-between' : 'justify-end',
           )}
         >

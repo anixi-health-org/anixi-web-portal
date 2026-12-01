@@ -3,11 +3,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PracticePatientPicker } from '../clinic/PracticePatientPicker';
 import { ClinicPanelHeader } from '../clinic/ClinicPanelHeader';
-import { AyahBottomDock } from '../ayah/AyahBottomDock';
 import { VisitModeSegment } from './VisitModeCards';
-import { ScribeSetupFooter } from './ScribeSetupFooter';
 import { TemplateSelect, templateSectionList } from './TemplateSelect';
-import { SCRIBE_CONTEXT_PHRASES } from '../../lib/scribeComposerPhrases';
 import { useAuth } from '../../hooks/AuthContext';
 import {
   SCRIBE_LANGUAGES,
@@ -18,9 +15,11 @@ import {
 import {
   scribeFieldHint,
   scribeFieldLabel,
+  scribeBtnPrimary,
   scribeBtnSecondary,
   scribeBtnSm,
   scribeInput,
+  scribeOutlineBtn,
 } from '../../lib/scribeUi';
 
 function SetupStep({
@@ -70,7 +69,6 @@ export function ScribeNewSessionForm({ templates, defaultKey, onCreated }: Props
     // A template that was deleted or is no longer shared: fall back to the default.
     if (templateKey && templates.length && !templates.some((t) => t.key === templateKey)) setTemplateKey('');
   }, [templateKey, templates]);
-  const [contextNotes, setContextNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -93,7 +91,6 @@ export function ScribeNewSessionForm({ templates, defaultKey, onCreated }: Props
         mode,
         language,
         templateKey: chosenTemplate || undefined,
-        contextNotes,
       });
       onCreated(session.id);
     } catch (err) {
@@ -104,16 +101,37 @@ export function ScribeNewSessionForm({ templates, defaultKey, onCreated }: Props
   };
 
   return (
-    <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden lg:min-h-full">
       <ClinicPanelHeader
         eyebrow="Scribe"
         title="New session"
-        description="Choose how you’re seeing the patient, link them on the roster if you can, then continue to recording."
+        actions={
+          <div className="flex flex-col items-stretch gap-1 sm:items-end">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void create()}
+              className={clsx(scribeBtnPrimary, 'min-h-10 min-w-[10rem] px-5 text-sm')}
+            >
+              {busy ? 'Starting…' : 'Continue to recording'}
+            </button>
+            <p className="text-right text-[11px] text-[#94a3b8]">
+              <span className="font-medium text-[#65758b]">{patientSummary}</span>
+              <span className="hidden sm:inline"> · ready when you are</span>
+            </p>
+          </div>
+        }
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="grid lg:grid-cols-2 lg:divide-x lg:divide-[var(--glass-edge)]">
-        <div className="flex flex-col gap-5 p-4 sm:p-5">
+      {error ? (
+        <p className="shrink-0 border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700 sm:px-5">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 justify-center overflow-y-auto p-4 sm:p-6">
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 pb-2">
           <SetupStep step="Step 1" title="How is this visit happening?">
             <VisitModeSegment value={mode} onChange={setMode} />
           </SetupStep>
@@ -129,6 +147,7 @@ export function ScribeNewSessionForm({ templates, defaultKey, onCreated }: Props
                     setPatientLabel(patient?.displayName ?? '');
                   }}
                   placeholder="Search name, email, or phone"
+                  source="panel"
                 />
                 <button
                   type="button"
@@ -164,9 +183,7 @@ export function ScribeNewSessionForm({ templates, defaultKey, onCreated }: Props
               </>
             )}
           </SetupStep>
-        </div>
 
-        <div className="flex min-h-0 flex-col gap-5 p-4 sm:p-5">
           <SetupStep step="Step 3" title="Note settings">
             <div className="grid gap-4">
               <label className="block min-w-0">
@@ -187,7 +204,10 @@ export function ScribeNewSessionForm({ templates, defaultKey, onCreated }: Props
               <div className="block min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className={scribeFieldLabel}>Template</span>
-                  <Link to="/scribe/templates" className={clsx(scribeBtnSecondary, scribeBtnSm, '!mt-0 !px-2')}>
+                  <Link
+                    to="/scribe/templates"
+                    className={clsx(scribeBtnSecondary, scribeBtnSm, scribeOutlineBtn, '!mt-0 !px-3')}
+                  >
                     Manage templates
                   </Link>
                 </div>
@@ -206,23 +226,9 @@ export function ScribeNewSessionForm({ templates, defaultKey, onCreated }: Props
               </div>
             </div>
           </SetupStep>
+          </div>
         </div>
       </div>
-      </div>
-
-      <AyahBottomDock
-        value={contextNotes}
-        onChange={setContextNotes}
-        typewriterPhrases={SCRIBE_CONTEXT_PHRASES}
-        placeholder="Reason for visit, results to review, or exam findings you want in the note…"
-      />
-
-      <ScribeSetupFooter
-        error={error}
-        busy={busy}
-        onContinue={() => void create()}
-        summary={patientSummary}
-      />
     </div>
   );
 }

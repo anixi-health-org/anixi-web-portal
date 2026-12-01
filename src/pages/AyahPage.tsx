@@ -807,8 +807,8 @@ export const AyahPage: React.FC = () => {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6 sm:py-4 lg:px-8">
-        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden shadow-[0_8px_40px_rgba(28,39,49,0.06)] lg:flex-row">
       <AyahCommandBoard
         greeting={greeting}
         greetingName={greetingName}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UsersIcon, SparklesIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
+import { authHeroWebp, preloadAuthHero } from '../../lib/authHeroMedia';
 import { AnixiLogo } from '../brand/AnixiLogo';
 
 export type AuthHeroSlide = {
@@ -54,13 +55,35 @@ const HERO_STATS = [
 
 const AuthHero: React.FC<{ slides?: AuthHeroSlide[] }> = ({ slides = HERO_SLIDES }) => {
   const [active, setActive] = useState(0);
+  const [warmSlides, setWarmSlides] = useState(() => new Set<number>([0]));
 
   useEffect(() => {
     setActive(0);
+    setWarmSlides(new Set([0]));
   }, [slides]);
 
   // The reset above runs after render, so clamp when a shorter slide set arrives.
   const activeIndex = active < slides.length ? active : 0;
+
+  useEffect(() => {
+    return preloadAuthHero(authHeroWebp(slides[0]?.image ?? HERO_SLIDES[0].image));
+  }, [slides]);
+
+  useEffect(() => {
+    const warmTimer = window.setTimeout(() => {
+      setWarmSlides(new Set(slides.map((_, index) => index)));
+    }, 1200);
+    return () => window.clearTimeout(warmTimer);
+  }, [slides]);
+
+  useEffect(() => {
+    setWarmSlides((prev) => {
+      const next = new Set(Array.from(prev));
+      next.add(activeIndex);
+      next.add((activeIndex + 1) % slides.length);
+      return next;
+    });
+  }, [activeIndex, slides.length]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -71,16 +94,31 @@ const AuthHero: React.FC<{ slides?: AuthHeroSlide[] }> = ({ slides = HERO_SLIDES
 
   return (
     <div className="relative hidden h-full min-h-0 overflow-hidden bg-[#0d1310] lg:flex lg:flex-col lg:p-7 xl:p-9">
-      {slides.map((slide, index) => (
-        <div
-          key={slide.image}
-          aria-hidden
-          className={`absolute inset-0 bg-cover bg-center transition-opacity duration-[1200ms] ease-out ${
-            index === activeIndex ? 'scale-100 opacity-100' : 'scale-105 opacity-0'
-          }`}
-          style={{ backgroundImage: `url(${slide.image})`, transitionProperty: 'opacity, transform' }}
-        />
-      ))}
+      {slides.map((slide, index) => {
+        if (!warmSlides.has(index)) return null;
+        const webp = authHeroWebp(slide.image);
+        return (
+          <picture
+            key={slide.image}
+            className={`absolute inset-0 transition-opacity duration-[1200ms] ease-out ${
+              index === activeIndex ? 'scale-100 opacity-100' : 'scale-105 opacity-0'
+            }`}
+            style={{ transitionProperty: 'opacity, transform' }}
+          >
+            <source srcSet={webp} type="image/webp" />
+            <img
+              src={slide.image}
+              alt=""
+              width={1024}
+              height={1536}
+              decoding="async"
+              loading={index === 0 ? 'eager' : 'lazy'}
+              fetchPriority={index === 0 ? 'high' : 'low'}
+              className="h-full w-full object-cover object-center"
+            />
+          </picture>
+        );
+      })}
 
       <div
         aria-hidden
@@ -191,7 +229,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
             <AnixiLogo variant="auth" linkTo={null} showWordmark={false} />
             <h1
               className={`font-semibold text-anixi-green ${titleClassName} ${
-                compact ? 'text-2xl sm:text-[1.75rem]' : 'text-3xl'
+                compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[1.65rem]'
               }`}
             >
               {title}
@@ -199,7 +237,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
             {subtitle && (
               <p
                 className={`max-w-md font-sans leading-relaxed text-gray-600 ${
-                  compact ? 'mt-1.5 text-sm' : 'mt-2 text-sm'
+                  compact ? 'mt-1.5 text-xs sm:text-sm' : 'mt-2 text-xs sm:text-sm'
                 }`}
               >
                 {subtitle}
