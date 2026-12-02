@@ -4,6 +4,9 @@ export interface PatientInfo {
   id: string;
   displayName?: string;
   email?: string;
+  idNumber?: string;
+  identificationType?: 'national_id' | 'passport' | 'other';
+  fileNumber?: string;
   role?: string;
 }
 
@@ -16,6 +19,19 @@ export const fetchPatientInfo = async (patientId: string): Promise<PatientInfo |
         id: patientId,
         displayName: String(chart.displayName ?? chart.name ?? ''),
         email: chart.email ? String(chart.email) : undefined,
+        idNumber: chart.idNumber ? String(chart.idNumber) : undefined,
+        identificationType:
+          chart.identificationType === 'national_id' ||
+          chart.identificationType === 'passport' ||
+          chart.identificationType === 'other'
+            ? chart.identificationType
+            : undefined,
+        fileNumber:
+          typeof chart.fileNumber === 'string'
+            ? chart.fileNumber
+            : typeof chart.mrn === 'string'
+              ? chart.mrn
+              : undefined,
         role: 'patient',
       };
     }
@@ -28,6 +44,9 @@ export const fetchPatientInfo = async (patientId: string): Promise<PatientInfo |
       id: patientId,
       displayName: row.displayName || '',
       email: row.email,
+      idNumber: row.idNumber,
+      identificationType: row.identificationType,
+      fileNumber: row.fileNumber || row.mrn,
       role: 'patient',
     };
   } catch {

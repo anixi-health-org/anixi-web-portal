@@ -23,8 +23,14 @@ import {
   type PatientWearableSummary,
 } from '../services/wearableService';
 import { PatientClinicalMetricsPanel } from '../components/metrics/ClinicalMetricsPanels';
+import { OfflineChartBanner } from '../components/OfflineStatusBanner';
 import { usePatientMedicalVaultAccess } from '../hooks/usePatientMedicalVaultAccess';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { getPatientClinicalMetrics, type PatientClinicalMetrics } from '../services/clinicalMetricsService';
+import {
+  getOfflinePatientStore,
+  type OfflinePatientSnapshot,
+} from '../services/offlinePatientStore';
 import { PreventionChartCard } from '../components/prevention/PreventionChartCard';
 import { canActClinically } from '../lib/prevention';
 
@@ -34,6 +40,10 @@ export const PatientProfile: React.FC = () => {
   const { patientId } = useParams<{ patientId: string }>();
   const { user, practiceSession } = useAuth();
   const practiceId = practiceSession?.practice?.id;
+  const online = useOnlineStatus();
+  const [offlineSnapshot, setOfflineSnapshot] = useState<OfflinePatientSnapshot | null>(null);
+  const [viewingCached, setViewingCached] = useState(false);
+  const [pinBusy, setPinBusy] = useState(false);
 
   const contextState = (location.state ?? {}) as {
     appointmentId?: string;
@@ -93,11 +103,26 @@ export const PatientProfile: React.FC = () => {
       try {
         setIsLoading(true);
         setError(null);
+        setViewingCached(false);
         const foundPatient = await getPatientForDoctorView(user.id, patientId, {
           patientName: contextState.patientName,
           patientEmail: contextState.patientEmail,
         });
         if (!foundPatient) {
+          const cached = await getOfflinePatientStore().getSnapshot(
+            user.id,
+            practiceId,
+            patientId,
+          );
+          if (cached) {
+            setPatient(cached.patient);
+            setPatientAppointments(cached.appointments);
+            setClinicalMetrics(cached.clinicalMetrics);
+            setOfflineSnapshot(cached);
+            setViewingCached(true);
+            setError(null);
+            return;
+          }
           setError('Patient not found or you do not have access to this record.');
           return;
         }
@@ -107,6 +132,12 @@ export const PatientProfile: React.FC = () => {
           foundPatient.displayName || foundPatient.email || foundPatient.id,
           foundPatient.email
         );
+        const existing = await getOfflinePatientStore().getSnapshot(
+          user.id,
+          practiceId,
+          foundPatient.id,
+        );
+        setOfflineSnapshot(existing);
         try {
           const wearable = await getPatientWearableSummary(foundPatient.id);
           setWearableSummary(wearable);
@@ -114,19 +145,36 @@ export const PatientProfile: React.FC = () => {
           setWearableSummary(null);
         }
       } catch {
-        setError('Failed to load patient profile');
+        const cached = await getOfflinePatientStore().getSnapshot(
+          user.id,
+          practiceId,
+          patientId,
+        );
+        if (cached) {
+          setPatient(cached.patient);
+          setPatientAppointments(cached.appointments);
+          setClinicalMetrics(cached.clinicalMetrics);
+          setOfflineSnapshot(cached);
+          setViewingCached(true);
+          setError(null);
+        } else {
+          setError(
+            online
+              ? 'Failed to load patient profile'
+              : 'This patient is not available offline. Open the chart once while online to cache it.',
+          );
+        }
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchPatient();
-  }, [user, patientId, contextState.patientEmail, contextState.patientName]);
+  }, [user, patientId, contextState.patientEmail, contextState.patientName, practiceId, online]);
 
   useEffect(() => {
     const loadAppointments = async () => {
-      if (!patient?.id || !user?.id) {
-        setPatientAppointments([]);
+      if (!patient?.id || !user?.id || viewingCached) {
         return;
       }
 
@@ -143,7 +191,7 @@ export const PatientProfile: React.FC = () => {
     };
 
     loadAppointments();
-  }, [patient?.id, user?.id]);
+  }, [patient?.id, user?.id, viewingCached]);
 
   const refreshPatientAppointments = async () => {
     if (!patient?.id || !user?.id) return;
@@ -191,8 +239,7 @@ export const PatientProfile: React.FC = () => {
   const { canAccess: canViewMedicalVault } = usePatientMedicalVaultAccess(patient);
 
   useEffect(() => {
-    if (!patient) {
-      setClinicalMetrics(null);
+    if (!patient || viewingCached) {
       return;
     }
     let cancelled = false;
@@ -211,7 +258,81 @@ export const PatientProfile: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [patient, patientAppointments, practiceSession?.practice?.id]);
+  }, [patient, patientAppointments, practiceSession?.practice?.id, viewingCached]);
+
+  // Persist a read-only offline snapshot after a successful online chart load.
+  useEffect(() => {
+    if (!user?.id || !patient || viewingCached || !online) return;
+    if (appointmentsLoading) return;
+
+    const now = Date.now();
+    const pinned = Boolean(offlineSnapshot?.pinned);
+    void getOfflinePatientStore()
+      .putSnapshot({
+        key: '',
+        doctorId: user.id,
+        practiceId: practiceId ?? null,
+        patientId: patient.id,
+        patient,
+        appointments: patientAppointments,
+        clinicalMetrics,
+        syncedAt: now,
+        revision: String(patient.updatedAt ? new Date(patient.updatedAt).getTime() : now),
+        pinned,
+        lastOpenedAt: now,
+      })
+      .then(async () => {
+        const saved = await getOfflinePatientStore().getSnapshot(user.id, practiceId, patient.id);
+        if (saved) setOfflineSnapshot(saved);
+      })
+      .catch((error) => {
+        console.warn('[PatientProfile] Failed to cache patient for offline use', error);
+      });
+  }, [
+    user?.id,
+    patient,
+    patientAppointments,
+    clinicalMetrics,
+    appointmentsLoading,
+    viewingCached,
+    online,
+    practiceId,
+    offlineSnapshot?.pinned,
+  ]);
+
+  const handleTogglePin = async () => {
+    if (!user?.id || !patient) return;
+    setPinBusy(true);
+    try {
+      const store = getOfflinePatientStore();
+      const nextPinned = !offlineSnapshot?.pinned;
+      let current = await store.getSnapshot(user.id, practiceId, patient.id);
+      if (!current) {
+        const now = Date.now();
+        await store.putSnapshot({
+          key: '',
+          doctorId: user.id,
+          practiceId: practiceId ?? null,
+          patientId: patient.id,
+          patient,
+          appointments: patientAppointments,
+          clinicalMetrics,
+          syncedAt: now,
+          revision: String(now),
+          pinned: nextPinned,
+          lastOpenedAt: now,
+        });
+      } else {
+        await store.setPinned(user.id, practiceId, patient.id, nextPinned);
+      }
+      current = await store.getSnapshot(user.id, practiceId, patient.id);
+      setOfflineSnapshot(current);
+    } catch (error) {
+      console.warn('[PatientProfile] Failed to update offline pin', error);
+    } finally {
+      setPinBusy(false);
+    }
+  };
 
   const appointmentStats = useMemo(() => {
     const today = new Date();
@@ -267,6 +388,7 @@ export const PatientProfile: React.FC = () => {
   const formattedName = formatName(patient.displayName);
 
   const openFollowUp = () => {
+    if (!online || viewingCached) return;
     logActivity('open_follow_up_modal', 'Opened follow-up booking from patient profile.');
     setShowFollowUpModal(true);
   };
@@ -296,6 +418,14 @@ export const PatientProfile: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              disabled={pinBusy}
+              onClick={() => void handleTogglePin()}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#e1e7ef] bg-white px-3.5 text-sm font-medium text-[#344256] shadow-sm transition hover:border-[#c5cdd8] hover:text-[#0E2340] disabled:opacity-60"
+            >
+              {offlineSnapshot?.pinned ? 'Remove offline keep' : 'Keep offline'}
+            </button>
+            <button
+              type="button"
               onClick={() => navigate(`/patient-profile/${patient.id}/details`)}
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#e1e7ef] bg-white px-3.5 text-sm font-medium text-[#344256] shadow-sm transition hover:border-[#c5cdd8] hover:text-[#0E2340]"
             >
@@ -303,6 +433,15 @@ export const PatientProfile: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {offlineSnapshot ? (
+          <OfflineChartBanner
+            syncedAt={offlineSnapshot.syncedAt}
+            pinned={Boolean(offlineSnapshot.pinned)}
+            onTogglePin={() => void handleTogglePin()}
+            pinBusy={pinBusy}
+          />
+        ) : null}
 
         <div className="mb-5 rounded-xl border border-[#e1e7ef] bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -450,7 +589,13 @@ export const PatientProfile: React.FC = () => {
                 <button
                   type="button"
                   onClick={openFollowUp}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-anixi-green px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#365c4f]"
+                  disabled={!online || viewingCached}
+                  title={
+                    !online || viewingCached
+                      ? 'Booking requires an online connection'
+                      : undefined
+                  }
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-anixi-green px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#365c4f] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <PlusIcon className="h-4 w-4" />
                   New appointment
