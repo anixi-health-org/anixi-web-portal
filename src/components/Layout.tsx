@@ -269,7 +269,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
     practiceMemberSubtitle(roles);
 
   const sidebarNav = (onNavigate?: () => void) => (
-    <nav className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pb-5 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pb-5 pt-2 portal-nav-scroll">
       <div className="flex-1 space-y-4">
         {navBySection.map((block) => (
           <div key={block.section}>
