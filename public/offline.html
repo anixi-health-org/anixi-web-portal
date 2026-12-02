@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Offline · Anixi Health</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, sans-serif;
+        background: #f5f7fa;
+        color: #0e2340;
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        padding: 24px;
+      }
+      .card {
+        max-width: 420px;
+        background: #fff;
+        border: 1px solid #e1e7ef;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 8px 24px rgba(14, 35, 64, 0.06);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.35rem;
+      }
+      p {
+        margin: 0;
+        color: #65758b;
+        line-height: 1.5;
+      }
+      button {
+        margin-top: 20px;
+        border: 0;
+        border-radius: 10px;
+        background: #2a9d8f;
+        color: #fff;
+        font-weight: 600;
+        padding: 10px 16px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>You are offline</h1>
+      <p>
+        The Anixi Doctor Portal shell could not load from the network. Reconnect, then reload.
+        Patient charts you previously opened may still open from the cached app once it loads.
+      </p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </div>
+  </body>
+</html>

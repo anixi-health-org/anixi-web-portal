@@ -24,20 +24,7 @@ export type PracticePatientPage = {
   limit: number;
 };
 
-function mapPracticePatient(row: {
-  patientId: string;
-  email: string;
-  displayName: string;
-  profileImageUrl?: string | null;
-  phoneNumber?: string;
-  phoneE164?: string | null;
-  whatsappStatus?: 'verified' | 'reachable' | 'not_on_whatsapp' | 'unknown' | 'invalid';
-  practiceId?: string | null;
-  assignedDoctorId?: string | null;
-  status?: string;
-  activationCode?: string | null;
-  unichartChartName?: string | null;
-}, practiceId: string): Patient {
+function mapPracticePatient(row: DjangoPracticePatient, practiceId: string): Patient {
   return {
     id: row.patientId,
     email: sanitizeContactEmail(row.email),
@@ -45,6 +32,9 @@ function mapPracticePatient(row: {
     photoURL: row.profileImageUrl?.trim() || undefined,
     unichartChartName: row.unichartChartName?.trim() || undefined,
     phoneNumber: row.phoneNumber || undefined,
+    idNumber: row.idNumber || undefined,
+    identificationType: row.identificationType,
+    fileNumber: row.fileNumber || row.chartId || row.mrn || undefined,
     phoneE164: row.phoneE164 || undefined,
     whatsappStatus: row.whatsappStatus,
     role: 'patient' as const,
