@@ -18,7 +18,6 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import React, { useRef, useState, type ComponentType, type SVGProps } from 'react';
-import clsx from 'clsx';
 import type { AskAnixiContext } from '../../services/askAnixiService';
 import type { StoredAyahMessage } from '../../lib/ayahChatStorage';
 import {
