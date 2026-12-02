@@ -19,8 +19,17 @@ describe('patientSearchResultDetail', () => {
 
 describe('mapPatientRecord identifiers', () => {
   it('keeps the ID number and file number from the chart', () => {
-    const patient = mapPatientRecord('p1', { idNumber: 'A12345678', fileNumber: 'F-1' }, {});
+    const patient = mapPatientRecord(
+      'p1',
+      {
+        idNumber: 'A12345678',
+        identificationType: 'passport',
+        fileNumber: 'F-1',
+      },
+      {},
+    );
     expect(patient.idNumber).toBe('A12345678');
+    expect(patient.identificationType).toBe('passport');
     expect(patient.fileNumber).toBe('F-1');
   });
 

@@ -1486,6 +1486,10 @@ export type DjangoPanelPatient = {
   displayName?: string;
   email?: string;
   phoneNumber?: string;
+  idNumber?: string;
+  identificationType?: 'national_id' | 'passport' | 'other';
+  fileNumber?: string;
+  mrn?: string;
   source?: string;
   practiceId?: string | null;
   status?: string;
@@ -1506,6 +1510,7 @@ export type DjangoPatientSearchResult = {
   displayName: string;
   email: string;
   idNumber: string;
+  identificationType?: 'national_id' | 'passport' | 'other';
   fileNumber: string;
   mrn: string;
 };
@@ -1947,6 +1952,8 @@ export type DjangoPracticePatient = {
   dateOfBirth?: string | null;
   gender?: string;
   idNumber?: string;
+  identificationType?: 'national_id' | 'passport' | 'other';
+  fileNumber?: string;
   medicalAidName?: string;
   medicalAidNumber?: string;
   emergencyContactName?: string;

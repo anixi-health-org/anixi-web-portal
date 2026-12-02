@@ -39,6 +39,7 @@ import { NotificationBell } from './notifications/NotificationBell';
 import { GlobalPatientSearch } from './ui/GlobalPatientSearch';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
 import { AnixiLogo } from './brand/AnixiLogo';
+import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { AskAnixiProvider } from '../context/AskAnixiContext';
 import { AyahChatProvider } from '../context/AyahChatContext';
 
@@ -275,7 +276,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
     practiceMemberSubtitle(roles);
 
   const sidebarNav = (onNavigate?: () => void) => (
-    <nav className="flex flex-1 flex-col overflow-hidden px-3 pb-5 pt-2">
+    <nav className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-5 pt-2">
       <div className="portal-sidebar-scroll flex-1 space-y-4">
         {navBySection.map((block) => (
           <div key={block.section}>
@@ -335,6 +336,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
               <UserProfileMenu displayLabel={profileLabel} subtitle={memberSubtitle ?? undefined} />
             </div>
           </div>
+          <OfflineStatusBanner />
         </header>
 
         {mobileNavOpen && (

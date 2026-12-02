@@ -591,6 +591,7 @@ export interface StaffUser extends User {
     primaryEmployerId?: string;
 }
 export type ProfessionalUser = Doctor | Caregiver | StaffUser;
+export type PatientIdentificationType = 'national_id' | 'passport' | 'other';
 export interface Patient extends User {
     role: 'patient';
     photoURL?: string;
@@ -614,6 +615,8 @@ export interface Patient extends User {
     unichartChartName?: string;
     /** National ID or passport number */
     idNumber?: string;
+    /** Type of identity document represented by idNumber */
+    identificationType?: PatientIdentificationType;
     /** Clinic file number (UniCharts chart number, else MRN) */
     fileNumber?: string;
     /** From patient medical profile (mobile app), read-only for doctors */

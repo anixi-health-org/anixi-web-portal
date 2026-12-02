@@ -4,6 +4,7 @@ import './index.css';
 import './styles/animations.css';
 import App from './App';
 import { AuthProvider } from './hooks/AuthContext';
+import { registerServiceWorker } from './lib/registerServiceWorker';
 import reportWebVitals from './reportWebVitals';
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
@@ -15,4 +16,5 @@ root.render(
     </AuthProvider>
   </React.StrictMode>
 );
+registerServiceWorker();
 reportWebVitals();
