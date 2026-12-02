@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Patient } from '../../types';
+import { Patient, PatientIdentificationType } from '../../types';
 
 interface Props {
   isOpen: boolean;
@@ -12,6 +12,12 @@ export const EditPatientModal: React.FC<Props> = ({ isOpen, patient, onClose, on
   const [displayName, setDisplayName] = useState(patient.displayName || '');
   const [email, setEmail] = useState(patient.email || '');
   const [phoneNumber, setPhoneNumber] = useState(patient.phoneNumber || '');
+  const [fileNumber, setFileNumber] = useState(patient.fileNumber || '');
+  const [idNumber, setIdNumber] = useState(patient.idNumber || '');
+  const [identificationType, setIdentificationType] =
+    useState<PatientIdentificationType>(
+      patient.identificationType || 'national_id',
+    );
   const [address, setAddress] = useState(patient.address || '');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [saving, setSaving] = useState(false);
@@ -22,6 +28,9 @@ export const EditPatientModal: React.FC<Props> = ({ isOpen, patient, onClose, on
     setDisplayName(patient.displayName || '');
     setEmail(patient.email || '');
     setPhoneNumber(patient.phoneNumber || '');
+    setFileNumber(patient.fileNumber || '');
+    setIdNumber(patient.idNumber || '');
+    setIdentificationType(patient.identificationType || 'national_id');
     setAddress(patient.address || '');
     setDateOfBirth(patient.dateOfBirth ? new Date(patient.dateOfBirth).toISOString().substring(0, 10) : '');
     setError(null);
@@ -42,6 +51,9 @@ export const EditPatientModal: React.FC<Props> = ({ isOpen, patient, onClose, on
         displayName: displayName.trim(),
         email: email.trim() || undefined,
         phoneNumber: phoneNumber.trim() || undefined,
+        fileNumber: fileNumber.trim() || undefined,
+        idNumber: idNumber.trim() || undefined,
+        identificationType: idNumber.trim() ? identificationType : undefined,
         address: address.trim() || undefined,
       };
 
@@ -87,6 +99,32 @@ export const EditPatientModal: React.FC<Props> = ({ isOpen, patient, onClose, on
             placeholder="Phone number"
             className="w-full px-3 py-2 border rounded"
           />
+          <input
+            value={fileNumber}
+            onChange={(e) => setFileNumber(e.target.value)}
+            placeholder="File number"
+            className="w-full px-3 py-2 border rounded"
+          />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <select
+              value={identificationType}
+              onChange={(e) =>
+                setIdentificationType(e.target.value as PatientIdentificationType)
+              }
+              className="w-full px-3 py-2 border rounded"
+              aria-label="Identification type"
+            >
+              <option value="national_id">National ID</option>
+              <option value="passport">Passport</option>
+              <option value="other">Other identification</option>
+            </select>
+            <input
+              value={idNumber}
+              onChange={(e) => setIdNumber(e.target.value)}
+              placeholder="ID/passport number"
+              className="w-full px-3 py-2 border rounded"
+            />
+          </div>
           <input
             value={address}
             onChange={(e) => setAddress(e.target.value)}

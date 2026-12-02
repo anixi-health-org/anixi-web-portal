@@ -7,12 +7,18 @@ describe('mapPanelPatient', () => {
       displayName: '',
       email: 'roster+809cf954@pending.anixi.health',
       status: 'pending',
+      idNumber: 'A12345678',
+      identificationType: 'passport',
+      fileNumber: 'F-100',
     });
     expect(patient.displayName).toBe('');
     expect(patient.email).toBe('');
     expect(patient.rosterStatus).toBe('pending');
     expect(patient.createdAt).toBeUndefined();
     expect(patient.updatedAt).toBeUndefined();
+    expect(patient.idNumber).toBe('A12345678');
+    expect(patient.identificationType).toBe('passport');
+    expect(patient.fileNumber).toBe('F-100');
   });
 });
 
@@ -47,6 +53,9 @@ describe('patientFromPanelAndChart', () => {
           previousHealthConditions: ['Hypertension'],
           medicalSchemeName: 'Discovery',
           memberNumber: 'D-100',
+          idNumber: '8001015009087',
+          identificationType: 'national_id',
+          fileNumber: 'F-200',
         },
       },
       'doctor-1',
@@ -62,6 +71,9 @@ describe('patientFromPanelAndChart', () => {
     expect(patient?.rosterStatus).toBe('active');
     expect(patient?.gender).toBe('male');
     expect(patient?.medicalAid?.provider).toBe('Discovery');
+    expect(patient?.idNumber).toBe('8001015009087');
+    expect(patient?.identificationType).toBe('national_id');
+    expect(patient?.fileNumber).toBe('F-200');
   });
 
   it('returns null when neither panel nor chart is available', () => {
