@@ -11,6 +11,7 @@ import {
   storedSessionUserId,
 } from '../services/djangoApiService';
 import { clearRecentPatients } from '../services/recentPatientsService';
+import { getOfflinePatientStore } from '../services/offlinePatientStore';
 import { loadDjangoPracticeSession } from '../services/djangoPracticeSession';
 import type { PracticeSession, ProfessionalUser } from '../types';
 import { AuthRole, JoinPath, parseJoinPath } from '../types/auth';
@@ -141,10 +142,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = async (): Promise<void> => {
     setIsLoading(true);
+    const doctorId = user?.id;
+    const practiceId = practiceSession?.practice?.id ?? null;
     try {
       await logoutDoctor();
       // Patient names and emails must not stay on a shared clinic computer after sign-out.
       clearRecentPatients();
+      if (doctorId) {
+        try {
+          await getOfflinePatientStore().purgeDoctorScope(doctorId, practiceId);
+        } catch (error) {
+          console.warn('[auth] Failed to purge offline patient cache on logout', error);
+        }
+      }
       await syncSessionForUser(null);
     } finally {
       setIsLoading(false);

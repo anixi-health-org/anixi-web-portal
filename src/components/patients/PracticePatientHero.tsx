@@ -80,8 +80,20 @@ export const PracticePatientHero: React.FC<Props> = ({ patient, isEditing, class
             <MetaChip label="DOB" value={formatDob(patient.dateOfBirth)} />
             <MetaChip label="Gender" value={patient.gender} />
             <MetaChip label="Blood" value={patient.bloodGroup} />
-            <MetaChip label="File no." value={patient.chartId || patient.mrn} />
-            <MetaChip label="ID / passport" value={patient.idNumber} />
+            <MetaChip
+              label="File no."
+              value={patient.fileNumber || patient.chartId || patient.mrn}
+            />
+            <MetaChip
+              label={
+                patient.identificationType === 'passport'
+                  ? 'Passport'
+                  : patient.identificationType === 'other'
+                    ? 'Identification'
+                    : 'National ID'
+              }
+              value={patient.idNumber}
+            />
             {patient.chartId && patient.mrn ? <MetaChip label="MRN" value={patient.mrn} /> : null}
             {chartLabel ? <MetaChip label="Chart" value={chartLabel} /> : null}
           </div>

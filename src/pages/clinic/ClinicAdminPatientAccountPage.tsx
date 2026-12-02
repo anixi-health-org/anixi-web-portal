@@ -37,6 +37,8 @@ function accountToDraft(row: DjangoPracticePatient) {
     dateOfBirth: row.dateOfBirth || '',
     gender: (row.gender || '').toLowerCase(),
     idNumber: row.idNumber || '',
+    identificationType: row.identificationType || 'national_id',
+    fileNumber: row.fileNumber || '',
     medicalAidName: row.medicalAidName || '',
     medicalAidNumber: row.medicalAidNumber || '',
     emergencyContactName: row.emergencyContactName || '',
@@ -135,6 +137,8 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
     dateOfBirth: '',
     gender: '',
     idNumber: '',
+    identificationType: 'national_id',
+    fileNumber: '',
     medicalAidName: '',
     medicalAidNumber: '',
     emergencyContactName: '',
@@ -226,6 +230,8 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
         dateOfBirth: draft.dateOfBirth.trim(),
         gender: draft.gender.trim(),
         idNumber: draft.idNumber.trim(),
+        identificationType: draft.identificationType,
+        fileNumber: draft.fileNumber.trim(),
         medicalAidName: draft.medicalAidName.trim(),
         medicalAidNumber: draft.medicalAidNumber.trim(),
         emergencyContactName: draft.emergencyContactName.trim(),
@@ -290,6 +296,8 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
       dateOfBirth: draft.dateOfBirth.trim() || account.dateOfBirth,
       gender: draft.gender.trim() || account.gender,
       idNumber: draft.idNumber.trim() || account.idNumber,
+      identificationType: draft.identificationType as 'national_id' | 'passport' | 'other',
+      fileNumber: draft.fileNumber.trim() || account.fileNumber,
       medicalAidName: draft.medicalAidName.trim() || account.medicalAidName,
       medicalAidNumber: draft.medicalAidNumber.trim() || account.medicalAidNumber,
       emergencyContactName: draft.emergencyContactName.trim() || account.emergencyContactName,
@@ -464,14 +472,35 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
                 </select>
               </label>
               <label className="text-xs font-medium text-[#65758b]">
-                National ID / member ID
-                <input
+                Identification type
+                <select
                   className={fieldsReadOnly ? readOnlyClass : fieldClass}
-                  value={draft.idNumber}
-                  readOnly={fieldsReadOnly}
-                  onChange={(e) => setDraft((current) => ({ ...current, idNumber: e.target.value }))}
-                />
+                  value={draft.identificationType}
+                  disabled={fieldsReadOnly}
+                  onChange={(e) =>
+                    setDraft((current) => ({
+                      ...current,
+                      identificationType: e.target.value as 'national_id' | 'passport' | 'other',
+                    }))
+                  }
+                >
+                  <option value="national_id">National ID</option>
+                  <option value="passport">Passport</option>
+                  <option value="other">Other identification</option>
+                </select>
               </label>
+              <ProfileField
+                label="ID / passport number"
+                value={draft.idNumber}
+                readOnly={fieldsReadOnly}
+                onChange={setDraftField('idNumber')}
+              />
+              <ProfileField
+                label="File number"
+                value={draft.fileNumber}
+                readOnly={fieldsReadOnly}
+                onChange={setDraftField('fileNumber')}
+              />
               <ProfileField
                 label="UniCharts chart ID (S.S.N.)"
                 value={draft.chartId}

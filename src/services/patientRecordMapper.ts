@@ -175,6 +175,12 @@ export function mapPatientRecord(
       (u.medicalAid as Patient['medicalAid']) ||
       undefined,
     idNumber: (typeof p.idNumber === 'string' && p.idNumber.trim()) || undefined,
+    identificationType:
+      p.identificationType === 'national_id' ||
+      p.identificationType === 'passport' ||
+      p.identificationType === 'other'
+        ? p.identificationType
+        : undefined,
     fileNumber:
       (typeof p.fileNumber === 'string' && p.fileNumber.trim()) ||
       (typeof p.unichartChartId === 'string' && p.unichartChartId.trim()) ||

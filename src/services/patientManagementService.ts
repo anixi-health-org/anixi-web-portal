@@ -98,6 +98,9 @@ export function patientFromPanelAndChart(
       ...profile,
       rosterStatus: panel?.status,
       practiceId: panel?.practiceId ?? profile.practiceId,
+      idNumber: panel?.idNumber ?? profile.idNumber,
+      identificationType: panel?.identificationType ?? profile.identificationType,
+      fileNumber: panel?.fileNumber ?? profile.fileNumber,
     },
     {
       displayName: panel?.displayName || '',
@@ -165,6 +168,9 @@ export function mapPanelPatient(row: DjangoPanelPatient): Patient {
     email: isPlaceholderPatientEmail(row.email) ? '' : row.email || '',
     displayName: (row.displayName || '').trim(),
     phoneNumber: row.phoneNumber || undefined,
+    idNumber: row.idNumber || undefined,
+    identificationType: row.identificationType,
+    fileNumber: row.fileNumber || row.mrn || undefined,
     rosterStatus: row.status,
     practiceId: row.practiceId ?? undefined,
     role: 'patient' as const,
@@ -305,6 +311,9 @@ export const addPatientManually = async (
     displayName: string;
     email?: string;
     phoneNumber?: string;
+    idNumber?: string;
+    identificationType?: Patient['identificationType'];
+    fileNumber?: string;
     dateOfBirth?: Date | string;
     notes?: string;
     /** When set, patient joins the practice-shared pool */
@@ -331,6 +340,10 @@ export const addPatientManually = async (
           name: payload.displayName,
           email: payload.email,
           phone: payload.phoneNumber,
+          idNumber: payload.idNumber,
+          identificationType: payload.identificationType,
+          fileNumber: payload.fileNumber,
+          mrn: payload.fileNumber,
           dateOfBirth:
             payload.dateOfBirth instanceof Date
               ? payload.dateOfBirth.toISOString().slice(0, 10)
@@ -407,6 +420,9 @@ export const updatePatient = async (
     displayName: updates.displayName,
     phoneNumber: updates.phoneNumber,
     email: updates.email,
+    idNumber: updates.idNumber,
+    identificationType: updates.identificationType,
+    fileNumber: updates.fileNumber,
   });
 };
 
