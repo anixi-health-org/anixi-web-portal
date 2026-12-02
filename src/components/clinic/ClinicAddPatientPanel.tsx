@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../hooks/AuthContext';
 import { addPatientManually } from '../../services/patientManagementService';
+import type { PatientIdentificationType } from '../../types';
 
 export type ClinicAddPatientResult = {
   patientId: string;
@@ -22,6 +23,10 @@ export const ClinicAddPatientPanel: React.FC<Props> = ({ open, onCancel, onAdded
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [fileNumber, setFileNumber] = useState('');
+  const [identificationType, setIdentificationType] =
+    useState<PatientIdentificationType>('national_id');
+  const [idNumber, setIdNumber] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [sendInvite, setSendInvite] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -33,6 +38,9 @@ export const ClinicAddPatientPanel: React.FC<Props> = ({ open, onCancel, onAdded
     setName('');
     setEmail('');
     setPhone('');
+    setFileNumber('');
+    setIdNumber('');
+    setIdentificationType('national_id');
     setDateOfBirth('');
     setSendInvite(true);
     setError(null);
@@ -53,8 +61,8 @@ export const ClinicAddPatientPanel: React.FC<Props> = ({ open, onCancel, onAdded
       setError('Enter the patient name.');
       return;
     }
-    if (!email.trim() && !phone.trim() && !dateOfBirth) {
-      setError('Add an email, phone, or date of birth so we can match this person later.');
+    if (!email.trim() && !phone.trim() && !dateOfBirth && !idNumber.trim() && !fileNumber.trim()) {
+      setError('Add contact details, date of birth, an ID/passport, or a file number so we can match this person later.');
       return;
     }
     if (sendInvite && !email.trim()) {
@@ -71,6 +79,9 @@ export const ClinicAddPatientPanel: React.FC<Props> = ({ open, onCancel, onAdded
           displayName,
           email: email.trim() || undefined,
           phoneNumber: phone.trim() || undefined,
+          fileNumber: fileNumber.trim() || undefined,
+          idNumber: idNumber.trim() || undefined,
+          identificationType: idNumber.trim() ? identificationType : undefined,
           dateOfBirth: dateOfBirth || undefined,
           practiceId: practice?.id,
           clinicName: practice?.name,
@@ -144,6 +155,38 @@ export const ClinicAddPatientPanel: React.FC<Props> = ({ open, onCancel, onAdded
             className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm"
             placeholder="Mobile number"
             autoComplete="tel"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-gray-700">File number (optional)</label>
+          <input
+            value={fileNumber}
+            onChange={(event) => setFileNumber(event.target.value)}
+            className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm"
+            placeholder="Clinic file number"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Identification type</label>
+          <select
+            value={identificationType}
+            onChange={(event) =>
+              setIdentificationType(event.target.value as PatientIdentificationType)
+            }
+            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm"
+          >
+            <option value="national_id">National ID</option>
+            <option value="passport">Passport</option>
+            <option value="other">Other identification</option>
+          </select>
+        </div>
+        <div className="sm:col-span-2">
+          <label className="mb-1 block text-sm font-medium text-gray-700">ID/passport number (optional)</label>
+          <input
+            value={idNumber}
+            onChange={(event) => setIdNumber(event.target.value)}
+            className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm"
+            placeholder="Identification number"
           />
         </div>
         <div className="sm:col-span-2">

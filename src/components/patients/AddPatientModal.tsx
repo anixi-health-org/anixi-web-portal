@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../hooks/AuthContext';
 import { addPatientManually } from '../../services/patientManagementService';
+import type { PatientIdentificationType } from '../../types';
 
 interface Props {
   isOpen: boolean;
@@ -13,6 +14,10 @@ export const AddPatientModal: React.FC<Props> = ({ isOpen, onClose, onAdded }) =
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [fileNumber, setFileNumber] = useState('');
+  const [identificationType, setIdentificationType] =
+    useState<PatientIdentificationType>('national_id');
+  const [idNumber, setIdNumber] = useState('');
   const [sending, setSending] = useState(false);
   const [sendInvite, setSendInvite] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +34,10 @@ export const AddPatientModal: React.FC<Props> = ({ isOpen, onClose, onAdded }) =
       setError('Please enter a name');
       return;
     }
+    if (idNumber.trim() && !identificationType) {
+      setError('Please select an identification type.');
+      return;
+    }
     if (sendInvite && !email.trim()) {
       setInviteError('Please enter an email address to send the invitation.');
       return;
@@ -43,6 +52,9 @@ export const AddPatientModal: React.FC<Props> = ({ isOpen, onClose, onAdded }) =
           displayName: name.trim(),
           email: email.trim() || undefined,
           phoneNumber: phone.trim() || undefined,
+          fileNumber: fileNumber.trim() || undefined,
+          idNumber: idNumber.trim() || undefined,
+          identificationType: idNumber.trim() ? identificationType : undefined,
           practiceId: practiceSession?.practice?.id,
           clinicName: practiceSession?.practice?.name,
           clinicCode: practiceSession?.practice?.clinicCode,
@@ -63,6 +75,8 @@ export const AddPatientModal: React.FC<Props> = ({ isOpen, onClose, onAdded }) =
         setName('');
         setEmail('');
         setPhone('');
+        setFileNumber('');
+        setIdNumber('');
         return;
       }
 
@@ -73,6 +87,8 @@ export const AddPatientModal: React.FC<Props> = ({ isOpen, onClose, onAdded }) =
           : undefined,
       });
       onClose();
+      setFileNumber('');
+      setIdNumber('');
     } catch (err: any) {
       setError(err?.message || 'Failed to create patient');
     } finally {
@@ -105,6 +121,32 @@ export const AddPatientModal: React.FC<Props> = ({ isOpen, onClose, onAdded }) =
             placeholder="Phone (optional)"
             className="w-full px-3 py-2 border rounded"
           />
+          <input
+            value={fileNumber}
+            onChange={(e) => setFileNumber(e.target.value)}
+            placeholder="File number (optional)"
+            className="w-full px-3 py-2 border rounded"
+          />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <select
+              value={identificationType}
+              onChange={(e) =>
+                setIdentificationType(e.target.value as PatientIdentificationType)
+              }
+              className="w-full px-3 py-2 border rounded"
+              aria-label="Identification type"
+            >
+              <option value="national_id">National ID</option>
+              <option value="passport">Passport</option>
+              <option value="other">Other identification</option>
+            </select>
+            <input
+              value={idNumber}
+              onChange={(e) => setIdNumber(e.target.value)}
+              placeholder="ID/passport number (optional)"
+              className="w-full px-3 py-2 border rounded"
+            />
+          </div>
           <label className="flex items-center gap-2 mt-2">
             <input type="checkbox" checked={sendInvite} onChange={(e) => setSendInvite(e.target.checked)} />
             <span className="text-sm">Send signup invitation via email</span>
