@@ -33,11 +33,10 @@ jobs:
       # package.json has no lint script; CRA eslintConfig runs during the build.
 
       - name: Unit tests
-        run: CI=true npm test -- --watchAll=false
+        run: CI=true npm test -- --watchAll=false --coverage
 
       - name: Build
         run: npm run build
 
       - name: npm audit
-        continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
+        run: node scripts/fail-on-new-criticals.mjs
