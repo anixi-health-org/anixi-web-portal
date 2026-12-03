@@ -2251,22 +2251,6 @@ export async function djangoListClinicAuditLogs(practiceId: string, limit = 100)
   return djangoJson<Array<Record<string, unknown>>>(res);
 }
 
-export async function djangoCreateClinicAuditLog(
-  practiceId: string,
-  payload: Record<string, unknown>,
-) {
-  if (!enabled()) return;
-  const headers = await authHeaders();
-  await fetch(
-    `${API_BASE}/api/v1/practices/${encodeURIComponent(practiceId)}/audit-logs/`,
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-    },
-  );
-}
-
 export async function djangoMarkNotificationRead(notificationId: string) {
   if (!enabled()) return;
   const headers = await authHeaders();

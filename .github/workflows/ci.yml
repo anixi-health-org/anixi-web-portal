@@ -37,3 +37,7 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: npm audit
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high

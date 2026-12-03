@@ -19,7 +19,6 @@ import {
   revokePracticeInvite,
   updatePracticeInvite,
 } from '../../services/practiceInviteService';
-import { logClinicAuditEvent } from '../../services/clinicAuditService';
 import {
   deactivatePracticeMember,
   listPracticeMembers,
@@ -183,27 +182,11 @@ export const PracticeMembersPanel: React.FC<PracticeMembersPanelProps> = ({
 
   const onChangeRoles = async (uid: string, roles: PracticeRole[]) => {
     if (uid === practice.ownerId) return;
-    const member = members.find((m) => m.uid === uid);
     const normalized = normalizeMemberRoles('doctor', roles);
     await updatePracticeMember(practice.id, uid, {
       roles: normalized,
       permissions: permissionsForRoles(normalized),
     });
-    if (user?.id) {
-      await logClinicAuditEvent({
-        practiceId: practice.id,
-        action: 'member.role_changed',
-        actorUid: user.id,
-        actorName: user.displayName,
-        targetType: 'member',
-        targetId: uid,
-        summary: `Changed ${member?.displayName ?? member?.email ?? uid} to ${formatRoleList(normalized)}`,
-        metadata: {
-          previousRoles: member?.roles ?? [member?.role ?? 'delegate'],
-          nextRoles: normalized,
-        },
-      });
-    }
     await reload();
   };
 

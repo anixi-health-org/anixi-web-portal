@@ -1,6 +1,5 @@
 import { invalidatePracticeAppointmentsCache } from '../lib/practiceAppointmentsCache';
 import { djangoPatchAppointment, djangoUpdateArrivalStatus } from './djangoApiService';
-import { logClinicAuditEvent } from './clinicAuditService';
 import type { Appointment } from '../types';
 
 export type ArrivalStatus = 'expected' | 'checked_in' | 'with_doctor' | 'completed';
@@ -36,20 +35,6 @@ export async function updateAppointmentRoom(
 ): Promise<void> {
   await djangoPatchAppointment(appointmentId, { roomId: roomId || '' });
   if (audit?.practiceId) invalidatePracticeAppointmentsCache(audit.practiceId);
-  if (audit?.practiceId && audit?.actorUid) {
-    await logClinicAuditEvent({
-      practiceId: audit.practiceId,
-      action: 'queue.room_assigned',
-      actorUid: audit.actorUid,
-      actorName: audit.actorName,
-      targetType: 'appointment',
-      targetId: appointmentId,
-      summary: roomId
-        ? `Assigned to room ${audit.roomName ?? roomId}`
-        : 'Room assignment cleared',
-      metadata: { roomId },
-    });
-  }
 }
 
 export function arrivalStatusLabel(status?: ArrivalStatus | string): string {
