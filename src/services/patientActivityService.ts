@@ -1,4 +1,3 @@
-import { logClinicAuditEvent } from './clinicAuditService';
 import { djangoListClinicAuditLogs, isDjangoApiEnabled } from './djangoApiService';
 import type { ClinicAuditLogEntry } from '../types';
 
@@ -47,25 +46,14 @@ export const logPatientActivity = async ({
 }: LogPatientActivityInput): Promise<void> => {
   if (!doctorId || !patientId || !actionType || !description) return;
 
-  if (!isDjangoApiEnabled() || !practiceId) return;
-
-  try {
-    await logClinicAuditEvent({
-      practiceId,
-      action: 'patient.activity',
-      actorUid: doctorId,
-      targetType: 'patient',
-      targetId: patientId,
-      summary: description,
-      metadata: {
-        actionType,
-        appointmentId: appointmentId ?? null,
-        ...(metadata ?? {}),
-      },
-    });
-  } catch (error) {
-    console.warn('Failed to log patient activity', error);
-  }
+  // The API records chart access. The browser does not write the clinic audit log.
+  void doctorId;
+  void patientId;
+  void practiceId;
+  void appointmentId;
+  void actionType;
+  void description;
+  void metadata;
 };
 
 export const listenToRecentPatientActivity = (

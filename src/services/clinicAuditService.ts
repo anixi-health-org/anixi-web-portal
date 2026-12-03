@@ -1,20 +1,5 @@
 import type { ClinicAuditAction, ClinicAuditLogEntry } from '../types';
-import {
-  djangoCreateClinicAuditLog,
-  djangoListClinicAuditLogs,
-  isDjangoApiEnabled,
-} from './djangoApiService';
-
-export type LogClinicAuditInput = {
-  practiceId: string;
-  action: ClinicAuditAction;
-  actorUid: string;
-  actorName?: string;
-  targetType?: string;
-  targetId?: string;
-  summary: string;
-  metadata?: Record<string, unknown>;
-};
+import { djangoListClinicAuditLogs, isDjangoApiEnabled } from './djangoApiService';
 
 function mapAuditRow(row: Record<string, unknown>): ClinicAuditLogEntry {
   return {
@@ -32,24 +17,6 @@ function mapAuditRow(row: Record<string, unknown>): ClinicAuditLogEntry {
         : undefined,
     createdAt: row.createdAt ? new Date(String(row.createdAt)) : new Date(),
   };
-}
-
-export async function logClinicAuditEvent(input: LogClinicAuditInput): Promise<void> {
-  if (!isDjangoApiEnabled()) return;
-
-  try {
-    await djangoCreateClinicAuditLog(input.practiceId, {
-      action: input.action,
-      actorUid: input.actorUid,
-      actorName: input.actorName,
-      targetType: input.targetType,
-      targetId: input.targetId,
-      summary: input.summary,
-      metadata: input.metadata,
-    });
-  } catch (error) {
-    console.warn('[clinicAuditService] Failed to persist audit event', error);
-  }
 }
 
 export async function listClinicAuditLogs(
