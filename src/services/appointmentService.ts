@@ -352,6 +352,7 @@ export const getPracticeWideAppointments = async (
     fromDate?: string;
     toDate?: string;
     doctorId?: string;
+    facilityId?: string;
     throwOnError?: boolean;
     /** Skip cache (after mutations or forced refresh). */
     bypassCache?: boolean;
@@ -369,6 +370,7 @@ export const getPracticeWideAppointments = async (
       fromDate: opts?.fromDate,
       toDate: opts?.toDate,
       doctorId: opts?.doctorId,
+      facilityId: opts?.facilityId,
     });
     const mapped = mapDjangoAppointments(rows as Array<Record<string, unknown>>, 'unknown');
     writePracticeAppointmentsCache(cacheKey, mapped);

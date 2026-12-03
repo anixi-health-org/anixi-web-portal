@@ -17,6 +17,7 @@ import { listPracticePatientsPage } from '../services/practicePatientService';
 import { isThrottledMessage, parseRetrySeconds } from '../utils/apiThrottle';
 import { isManagedOrgType } from '../lib/doctorAccess';
 import { listPracticeClinicians } from '../services/practiceSettingsService';
+import { FacilityScopeSelect } from '../components/clinic/FacilityScopeSelect';
 import { patientAccountStatus, type PatientAccountStatus } from '../utils/patientRosterStatus';
 import {
   useApproveIncomingRequest,
@@ -56,6 +57,7 @@ export const PatientsTab: React.FC = () => {
   const [rosterLoading, setRosterLoading] = useState(false);
   const [rosterError, setRosterError] = useState<string | null>(null);
   const [clinicianNameById, setClinicianNameById] = useState<Map<string, string>>(new Map());
+  const [rosterFacilityId, setRosterFacilityId] = useState('');
 
   const {
     requests: sharingRequests,
@@ -122,6 +124,7 @@ export const PatientsTab: React.FC = () => {
         q: debouncedRosterQuery,
         page: rosterPage,
         limit: ROSTER_PAGE_SIZE,
+        facilityId: rosterFacilityId || undefined,
       });
       setRosterPatients(result.patients);
       setRosterTotal(result.total);
@@ -132,7 +135,7 @@ export const PatientsTab: React.FC = () => {
     } finally {
       setRosterLoading(false);
     }
-  }, [showClinicRoster, practice?.id, debouncedRosterQuery, rosterPage]);
+  }, [showClinicRoster, practice?.id, debouncedRosterQuery, rosterPage, rosterFacilityId]);
 
   useEffect(() => {
     if (!showClinicRoster || activeTab !== 'roster') return;
@@ -423,12 +426,19 @@ export const PatientsTab: React.FC = () => {
         <div className="clinic-table-shell flex min-h-0 flex-1 flex-col">
           <div className="clinic-table-head flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <h3 className="text-sm font-semibold text-[#344256]">Clinic roster</h3>
-            <input
-              value={rosterQuery}
-              onChange={(event) => setRosterQuery(event.target.value)}
-              placeholder="Search the clinic roster"
-              className="h-8 w-full rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-2.5 text-xs text-[#344256] outline-none focus:border-[#427160] sm:w-64"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <FacilityScopeSelect
+                value={rosterFacilityId}
+                onChange={setRosterFacilityId}
+                className="w-full text-xs font-medium text-[#65758b] sm:w-44"
+              />
+              <input
+                value={rosterQuery}
+                onChange={(event) => setRosterQuery(event.target.value)}
+                placeholder="Search the clinic roster"
+                className="h-8 w-full rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-2.5 text-xs text-[#344256] outline-none focus:border-[#427160] sm:w-64"
+              />
+            </div>
           </div>
           {rosterLoading && rosterPatients.length === 0 ? (
             <DataTablePageSkeleton columns={5} rows={8} withToolbar={false} />

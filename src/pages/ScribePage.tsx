@@ -27,6 +27,7 @@ import {
   scribeTextarea,
 } from '../lib/scribeUi';
 import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
+import { AyahChartSources } from '../components/ayah/AyahChartSources';
 import { useAuth } from '../hooks/AuthContext';
 import { getDoctorAppointments } from '../services/appointmentService';
 import type { Appointment } from '../types';
@@ -1314,6 +1315,7 @@ function InboxPanel() {
 /** Before the visit: what Ayah found in the chart and recent notes. Loaded when opened. */
 function PreVisitBrief({ sessionId }: { sessionId: string }) {
   const [brief, setBrief] = useState<string | null>(null);
+  const [sources, setSources] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   return (
     <details
@@ -1323,7 +1325,10 @@ function PreVisitBrief({ sessionId }: { sessionId: string }) {
           setLoading(true);
           void scribeApi
             .brief(sessionId)
-            .then((data) => setBrief(data.brief))
+            .then((data) => {
+              setBrief(data.brief);
+              setSources(Array.isArray(data.sources) ? data.sources.map(String) : []);
+            })
             .catch(() => setBrief('The brief could not be prepared.'))
             .finally(() => setLoading(false));
         }
@@ -1333,6 +1338,7 @@ function PreVisitBrief({ sessionId }: { sessionId: string }) {
       <p className="mt-2 whitespace-pre-wrap text-[#344256]">
         {loading ? 'Ayah is reading the chart…' : brief}
       </p>
+      <AyahChartSources sources={sources} />
     </details>
   );
 }

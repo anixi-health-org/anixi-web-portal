@@ -12,6 +12,7 @@ import {
   HomeIcon,
   SparklesIcon,
   MicrophoneIcon,
+  LifebuoyIcon,
   WrenchScrewdriverIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
@@ -36,6 +37,7 @@ import {
   listenToDoctorConversations,
 } from '../services/conversationService';
 import { NotificationBell } from './notifications/NotificationBell';
+import { useAyahHandoffsCount } from '../hooks/useAyahHandoffs';
 import { GlobalPatientSearch } from './ui/GlobalPatientSearch';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
 import { AnixiLogo } from './brand/AnixiLogo';
@@ -124,6 +126,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   const { requests: sharingRequests } = useIncomingSharingRequests(user?.id);
   const pendingRequests = sharingRequests.filter((r) => r.status === 'pending').length;
   const pendingAppointments = usePendingAppointmentsCount(user?.id);
+  const ayahHandoffs = useAyahHandoffsCount(Boolean(user?.id));
   const { requests: recordShareRequests } = useIncomingRecordShares(user?.id);
   const pendingRecordShares = recordShareRequests.length;
   const [unreadMessages, setUnreadMessages] = React.useState(0);
@@ -155,6 +158,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
   const isActive = (path: string) => {
     if (path === '/ayah') return location.pathname === '/ayah';
+    if (path === '/ayah-handoffs') return location.pathname === '/ayah-handoffs';
     if (path === '/dashboard') return location.pathname === '/dashboard';
     if (path === '/patients') {
       return location.pathname === '/patients';
@@ -183,6 +187,14 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   const navBySection = React.useMemo(() => {
     const items: NavItem[] = [
       { section: 'copilot', name: 'Ayah', href: '/ayah', icon: SparklesIcon },
+      {
+        section: 'copilot',
+        name: 'Handoffs',
+        href: '/ayah-handoffs',
+        icon: LifebuoyIcon,
+        badge: ayahHandoffs || undefined,
+        badgeTone: 'red',
+      },
       { section: 'copilot', name: 'Scribe', href: '/scribe', icon: MicrophoneIcon },
       { section: 'copilot', name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
       {
@@ -255,6 +267,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
       items: grouped.get(section) ?? [],
     })).filter((block) => block.items.length > 0);
   }, [
+    ayahHandoffs,
     pendingAppointments,
     pendingRecordShares,
     pendingRequests,

@@ -39,6 +39,7 @@ import {
   type PrescriptionItemField,
 } from '../lib/prescriptionItems';
 import { formatName } from '../utils/dataFormatter';
+import { AskAyahPageButton } from '../components/ayah/AskAyahPageButton';
 import type { Doctor, Patient } from '../types';
 
 type EditorState = {
@@ -345,6 +346,12 @@ export const PatientPrescriptionsPage: React.FC = () => {
               </p>
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+          <AskAyahPageButton
+            prompt="Draft a prescription from the current record only. Label it as an AI-generated draft. Do not issue or send it."
+            context={{ patientId: patient.id, patientName }}
+            label="Ask Ayah to draft"
+          />
           {canPrescribe && !editor ? (
             <button
               type="button"
@@ -357,6 +364,7 @@ export const PatientPrescriptionsPage: React.FC = () => {
               <PlusIcon className="h-4 w-4" /> New prescription
             </button>
           ) : null}
+          </div>
         </div>
 
         {notice ? (

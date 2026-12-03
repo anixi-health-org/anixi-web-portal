@@ -21,6 +21,7 @@ import {
 } from '../../services/djangoApiService';
 import type { PracticeRole } from '../../types';
 import { AccountFormPageSkeleton } from '../../components/ui';
+import { MemberFacilityAssignment } from '../../components/clinic/MemberFacilityAssignment';
 
 const fieldClass =
   'mt-1 w-full rounded-xl border border-[#e1e7ef] bg-white px-3 py-2.5 text-sm text-[#344256] focus:border-anixi-green focus:outline-none focus:ring-2 focus:ring-anixi-green/20';
@@ -317,6 +318,8 @@ export const ClinicAdminMemberAccountPage: React.FC = () => {
                 : ''}
             </p>
           </section>
+
+          <MemberFacilityAssignment memberId={memberId} canManage={canManage} />
 
           <section className="clinic-panel-pad p-5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8FA0B6]">

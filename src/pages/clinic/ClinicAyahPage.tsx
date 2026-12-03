@@ -90,6 +90,7 @@ export default function ClinicAyahPage() {
   );
   const [showAIDisclaimer, setShowAIDisclaimer] = useState(() => !aiDisclaimerAccepted);
   const [pendingUnichart, setPendingUnichart] = useState<UnichartPreview | null>(null);
+  const [chartSources, setChartSources] = useState<string[]>([]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -371,6 +372,7 @@ export default function ClinicAyahPage() {
       abortRef.current = controller;
       let accumulated = '';
       let card: AyahResponse | null = null;
+      setChartSources([]);
 
       try {
         await streamAskAnixi({
@@ -393,6 +395,7 @@ export default function ClinicAyahPage() {
           onResponse: (response) => {
             card = response;
           },
+          onSources: setChartSources,
         });
 
         const visible = formatAyahReply(accumulated);
@@ -978,6 +981,7 @@ export default function ClinicAyahPage() {
               onDismissUnichart={() => setPendingUnichart(null)}
               pendingDrafts={pendingDrafts}
               onResolveDraft={resolveDraft}
+              chartSources={chartSources}
             />
           </div>
         </div>

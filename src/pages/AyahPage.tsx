@@ -68,6 +68,7 @@ function formatTime(): string {
 /** What Ayah tells the clinician once an approved draft has been carried out. */
 const APPROVED_OUTCOME: Record<string, string> = {
   schedule_appointment: 'Booked. The appointment is on your calendar.',
+  confirm_appointment: 'The visit is confirmed.',
   add_patient: 'Patient added to your practice.',
   invite_member: 'Invite sent.',
   referral: 'Referral letter saved as a draft note. Open the patient chart to finish and print it.',
@@ -94,6 +95,7 @@ export const AyahPage: React.FC = () => {
   const [streaming, setStreaming] = useState(false);
   const [voiceModeOpen, setVoiceModeOpen] = useState(false);
   const [pendingDrafts, setPendingDrafts] = useState<DoctorAgentDraft[]>([]);
+  const [chartSources, setChartSources] = useState<string[]>([]);
   // Read on first render, so a prompt handed over from another page is not blocked by a stale "not accepted".
   const [aiDisclaimerAccepted, setAIDisclaimerAccepted] = useState(
     () => localStorage.getItem('ayah_ai_disclaimer_accepted') === 'true',
@@ -277,6 +279,7 @@ export const AyahPage: React.FC = () => {
       abortRef.current = controller;
       let accumulated = '';
       let card: AyahResponse | null = null;
+      setChartSources([]);
 
       try {
         await streamAskAnixi({
@@ -298,6 +301,7 @@ export const AyahPage: React.FC = () => {
           onResponse: (response) => {
             card = response;
           },
+          onSources: setChartSources,
         });
 
         const visible = formatAyahReply(accumulated);
@@ -876,6 +880,7 @@ export const AyahPage: React.FC = () => {
         pendingUnichart={pendingUnichart}
         onConfirmUnichart={() => void onConfirmUnichart()}
         onDismissUnichart={() => setPendingUnichart(null)}
+        chartSources={chartSources}
       />
       </div>
         </div>

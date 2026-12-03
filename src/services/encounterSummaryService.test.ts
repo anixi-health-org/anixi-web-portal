@@ -59,6 +59,7 @@ describe('mergePatientEncounterTimeline', () => {
           redFlags: [],
           fullText: 'Stable on current meds.',
         },
+        reviewed: false,
       },
     ];
 

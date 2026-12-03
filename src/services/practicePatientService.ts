@@ -15,6 +15,7 @@ export type PracticePatientQuery = {
   q?: string;
   page?: number;
   limit?: number;
+  facilityId?: string;
 };
 
 export type PracticePatientPage = {

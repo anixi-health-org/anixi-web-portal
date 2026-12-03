@@ -257,17 +257,37 @@
     }
   }
 
+  /* Scrollbar stays invisible until the pointer is over the sidebar nav. */
   .portal-sidebar-scroll {
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .portal-sidebar-scroll:hover {
+    scrollbar-color: rgba(255, 255, 255, 0.45) transparent;
   }
 
   .portal-sidebar-scroll::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
+    width: 8px;
+  }
+
+  .portal-sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .portal-sidebar-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+
+  .portal-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.45);
+  }
+
+  .portal-sidebar-scroll:hover::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.7);
   }
 
   .portal-canvas > * {

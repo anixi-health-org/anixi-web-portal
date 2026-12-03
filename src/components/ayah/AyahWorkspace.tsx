@@ -73,6 +73,10 @@ const COMMAND_ICONS: Record<string, IconType> = {
   referral: DocumentTextIcon,
   'care-plan': ClipboardDocumentListIcon,
   instructions: ChatBubbleBottomCenterTextIcon,
+  'draft-prescription': DocumentTextIcon,
+  'lab-triage': BeakerIcon,
+  'claim-coding': DocumentTextIcon,
+  'nursing-shifts': UsersIcon,
 };
 
 type Props = {
@@ -102,6 +106,8 @@ type Props = {
   commandScope?: 'doctor' | 'clinic';
   /** Shown when no patient is selected (clinic admin uses the practice name). */
   conversationTitle?: string;
+  /** Record-item citations Ayah logged for the latest answer. */
+  chartSources?: string[];
 };
 
 function fileKind(type: AyahFileUpload['type']) {
@@ -198,6 +204,7 @@ export function AyahWorkspace({
   onDismissUnichart,
   commandScope = 'doctor',
   conversationTitle,
+  chartSources = [],
 }: Props) {
   const [showMore, setShowMore] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -365,10 +372,10 @@ export function AyahWorkspace({
         </AyahFadeIn>
       ) : null}
 
-      {context.patientId ? (
+      {chartSources.length > 0 ? (
         <div className="px-5 lg:px-8">
           <div className="mx-auto max-w-2xl">
-            <AyahChartSources patientName={context.patientName} />
+            <AyahChartSources sources={chartSources} />
           </div>
         </div>
       ) : null}
@@ -386,8 +393,8 @@ export function AyahWorkspace({
                 </h3>
                 <p className="portal-page-description mx-auto mt-2 max-w-md">
                   {commandScope === 'clinic'
-                    ? 'Ask about roster, setup, imports, and the front desk. Ayah proposes — you confirm.'
-                    : 'Ask about your panel, prepare for visits, or draft notes. Ayah proposes — you decide.'}
+                    ? 'Ask about roster, setup, imports, and the front desk. Ayah proposes; you confirm.'
+                    : 'Ask about your panel, prepare for visits, or draft notes. Ayah proposes; you decide.'}
                 </p>
               </AyahFadeIn>
             </div>
@@ -522,7 +529,7 @@ export function AyahWorkspace({
                       : ''}
                   </p>
                   <p className="mt-1 text-xs text-[#65758b]">
-                    Fills empty fields only — nothing already on the chart will be overwritten.
+                    Fills empty fields only. Nothing already on the chart will be overwritten.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button

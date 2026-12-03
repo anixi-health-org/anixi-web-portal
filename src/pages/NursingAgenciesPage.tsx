@@ -1,6 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import { PageHeader, PageShell } from '../components/page-layout';
+import { AskAyahPageButton } from '../components/ayah/AskAyahPageButton';
 import { useAuth } from '../hooks/AuthContext';
 import {
   NURSE_CATEGORY_LABELS,
@@ -1173,6 +1174,9 @@ export const NursingAgenciesPage: React.FC<NursingPageProps> = ({ embedded = fal
         <PageHeader
           title="Agency nurses"
           description="Nursing agencies that supply nurses to the practice, the shifts you book with them, and monthly hours for checking agency invoices."
+          actions={
+            <AskAyahPageButton prompt="Summarise open nursing shifts and coverage gaps from the record. Do not invent hours. Draft only." />
+          }
         />
       ) : null}
       {!practiceId ? (
