@@ -26,6 +26,7 @@ export type DashboardReply = {
   tone: 'success' | 'info' | 'warning';
   text: string;
   suggestions?: string[];
+  sources?: string[];
 };
 
 export type DashboardPlan =

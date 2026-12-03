@@ -10,6 +10,7 @@
 import { API_BASE, isDjangoApiEnabled as djangoEnabled } from '../lib/runtimeConfig';
 import { parseCompanionStreamLine } from '../lib/companionStreamParse';
 import { parseAyahResponseLine, type AyahResponse } from '../lib/ayahResponse';
+import { parseChartSourcesLine } from '../lib/ayahChartSources';
 import {
   encodeMediaStorageKey,
   extractMediaStorageKey,
@@ -214,6 +215,8 @@ export async function djangoCompanionStream(params: {
   onChunk: (chunk: string) => void;
   /** Ayah's structured answer, when she sends one. */
   onResponse?: (response: AyahResponse) => void;
+  /** Record ids Ayah cited for the latest answer. */
+  onSources?: (sources: string[]) => void;
   signal?: AbortSignal;
 }): Promise<void> {
   if (!enabled()) throw new Error('Django API not configured');
@@ -251,6 +254,11 @@ export async function djangoCompanionStream(params: {
           params.onResponse?.(card);
           continue;
         }
+        const cited = parseChartSourcesLine(line);
+        if (cited) {
+          params.onSources?.(cited);
+          continue;
+        }
         const text = parseCompanionStreamLine(line);
         if (text) params.onChunk(text);
       }
@@ -265,6 +273,11 @@ export async function djangoCompanionStream(params: {
       const card = parseAyahResponseLine(line);
       if (card) {
         params.onResponse?.(card);
+        continue;
+      }
+      const cited = parseChartSourcesLine(line);
+      if (cited) {
+        params.onSources?.(cited);
         continue;
       }
       const text = parseCompanionStreamLine(line);
@@ -392,6 +405,37 @@ export async function djangoListDoctorDrafts() {
   const headers = await authHeaders();
   const res = await fetch(`${API_BASE}/api/v1/companion/drafts/`, { headers });
   return (await djangoJson<unknown[]>(res)) ?? [];
+}
+
+export type PracticeHandoff = {
+  handoffId: string;
+  status: 'open' | 'acknowledged' | 'closed' | string;
+  urgency: 'routine' | 'urgent' | 'emergency' | string;
+  routedTo: string;
+  createdAt: string | null;
+  patientId: string;
+  patientName: string;
+  summary: string;
+  source: string;
+  channel: string;
+  acknowledgedAt: string | null;
+};
+
+export async function djangoListPracticeHandoffs(status?: 'open' | 'acknowledged' | 'closed') {
+  if (!enabled()) return [];
+  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+  return djangoRequest<PracticeHandoff[]>(`/api/v1/companion/practice/handoffs/${qs}`);
+}
+
+export async function djangoResolvePracticeHandoff(
+  handoffId: string,
+  decision: 'acknowledge' | 'close',
+) {
+  if (!enabled()) throw new Error('Django API not configured');
+  return djangoRequest<PracticeHandoff>(`/api/v1/companion/practice/handoffs/${handoffId}/`, {
+    method: 'POST',
+    body: { decision },
+  });
 }
 
 export type DjangoDashboardWorkspace = {
@@ -1325,6 +1369,7 @@ export type AppointmentListQuery = {
   fromDate?: string;
   toDate?: string;
   doctorId?: string;
+  facilityId?: string;
   limit?: number;
   includeActions?: boolean;
 };
@@ -1346,6 +1391,7 @@ export function buildAppointmentListQuery(
   if (opts.toDate) query.set('toDate', opts.toDate);
   if (opts.patientId) query.set('patientId', opts.patientId);
   if (opts.doctorId) query.set('doctorId', opts.doctorId);
+  if (opts.facilityId) query.set('facilityId', opts.facilityId);
   if (opts.limit) query.set('limit', String(opts.limit));
   if (opts.includeActions) query.set('includeActions', '1');
   return query.toString();
@@ -2003,6 +2049,7 @@ export type PracticePatientListQuery = {
   q?: string;
   page?: number;
   limit?: number;
+  facilityId?: string;
 };
 
 export type PracticePatientListResult = {
@@ -2026,6 +2073,7 @@ export async function djangoListPracticePatients(
   params.set('page', String(page));
   params.set('limit', String(limit));
   if (options?.q?.trim()) params.set('q', options.q.trim());
+  if (options?.facilityId) params.set('facilityId', options.facilityId);
   const res = await fetch(
     `${API_BASE}/api/v1/patients/practice/${encodeURIComponent(practiceId)}/?${params}`,
     { headers },

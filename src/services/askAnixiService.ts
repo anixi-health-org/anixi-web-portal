@@ -155,6 +155,7 @@ export async function streamAskAnixi(params: {
   onChunk: (text: string) => void;
   /** Ayah's structured answer, rendered as a card instead of her streamed text. */
   onResponse?: (response: AyahResponse) => void;
+  onSources?: (sources: string[]) => void;
   signal?: AbortSignal;
 }): Promise<void> {
   // Django path owns the companion stream once REACT_APP_ANIXI_API_URL is set.
@@ -166,6 +167,7 @@ export async function streamAskAnixi(params: {
       agentId: params.agentId,
       onChunk: params.onChunk,
       onResponse: params.onResponse,
+      onSources: params.onSources,
       signal: params.signal,
     });
     return;

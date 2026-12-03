@@ -6,6 +6,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import ClinicalWorkPage from './pages/ClinicalWorkPage';
 import { Dashboard } from './pages/Dashboard';
 import AyahPage from './pages/AyahPage';
+import AyahHandoffsPage from './pages/AyahHandoffsPage';
 import ScribePage from './pages/ScribePage';
 import ScribeTemplatesPage from './pages/ScribeTemplatesPage';
 import AppointmentSummary from './pages/AppointmentSummary';
@@ -69,6 +70,9 @@ import ClinicAdminReportsPage from './pages/clinic/ClinicAdminReportsPage';
 import PracticeOutcomesPage from './pages/outcomes/PracticeOutcomesPage';
 import LabResultsPage from './pages/labs/LabResultsPage';
 import ClinicAdminAuditLogPage from './pages/clinic/ClinicAdminAuditLogPage';
+import ClinicFacilitiesPage from './pages/clinic/ClinicFacilitiesPage';
+import ClinicDuplicatesPage from './pages/clinic/ClinicDuplicatesPage';
+import NursingAgenciesPage from './pages/NursingAgenciesPage';
 import InvoicesReferralsPage from './pages/InvoicesReferralsPage';
 import ScreeningDayDetailPage from './pages/ScreeningDayDetailPage';
 import { ClinicOperationalSettingsGate } from './components/ClinicOperationalSettingsGate';
@@ -216,6 +220,7 @@ function App() {
           >
             <Route index element={<ClinicAdminDashboard />} />
             <Route path="ayah" element={<ClinicAyahPage />} />
+            <Route path="handoffs" element={<AyahHandoffsPage />} />
             <Route
               path="team"
               element={
@@ -310,6 +315,22 @@ function App() {
               }
             />
             <Route
+              path="facilities"
+              element={
+                <ClinicPermissionGate requires="editBookingPolicies">
+                  <ClinicFacilitiesPage />
+                </ClinicPermissionGate>
+              }
+            />
+            <Route
+              path="duplicates"
+              element={
+                <ClinicPermissionGate requires="managePatients">
+                  <ClinicDuplicatesPage />
+                </ClinicPermissionGate>
+              }
+            />
+            <Route
               path="rooms/:roomId"
               element={
                 <ClinicPermissionGate requires="manageAppointments">
@@ -327,7 +348,7 @@ function App() {
                 </ClinicPermissionGate>
               }
             />
-            <Route path="nursing" element={<Navigate to="/clinic" replace />} />
+            <Route path="nursing" element={<NursingAgenciesPage />} />
             <Route
               path="audit"
               element={
@@ -394,6 +415,7 @@ function App() {
                     <Route path="/onboarding" element={<DoctorOnboardingPage />} />
                     <Route path="/account-review" element={<AccountUnderReviewPage />} />
                     <Route path="/ayah" element={<AyahPage />} />
+                    <Route path="/ayah-handoffs" element={<AyahHandoffsPage />} />
                     <Route path="/scribe" element={<ScribePage />} />
                     <Route path="/scribe/templates" element={<ScribeTemplatesPage />} />
                     <Route path="/scribe/:sessionId" element={<ScribePage />} />
@@ -421,7 +443,7 @@ function App() {
                     <Route path="/analytics" element={<AnalyticsPage />} />
                     <Route path="/outcomes" element={<PracticeOutcomesPage />} />
                     <Route path="/labs" element={<LabResultsPage />} />
-                    <Route path="/nursing" element={<Navigate to="/dashboard" replace />} />
+                    <Route path="/nursing" element={<NursingAgenciesPage />} />
                     <Route path="/occupational-health" element={<OccupationalHealthPage />} />
                     <Route path="/messages" element={<MessagesPage />} />
                     <Route path="/notifications" element={<NotificationsPage />} />

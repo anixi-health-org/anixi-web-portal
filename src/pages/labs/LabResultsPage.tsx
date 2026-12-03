@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { PageHeader, PageShell } from '../../components/page-layout';
+import { AskAyahPageButton } from '../../components/ayah/AskAyahPageButton';
 import { useAuth } from '../../hooks/AuthContext';
 import {
   djangoConfirmLabReport,
@@ -475,6 +476,9 @@ export default function LabResultsPage() {
       <PageHeader
         title="Lab results"
         description="Results from lab PDFs and lab feeds. Each report is checked by a clinician before it reaches the chart."
+        actions={
+          <AskAyahPageButton prompt="Review the open lab reports. Never invent values or say a result is safe or unsafe. Draft only; I confirm." />
+        }
       />
       {message ? (
         <p className="mb-4 rounded-xl bg-[#eef4f1] px-4 py-2.5 text-sm text-[#2f5a4b]" role="status">

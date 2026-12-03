@@ -358,7 +358,7 @@ const doctor = user?.role === 'doctor' ? user : null;
         setShowClinicalReportModal(true);
         setToast({
           visible: true,
-          message: 'H&P report draft applied — review each section and save when ready.',
+          message: 'H&P report draft applied. Review each section and save when ready.',
           type: 'success',
         });
       }
@@ -380,7 +380,7 @@ const doctor = user?.role === 'doctor' ? user : null;
     setShowClinicalReportModal(true);
     setToast({
       visible: true,
-      message: 'Ayah H&P draft applied — review each section and save when ready.',
+      message: 'Ayah H&P draft applied. Review each section and save when ready.',
       type: 'success',
     });
   }, [appointment?.patientName, appointmentId, user?.displayName]);

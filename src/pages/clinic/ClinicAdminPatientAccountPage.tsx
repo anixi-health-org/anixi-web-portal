@@ -13,6 +13,7 @@ import { sendPatientDownloadInvite } from '../../services/patientManagementServi
 import { downloadPracticePatientRecordPDF } from '../../services/practicePatientRecordPdfService';
 import type { DjangoPracticePatient } from '../../services/djangoApiService';
 import { PatientRecentEncountersPanel } from '../../components/patients/PatientRecentEncountersPanel';
+import { PatientIdentifiersSection } from '../../components/patients/PatientIdentifiersSection';
 import { PracticePatientHero } from '../../components/patients/PracticePatientHero';
 import { PatientMedicalFilesSection } from '../../components/patients/PatientMedicalFilesSection';
 import type { PracticeMember } from '../../types';
@@ -832,6 +833,14 @@ export const ClinicAdminPatientAccountPage: React.FC = () => {
               />
             </div>
           </section>
+
+          {account?.patientId ? (
+            <PatientIdentifiersSection
+              patientId={account.patientId}
+              practiceId={practice?.id}
+              canManage={canManage}
+            />
+          ) : null}
 
           {account?.patientId ? (
             <PatientMedicalFilesSection patientId={account.patientId} />

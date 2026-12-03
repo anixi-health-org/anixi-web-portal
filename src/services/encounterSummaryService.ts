@@ -15,6 +15,7 @@ export type PatientEncounterSummary = {
   patientName?: string;
   doctorName?: string;
   note: ConsultScribeNote;
+  reviewed: boolean;
 };
 
 function isAyahScribeAction(action: PostConsultAction): boolean {
@@ -39,6 +40,7 @@ export function extractAyahEncounterSummary(
     patientName: appointment.patientName,
     doctorName: appointment.doctorName,
     note,
+    reviewed: action.status === 'finalized',
   };
 }
 
@@ -135,7 +137,7 @@ export function mergePatientEncounterTimeline(
     summaryLine:
       row.note.summary.trim() ||
       row.note.fullText.trim().slice(0, 280) ||
-      'Ayah visit summary available — expand for full SOAP note.',
+      'Ayah visit summary available. Expand for the full SOAP note.',
     source: 'ayah',
     appointmentId: row.appointmentId,
     doctorName: row.doctorName,

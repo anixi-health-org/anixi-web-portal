@@ -86,6 +86,11 @@ export const PatientLastEncounterSummary: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <SparklesIcon className="h-5 w-5 text-[#427160]" />
             <p className="text-sm font-semibold text-[#0E2340]">Last encounter (Ayah)</p>
+            {summary.reviewed ? null : (
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+                Draft, not reviewed
+              </span>
+            )}
           </div>
           <p className="mt-1 text-xs text-[#65758b]">
             {formatWhen(summary)} · {summary.typeLabel}

@@ -25,6 +25,7 @@ function draftLabel(type: string): string {
   if (type === 'clinical_report') return 'Consultation report (H&P)';
   if (type === 'clinical_note') return 'Clinical note (SOAP)';
   if (type === 'message_reply') return 'Message reply';
+  if (type === 'confirm_appointment') return 'Confirm visit request';
   return type.replace(/_/g, ' ');
 }
 
@@ -36,6 +37,7 @@ function approveLabel(type: string): string {
   if (type === 'add_patient') return 'Approve & add';
   if (type === 'invite_member') return 'Approve & invite';
   if (type === 'patient_instructions') return 'Approve & send';
+  if (type === 'confirm_appointment') return 'Confirm visit';
   return 'Approve';
 }
 

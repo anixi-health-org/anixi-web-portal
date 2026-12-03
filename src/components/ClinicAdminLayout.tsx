@@ -15,6 +15,8 @@ import {
   UsersIcon,
   XMarkIcon,
   BuildingOffice2Icon,
+  MapPinIcon,
+  DocumentDuplicateIcon,
 } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 import React from 'react';
@@ -62,6 +64,7 @@ const NAV_SECTION_ORDER: NavSectionId[] = ['today', 'care', 'business', 'admin']
 const mainNav: NavItem[] = [
   { section: 'today', name: 'Overview', href: '/clinic', icon: HomeIcon },
   { section: 'today', name: 'Ayah', href: '/clinic/ayah', icon: SparklesIcon },
+  { section: 'today', name: 'Handoffs', href: '/clinic/handoffs', icon: LifebuoyIcon },
   {
     section: 'today',
     name: 'Schedule & Appointments',
@@ -89,6 +92,19 @@ const mainNav: NavItem[] = [
     href: '/clinic/patients',
     icon: UsersIcon,
     requires: 'managePatients',
+  },
+  {
+    section: 'care',
+    name: 'Duplicates',
+    href: '/clinic/duplicates',
+    icon: DocumentDuplicateIcon,
+    requires: 'managePatients',
+  },
+  {
+    section: 'care',
+    name: 'Nursing',
+    href: '/clinic/nursing',
+    icon: UserGroupIcon,
   },
   {
     section: 'care',
@@ -128,6 +144,13 @@ const mainNav: NavItem[] = [
     href: '/clinic/reports',
     icon: ChartBarIcon,
     requires: 'viewBilling',
+  },
+  {
+    section: 'admin',
+    name: 'Facilities',
+    href: '/clinic/facilities',
+    icon: MapPinIcon,
+    requires: 'editBookingPolicies',
   },
   {
     section: 'admin',

@@ -55,7 +55,7 @@ export default function EvidencePage() {
                 <div className="min-w-0">
                   <h1 className={clsx(scribeSectionTitle, 'text-xl')}>Evidence</h1>
                   <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#65758b]">
-                    Cited answers from South African STG, WHO, NICE, and major journals — with a linked source for every
+                    Cited answers from South African STG, WHO, NICE, and major journals, with a linked source for every
                     claim.
                   </p>
                 </div>
@@ -91,7 +91,7 @@ export default function EvidencePage() {
                     <ArrowPathIcon className="h-5 w-5 animate-spin text-anixi-green" aria-hidden />
                     <div>
                       <p className="text-sm font-semibold text-[#344256]">Ayah is searching the evidence</p>
-                      <p className="text-xs text-[#65758b]">Guidelines and journals — this can take up to half a minute.</p>
+                      <p className="text-xs text-[#65758b]">Guidelines and journals. This can take up to half a minute.</p>
                     </div>
                   </div>
                 ) : null}

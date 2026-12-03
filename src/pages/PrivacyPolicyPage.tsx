@@ -329,7 +329,7 @@ const PrivacyPolicyPage: React.FC = () => (
             <ul className="list-disc space-y-2 pl-5">
               <li>Encrypted transport (HTTPS / TLS) for portal traffic</li>
               <li>Authentication and session controls; hashed credential storage via our auth provider</li>
-              <li>Role-based access within practices and Firestore security rules</li>
+              <li>Role-based access within practices, enforced on the server</li>
               <li>Audit-oriented logging of significant portal activity</li>
               <li>Operational access limited to personnel who need it to support the service</li>
             </ul>

@@ -272,7 +272,7 @@ export const scribeApi = {
   ehrConnector: () => djangoRequest<EhrConnector | null>(`${base}/ehr-connector/`),
   saveEhrConnector: (body: { url: string; enabled?: boolean; name?: string; rotateSecret?: boolean }) =>
     djangoRequest<EhrConnector>(`${base}/ehr-connector/`, { method: 'PUT', body }),
-  brief: (id: string) => djangoRequest<{ brief: string }>(`${base}/sessions/${id}/brief/`),
+  brief: (id: string) => djangoRequest<{ brief: string; sources?: string[] }>(`${base}/sessions/${id}/brief/`),
   analytics: () =>
     djangoRequest<{
       days: number;

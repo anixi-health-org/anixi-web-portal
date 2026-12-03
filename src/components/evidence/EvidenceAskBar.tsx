@@ -75,7 +75,7 @@ export const EvidenceAskBar = forwardRef<EvidenceAskBarHandle, Props>(function E
           onInputChange={setQuestion}
           onSend={(value) => void ask(value)}
           streaming={busy}
-          placeholder="Clinical question — doses, guidelines, interactions…"
+          placeholder="Clinical question: doses, guidelines, interactions…"
           typewriterPhrases={EVIDENCE_COMPOSER_PHRASES}
           compact
           className="w-full [&_textarea]:!min-h-[3.25rem] [&_textarea]:!max-h-28 [&_textarea]:!py-2.5"
@@ -96,7 +96,7 @@ export const EvidenceAskBar = forwardRef<EvidenceAskBarHandle, Props>(function E
           ) : null}
         </div>
         {busy ? (
-          <p className="mt-2 text-sm text-[#65758b]">Searching SA STG, WHO, NICE, and journals — up to ~30 seconds.</p>
+          <p className="mt-2 text-sm text-[#65758b]">Searching SA STG, WHO, NICE, and journals (up to about 30 seconds).</p>
         ) : null}
         {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
       </div>
