@@ -165,6 +165,8 @@ export interface Practice {
     acceptedPlans?: MedicalSchemePlanCatalogItem[];
     configureAcceptedSchemes?: boolean;
     billingProfile?: PracticeBillingProfile;
+    /** Module keys this practice has switched on. Missing means the catalogue has not been applied yet. */
+    enabledModules?: string[];
     /** Optional vital alert rules (client may also store overrides locally). */
     vitalMetricRules?: import('../lib/vitalMetricRules').VitalMetricRulesConfig;
     createdAt: Date;

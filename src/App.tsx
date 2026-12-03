@@ -38,6 +38,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import { DoctorOnboardingPage } from './pages/DoctorOnboardingPage';
 import { AccountUnderReviewPage } from './pages/AccountUnderReviewPage';
 import ClinicSetupPage from './pages/ClinicSetupPage';
+import ClinicModulesPage from './pages/ClinicModulesPage';
 import InviteAcceptPage from './pages/InviteAcceptPage';
 import PendingInvitesPage from './pages/PendingInvitesPage';
 import CaregiverOnboardingPage from './pages/CaregiverOnboardingPage';
@@ -361,6 +362,7 @@ function App() {
             <Route path="share" element={<Navigate to="/clinic" replace />} />
             <Route path="appointments" element={<Navigate to="/clinic/schedule" replace />} />
             <Route path="calendar" element={<Navigate to="/clinic/schedule" replace />} />
+            <Route path="settings/modules" element={<ClinicModulesPage />} />
             <Route
               path="settings"
               element={

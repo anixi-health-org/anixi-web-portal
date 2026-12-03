@@ -87,15 +87,30 @@ export class SessionUnavailableError extends Error {
   }
 }
 
+function readCookie(name: string): string {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+function rememberAccess(access: string): void {
+  sessionStorage.setItem('anixi_jwt_access', access);
+  localStorage.removeItem('anixi_jwt_access');
+  localStorage.removeItem('anixi_jwt_refresh');
+}
+
 /** null means the server rejected the refresh token; network and 5xx failures throw instead. */
-async function refreshAccessToken(refresh: string): Promise<string | null> {
+async function refreshAccessToken(refresh?: string | null): Promise<string | null> {
   if (!API_BASE) return null;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' };
+  const csrf = readCookie('anixi_csrf');
+  if (csrf) headers['X-CSRF-Token'] = csrf;
   let res: Response;
   try {
     res = await fetch(`${API_BASE}/api/v1/auth/refresh/`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' },
-      body: JSON.stringify({ refresh }),
+      credentials: 'include',
+      headers,
+      body: JSON.stringify(refresh ? { refresh } : {}),
     });
   } catch (error) {
     console.warn('refreshAccessToken failed:', error);
@@ -106,10 +121,7 @@ async function refreshAccessToken(refresh: string): Promise<string | null> {
     if (!res.ok) return null;
     const json = await readResponseJson<Envelope<{ access: string; refresh?: string }>>(res);
     if (!json.success || !json.data?.access) return null;
-    localStorage.setItem('anixi_jwt_access', json.data.access);
-    if (json.data.refresh) {
-      localStorage.setItem('anixi_jwt_refresh', json.data.refresh);
-    }
+    rememberAccess(json.data.access);
     return json.data.access;
   } catch (error) {
     console.warn('refreshAccessToken failed:', error);
@@ -133,7 +145,7 @@ function isJwtExpired(token: string, skewSeconds = 30): boolean {
 
 /** The account the stored access token belongs to, or null when no one is signed in. */
 export function storedSessionUserId(): string | null {
-  const token = localStorage.getItem('anixi_jwt_access');
+  const token = sessionStorage.getItem('anixi_jwt_access') || localStorage.getItem('anixi_jwt_access');
   const payloadPart = token?.split('.')[1];
   if (!payloadPart) return null;
   try {
@@ -147,7 +159,7 @@ export function storedSessionUserId(): string | null {
 }
 
 async function resolveAccessToken(forceRefresh = false): Promise<string> {
-  const storedAccess = localStorage.getItem('anixi_jwt_access');
+  const storedAccess = sessionStorage.getItem('anixi_jwt_access') || localStorage.getItem('anixi_jwt_access');
   const recentlyRefreshed = Date.now() - lastRefreshAt < 4000;
   if (
     storedAccess &&
@@ -170,6 +182,7 @@ async function resolveAccessToken(forceRefresh = false): Promise<string> {
     lastRefreshAt = Date.now();
     return refreshed;
   }
+  sessionStorage.removeItem('anixi_jwt_access');
   localStorage.removeItem('anixi_jwt_access');
   localStorage.removeItem('anixi_jwt_refresh');
   throw new Error('Not signed in');
@@ -1234,8 +1247,7 @@ export async function djangoRegister(params: {
     tokens: { access: string; refresh: string };
   }>;
   if (!json.success) throw new Error(formatDjangoError(json.error, 'Registration failed'));
-  localStorage.setItem('anixi_jwt_access', json.data.tokens.access);
-  localStorage.setItem('anixi_jwt_refresh', json.data.tokens.refresh);
+  rememberAccess(json.data.tokens.access);
   return json.data;
 }
 
@@ -1265,8 +1277,7 @@ export async function djangoLogin(email: string, password: string) {
   >;
   if (!json.success) throw new Error(formatDjangoError(json.error, 'Login failed'));
   if ('mfaRequired' in json.data) throw new MfaRequiredError(json.data.mfaToken);
-  localStorage.setItem('anixi_jwt_access', json.data.tokens.access);
-  localStorage.setItem('anixi_jwt_refresh', json.data.tokens.refresh);
+  rememberAccess(json.data.tokens.access);
   return json.data;
 }
 
@@ -1291,8 +1302,7 @@ export async function djangoVerifyMfa(mfaToken: string, code: string) {
     tokens: { access: string; refresh: string };
   }>;
   if (!json.success) throw new Error(formatDjangoError(json.error, 'That code did not match.'));
-  localStorage.setItem('anixi_jwt_access', json.data.tokens.access);
-  localStorage.setItem('anixi_jwt_refresh', json.data.tokens.refresh);
+  rememberAccess(json.data.tokens.access);
   return json.data;
 }
 
@@ -2262,6 +2272,7 @@ export async function djangoMarkNotificationRead(notificationId: string) {
 }
 
 export function clearDjangoTokens() {
+  sessionStorage.removeItem('anixi_jwt_access');
   localStorage.removeItem('anixi_jwt_access');
   localStorage.removeItem('anixi_jwt_refresh');
 }
@@ -2269,12 +2280,16 @@ export function clearDjangoTokens() {
 /** Blacklist the refresh token on the server, then drop local tokens. Best effort. */
 export async function revokeDjangoSession(): Promise<void> {
   const refresh = localStorage.getItem('anixi_jwt_refresh');
-  if (enabled() && refresh) {
+  if (enabled()) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' };
+    const csrf = readCookie('anixi_csrf');
+    if (csrf) headers['X-CSRF-Token'] = csrf;
     try {
       await fetch(`${API_BASE}/api/v1/auth/logout/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' },
-        body: JSON.stringify({ refresh }),
+        credentials: 'include',
+        headers,
+        body: JSON.stringify(refresh ? { refresh } : {}),
       });
     } catch {
       // Offline: the refresh token still expires on its own.

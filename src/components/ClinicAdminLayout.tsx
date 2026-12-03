@@ -49,6 +49,7 @@ type NavItem = {
     | 'editBookingPolicies'
     | 'viewBilling'
     | 'manageContent';
+  module?: string;
 };
 
 const NAV_SECTION_LABELS: Record<NavSectionId, string> = {
@@ -105,12 +106,14 @@ const mainNav: NavItem[] = [
     name: 'Nursing',
     href: '/clinic/nursing',
     icon: UserGroupIcon,
+    module: 'nursing_agency',
   },
   {
     section: 'care',
     name: 'Lab results',
     href: '/clinic/labs',
     icon: BeakerIcon,
+    module: 'lab_orders',
   },
   {
     section: 'care',
@@ -123,6 +126,7 @@ const mainNav: NavItem[] = [
     name: 'Screening & programs',
     href: '/clinic/programs',
     icon: BeakerIcon,
+    module: 'screening',
   },
   {
     section: 'care',
@@ -144,6 +148,7 @@ const mainNav: NavItem[] = [
     href: '/clinic/reports',
     icon: ChartBarIcon,
     requires: 'viewBilling',
+    module: 'reports',
   },
   {
     section: 'admin',
@@ -158,6 +163,13 @@ const mainNav: NavItem[] = [
     href: '/clinic/settings',
     icon: Cog6ToothIcon,
     requires: 'editBookingPolicies',
+  },
+  {
+    section: 'admin',
+    name: 'Modules',
+    href: '/clinic/settings/modules',
+    icon: QueueListIcon,
+    requires: 'manageMembers',
   },
   {
     section: 'admin',
@@ -236,6 +248,8 @@ const ClinicAdminShell: React.FC = () => {
             item.href === '/clinic/ayah'
           );
         }
+        const modules = practiceSession?.practice?.enabledModules;
+        if (item.module && modules && !modules.includes(item.module)) return false;
         if (!item.requires) return true;
         if (isOwner || isPracticeManager) return true;
         if (item.href === '/clinic/settings') {
