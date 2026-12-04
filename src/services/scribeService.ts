@@ -78,6 +78,8 @@ export type LiveDraft = {
   planSoFar: string[];
   lines: number;
   updated: boolean;
+  /** The patient stopped Ayah's notes: nothing more is drafted, and polling should stop. */
+  consentWithdrawn?: boolean;
 };
 
 export type ScribeSession = {
