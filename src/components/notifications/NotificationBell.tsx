@@ -11,6 +11,7 @@ import {
   DEFAULT_APPOINTMENT_TIMEZONE,
 } from '../../lib/appointmentDateFilters';
 import { formatAppointmentWhen } from '../../lib/dashboardAppointmentItems';
+import { isEmergencyHandoff, sortHandoffs, useAyahHandoffs } from '../../hooks/useAyahHandoffs';
 
 const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
@@ -42,6 +43,10 @@ export const NotificationBell: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
+  const { handoffs, openCount: openHandoffs, emergencyCount, refresh: refreshHandoffs } = useAyahHandoffs(
+    Boolean(user?.id),
+  );
+  const openHandoffRows = sortHandoffs(handoffs.filter((h) => h.status === 'open'));
 
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -85,7 +90,8 @@ export const NotificationBell: React.FC = () => {
     (a) => a.status === 'cancelled' && withinDays(a.updatedAt, 2)
   );
 
-  const badgeCount = pending.length + recentCancellations.length;
+  const badgeCount = pending.length + recentCancellations.length + openHandoffs;
+  const hasEmergency = emergencyCount > 0;
 
   return (
     <div className="relative" ref={panelRef}>
@@ -95,12 +101,21 @@ export const NotificationBell: React.FC = () => {
             const next = !v;
             if (next) {
               void load();
+              void refreshHandoffs();
             }
             return next;
           });
         }}
-        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-all hover:border-anixi-green/30 hover:text-anixi-green hover:shadow-soft"
-        aria-label="Notifications"
+        className={`relative flex h-9 w-9 items-center justify-center rounded-xl border bg-white transition-all hover:shadow-soft ${
+          hasEmergency
+            ? 'border-red-400 text-red-600 ring-2 ring-red-200'
+            : 'border-gray-200 text-gray-600 hover:border-anixi-green/30 hover:text-anixi-green'
+        }`}
+        aria-label={
+          hasEmergency
+            ? `Notifications, ${emergencyCount} emergency handoff${emergencyCount === 1 ? '' : 's'} waiting`
+            : 'Notifications'
+        }
       >
         <BellIcon className="h-5 w-5" />
         {badgeCount > 0 && (
@@ -118,6 +133,57 @@ export const NotificationBell: React.FC = () => {
           </div>
 
           <div className="max-h-96 overflow-y-auto divide-y divide-gray-100">
+
+            {openHandoffRows.length > 0 && (
+              <div className={`px-4 py-3 ${hasEmergency ? 'bg-red-50' : 'bg-white'}`}>
+                <p
+                  className={`text-xs font-semibold mb-2 ${hasEmergency ? 'text-red-800' : 'text-gray-700'}`}
+                >
+                  {hasEmergency ? 'Emergency: a Warrior needs a person now' : 'Warriors asking Ayah for a person'}
+                  {` (${openHandoffRows.length})`}
+                </p>
+                <ul className="space-y-2">
+                  {openHandoffRows.slice(0, 5).map((h) => {
+                    const emergency = isEmergencyHandoff(h);
+                    return (
+                      <li key={h.handoffId}>
+                        <button
+                          type="button"
+                          data-testid={emergency ? 'handoff-emergency' : 'handoff-row'}
+                          onClick={() => {
+                            navigate('/ayah-handoffs');
+                            setOpen(false);
+                          }}
+                          className={`w-full rounded-lg border px-3 py-2 text-left text-xs transition hover:shadow-sm ${
+                            emergency
+                              ? 'border-red-300 bg-white text-red-900'
+                              : 'border-gray-200 bg-white text-gray-800 hover:border-anixi-green/40'
+                          }`}
+                        >
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="min-w-0 truncate font-medium">{h.patientName}</span>
+                            <span className={`shrink-0 font-semibold ${emergency ? 'text-red-700' : 'text-gray-500'}`}>
+                              {emergency ? 'Emergency' : h.urgency === 'urgent' ? 'Today' : 'When you can'}
+                            </span>
+                          </span>
+                          {h.summary ? <span className="mt-0.5 block truncate text-gray-600">{h.summary}</span> : null}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate('/ayah-handoffs');
+                    setOpen(false);
+                  }}
+                  className="mt-2 text-xs font-medium text-anixi-green hover:underline"
+                >
+                  Open Ayah handoffs
+                </button>
+              </div>
+            )}
 
             {pending.length > 0 && (
               <div className="bg-amber-50/80 px-4 py-3">

@@ -6,3 +6,7 @@ export const sharingQueryKeys = {
 export const permissionsQueryKeys = {
   practicePermissions: (doctorUid: string) => ['practice-permissions', doctorUid] as const,
 };
+
+export const ayahQueryKeys = {
+  handoffs: (userId: string) => ['ayah-handoffs', userId] as const,
+};
