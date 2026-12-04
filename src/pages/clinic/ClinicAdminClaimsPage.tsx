@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PageHeader, PageShell } from '../../components/page-layout';
 import { ClaimsPageSkeleton } from '../../components/ui';
+import { AskAyahPageButton } from '../../components/ayah/AskAyahPageButton';
+import { claimAskPrompt } from '../../lib/ayahPagePrompts';
 import { useAuth } from '../../hooks/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { COMMON_ICD10_CODES } from '../../lib/southAfrica';
@@ -192,9 +194,20 @@ export const ClinicAdminClaimsPage: React.FC<Props> = ({ embedded = false }) => 
               onSubmit={(event) => void handleSaveForm(event)}
               className="clinic-panel-pad p-5"
             >
-              <h2 className="text-lg font-semibold text-[#344256]">
-                {editingClaimId ? 'Edit claim' : 'New claim'}
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold text-[#344256]">
+                  {editingClaimId ? 'Edit claim' : 'New claim'}
+                </h2>
+                <AskAyahPageButton
+                  label="Ask Ayah for codes"
+                  prompt={claimAskPrompt({
+                    invoiceId: form.invoiceId,
+                    invoiceNumber: selectedInvoice?.invoiceNumber,
+                    claimId: editingClaimId,
+                  })}
+                  ids={{ invoiceId: form.invoiceId || undefined, claimId: editingClaimId ?? undefined }}
+                />
+              </div>
               <p className="mt-1 text-sm text-[#65758b]">
                 Invoice {selectedInvoice?.invoiceNumber || form.invoiceId}. Scheme and member
                 number are required before the claim can be submitted.

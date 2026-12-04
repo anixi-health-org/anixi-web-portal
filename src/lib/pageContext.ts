@@ -164,3 +164,18 @@ export function describePageContext(page: PageContext): string {
 }
 
 
+
+/**
+ * Adds the record the person has selected on the page (a lab report's patient, an invoice, a claim,
+ * a shift) to the screen's own ids. Only keys the server accepts are kept; empty or overlong ids are
+ * dropped. Returns a new object.
+ */
+export function withPageIds(page: PageContext, extra: PageContextIds | undefined): PageContext {
+  if (!extra) return page;
+  const ids: PageContextIds = { ...page.ids };
+  for (const key of PAGE_CONTEXT_ID_KEYS) {
+    const value = usableId(extra[key]);
+    if (value) ids[key] = value;
+  }
+  return { ...page, ids };
+}

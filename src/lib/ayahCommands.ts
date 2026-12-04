@@ -261,7 +261,7 @@ export const PATIENT_COMMANDS: AyahCommand[] = [
     label: 'Suggest claim codes',
     hint: 'Invoice and claim coding',
     prompt:
-      'Suggest ICD-10 and billing codes from the visit record. Use search-icd10. Do not invent codes. Draft only.',
+      'Suggest ICD-10 and billing codes from the visit record. Use suggest-billing-codes. Do not invent codes. Draft only.',
   },
   {
     id: 'nursing-shifts',
