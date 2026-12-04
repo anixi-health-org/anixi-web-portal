@@ -2,6 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import { PageHeader, PageShell } from '../components/page-layout';
 import { AskAyahPageButton } from '../components/ayah/AskAyahPageButton';
+import { NURSING_PROMPT, shiftAskPrompt } from '../lib/ayahPagePrompts';
 import { useAuth } from '../hooks/AuthContext';
 import {
   NURSE_CATEGORY_LABELS,
@@ -216,9 +217,14 @@ function ShiftForm({
 
   return (
     <form onSubmit={submit} className={clsx(cardClass, 'mb-6 p-4 sm:p-5')}>
-      <h3 className="mb-4 font-heading text-base font-bold text-[#344256]">
-        {editing ? 'Edit shift' : access.canManage ? 'Book an agency shift' : 'Request an agency shift'}
-      </h3>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-heading text-base font-bold text-[#344256]">
+          {editing ? 'Edit shift' : access.canManage ? 'Book an agency shift' : 'Request an agency shift'}
+        </h3>
+        {editing ? (
+          <AskAyahPageButton prompt={shiftAskPrompt(editing.id)} ids={{ shiftId: editing.id }} />
+        ) : null}
+      </div>
       <ErrorBanner message={error} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <label>
@@ -1175,7 +1181,7 @@ export const NursingAgenciesPage: React.FC<NursingPageProps> = ({ embedded = fal
           title="Agency nurses"
           description="Nursing agencies that supply nurses to the practice, the shifts you book with them, and monthly hours for checking agency invoices."
           actions={
-            <AskAyahPageButton prompt="Summarise open nursing shifts and coverage gaps from the record. Do not invent hours. Draft only." />
+            <AskAyahPageButton prompt={NURSING_PROMPT} />
           }
         />
       ) : null}
