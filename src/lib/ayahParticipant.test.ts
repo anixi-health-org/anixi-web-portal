@@ -8,7 +8,8 @@ const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value
 describe('Ayah in the call', () => {
   it('recognises the listener and never mistakes a person for it', () => {
     expect(isAyahAgent({ kind: AGENT_KIND, identity: 'x' })).toBe(true);
-    expect(isAyahAgent({ kind: 0, identity: 'agent-AJ_123' })).toBe(true);
+    expect(isAyahAgent({ kind: 0, identity: 'ayah-3f2c9a10' })).toBe(true);
+    expect(isAyahAgent({ kind: 0, identity: 'agent-AJ_123' })).toBe(false);
     expect(isAyahAgent({ kind: 0, identity: '5f9684b4' })).toBe(false);
   });
 

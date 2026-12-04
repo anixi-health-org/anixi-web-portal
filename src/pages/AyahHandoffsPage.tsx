@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader, PageShell } from '../components/page-layout';
-import { useAyahHandoffs } from '../hooks/useAyahHandoffs';
+import { isEmergencyHandoff, sortHandoffs, useAyahHandoffs } from '../hooks/useAyahHandoffs';
 import type { PracticeHandoff } from '../services/djangoApiService';
 
 function urgencyLabel(urgency: string): string {
@@ -57,10 +57,12 @@ const AyahHandoffsPage: React.FC = () => {
         <p className="text-sm text-[#65758b]">No open requests. Ayah will list them here when a Warrior needs a person.</p>
       ) : (
         <ul className="space-y-3">
-          {handoffs.map((row) => (
+          {sortHandoffs(handoffs).map((row) => (
             <li
               key={row.handoffId}
-              className="rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm"
+              className={`rounded-2xl border p-4 shadow-sm ${
+                isEmergencyHandoff(row) ? 'border-red-300 bg-red-50' : 'border-[#e1e7ef] bg-white'
+              }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>

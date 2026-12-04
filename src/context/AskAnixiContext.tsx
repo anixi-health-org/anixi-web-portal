@@ -10,13 +10,15 @@ import React, {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { isClinicOwner, usesClinicAdminPortal } from '../lib/doctorAccess';
-import { derivePageContext } from '../lib/pageContext';
-import type { AskAnixiContext } from '../services/askAnixiService';
+import { derivePageContext, withPageIds } from '../lib/pageContext';
+import type { AskAnixiContext, PageContextIds } from '../services/askAnixiService';
 
 type AskAnixiOpenOptions = {
   prompt?: string;
   context?: AskAnixiContext;
   autoSend?: boolean;
+  /** The record selected on the screen, added to the screen's own ids in `pageContext`. */
+  pageIds?: PageContextIds;
 };
 
 export type ResolvedDoctorDraft = {
@@ -56,11 +58,16 @@ export function AskAnixiProvider({ children }: { children: ReactNode }) {
     (options?: AskAnixiOpenOptions) => {
       const practiceId = options?.context?.practiceId ?? practiceSession?.practice?.id;
       // Ayah opens on the full page, knowing which screen the person came from.
-      setContext({
+      const merged: AskAnixiContext = {
         ...(practiceId ? { practiceId } : {}),
         pageContext: derivePageContext(location.pathname, location.search),
         ...(options?.context ?? {}),
-      });
+      };
+      setContext(
+        options?.pageIds && merged.pageContext
+          ? { ...merged, pageContext: withPageIds(merged.pageContext, options.pageIds) }
+          : merged,
+      );
       setInitialPrompt(options?.prompt ?? '');
       setAutoSend(options?.autoSend ?? Boolean(options?.prompt));
       // Clinic owners and admins work in the clinic portal; ProtectedRoute sends them away from /ayah.

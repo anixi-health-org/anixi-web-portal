@@ -235,6 +235,7 @@ const ClinicAdminShell: React.FC = () => {
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
+  const enabledModules = practiceSession?.practice?.enabledModules;
   const visibleNav = React.useMemo(
     () =>
       mainNav.filter((item) => {
@@ -248,8 +249,7 @@ const ClinicAdminShell: React.FC = () => {
             item.href === '/clinic/ayah'
           );
         }
-        const modules = practiceSession?.practice?.enabledModules;
-        if (item.module && modules && !modules.includes(item.module)) return false;
+        if (item.module && enabledModules && !enabledModules.includes(item.module)) return false;
         if (!item.requires) return true;
         if (isOwner || isPracticeManager) return true;
         if (item.href === '/clinic/settings') {
@@ -267,7 +267,7 @@ const ClinicAdminShell: React.FC = () => {
         if (item.requires === 'manageContent') return can('manageContent');
         return can(item.requires);
       }),
-    [can, isOwner, isPracticeManager, roles]
+    [can, enabledModules, isOwner, isPracticeManager, roles]
   );
 
   React.useEffect(() => {

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { PageHeader, PageShell } from '../../components/page-layout';
 import { AskAyahPageButton } from '../../components/ayah/AskAyahPageButton';
+import { labsAskPrompt } from '../../lib/ayahPagePrompts';
 import { useAuth } from '../../hooks/AuthContext';
 import {
   djangoConfirmLabReport,
@@ -477,7 +478,15 @@ export default function LabResultsPage() {
         title="Lab results"
         description="Results from lab PDFs and lab feeds. Each report is checked by a clinician before it reaches the chart."
         actions={
-          <AskAyahPageButton prompt="Review the open lab reports. Never invent values or say a result is safe or unsafe. Draft only; I confirm." />
+          <AskAyahPageButton
+            prompt={labsAskPrompt(selected)}
+            context={selected?.patientId ? { patientId: selected.patientId, patientName: selected.patientName ?? undefined } : undefined}
+            ids={
+              selected
+                ? { patientId: selected.patientId ?? undefined, documentId: selected.documentId ?? undefined }
+                : undefined
+            }
+          />
         }
       />
       {message ? (
