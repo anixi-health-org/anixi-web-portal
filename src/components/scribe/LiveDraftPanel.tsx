@@ -1,9 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { scribeApi, type LiveDraft } from '../../services/scribeService';
+import React from 'react';
+import { CONSENT_WITHDRAWN_TITLE, useLiveDraft } from '../../hooks/useLiveDraft';
 
-const POLL_MS = 30000;
-
-const GROUPS: { key: keyof Omit<LiveDraft, 'lines' | 'updated'>; title: string }[] = [
+const GROUPS: { key: 'keyPoints' | 'stillToAsk' | 'planSoFar'; title: string }[] = [
   { key: 'keyPoints', title: 'Key points' },
   { key: 'stillToAsk', title: 'Still to ask' },
   { key: 'planSoFar', title: 'Plan so far' },
@@ -14,40 +12,28 @@ const GROUPS: { key: keyof Omit<LiveDraft, 'lines' | 'updated'>; title: string }
  * and the plan taking shape. Refreshed about every 30 seconds while recording.
  */
 export function LiveDraftPanel({ sessionId, active }: { sessionId: string; active: boolean }) {
-  const [draft, setDraft] = useState<LiveDraft | null>(null);
+  const { draft, consentWithdrawn } = useLiveDraft(sessionId, active);
 
-  useEffect(() => {
-    if (!active) return;
-    let cancelled = false;
-    const load = () =>
-      scribeApi
-        .liveDraft(sessionId)
-        .then((next) => !cancelled && setDraft(next))
-        .catch(() => undefined);
-    void load();
-    const timer = window.setInterval(load, POLL_MS);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [sessionId, active]);
-
-  const empty = !draft || GROUPS.every((g) => !draft[g.key].length);
+  const empty = !draft || GROUPS.every((g) => !(draft[g.key] ?? []).length);
   return (
     <div>
       <h2 className="text-sm font-semibold text-[#344256]">Ayah&rsquo;s draft so far</h2>
-      {empty ? (
+      {consentWithdrawn ? (
+        <p className="mt-1 text-sm font-medium text-[#8a4b0f]" role="status">
+          {CONSENT_WITHDRAWN_TITLE}. Nothing more is drafted for this visit.
+        </p>
+      ) : empty ? (
         <p className="mt-1 text-sm text-[#65758b]">
           {active ? 'Appears after the first few exchanges.' : 'Shows while you record.'}
         </p>
       ) : (
         <div className="mt-2 space-y-3">
           {GROUPS.map(({ key, title }) =>
-            draft && draft[key].length ? (
+            draft && (draft[key] ?? []).length ? (
               <div key={key}>
                 <h3 className="text-xs font-semibold text-[#65758b]">{title}</h3>
                 <ul className="mt-1 space-y-0.5">
-                  {draft[key].map((line) => (
+                  {(draft[key] ?? []).map((line) => (
                     <li key={line} className={`text-sm ${key === 'stillToAsk' ? 'text-[#427160]' : 'text-[#344256]'}`}>
                       {line}
                     </li>

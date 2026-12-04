@@ -7,9 +7,12 @@ export type AyahLine = { speaker: 'clinician' | 'patient'; text: string; final: 
 /** LiveKit's ParticipantKind.AGENT (protocol value), kept here so this file needs no LiveKit import. */
 export const AGENT_KIND = 4;
 
+/** The backend names the listener's LiveKit identity `ayah-<session>`. */
+export const AYAH_IDENTITY_PREFIX = 'ayah-';
+
 /** Ayah's listener joins as an agent: never a person, never a video tile, never "the patient joined". */
 export function isAyahAgent(participant: { kind?: number; identity: string }): boolean {
-  return participant.kind === AGENT_KIND || participant.identity.startsWith('agent-');
+  return participant.kind === AGENT_KIND || participant.identity.startsWith(AYAH_IDENTITY_PREFIX);
 }
 
 export function parseAyahLine(payload: Uint8Array): AyahLine | null {

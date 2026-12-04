@@ -137,6 +137,13 @@ export const TeleconsultPage: React.FC = () => {
   const [scribeFinalizing, setScribeFinalizing] = useState(false);
   // Ayah's listener joined the call (the patient agreed in the app): notes come from the server.
   const [ayahSessionId, setAyahSessionId] = useState<string | null>(null);
+  // The patient stopped Ayah's notes during the call: no Ayah note will be written.
+  const [ayahNotesStopped, setAyahNotesStopped] = useState(false);
+  const ayahNotesStoppedRef = useRef(false);
+  const handleAyahConsentWithdrawn = useCallback(() => {
+    ayahNotesStoppedRef.current = true;
+    setAyahNotesStopped(true);
+  }, []);
   const ayahSessionRef = useRef<string | null>(null);
   const scribeRef = useRef<LiveKitScribeHandle>(null);
   // Ayah may be paused before the call ends; the transcript from earlier in the call still counts.
@@ -372,7 +379,7 @@ export const TeleconsultPage: React.FC = () => {
       navigate('/appointments');
       return;
     }
-    if (ayahSessionRef.current) {
+    if (ayahSessionRef.current && !ayahNotesStoppedRef.current) {
       // Ayah writes the note on the server after the call; the review screen shows it when ready.
       await persistCallNotes(callNotesRef.current);
       navigate(`/scribe/${ayahSessionRef.current}`);
@@ -497,7 +504,9 @@ export const TeleconsultPage: React.FC = () => {
           </p>
           <p className="truncate text-xs text-white/70">
             {ayahSessionId
-              ? 'Virtual video visit, Ayah is taking notes'
+              ? ayahNotesStopped
+                ? "Virtual video visit, the patient stopped Ayah's notes"
+                : 'Virtual video visit, Ayah is taking notes'
               : `Virtual video visit, Ayah scribe ${scribeEnabled ? 'on' : 'off'}`}
           </p>
         </div>
@@ -592,7 +601,7 @@ export const TeleconsultPage: React.FC = () => {
           </div>
           {ayahSessionId ? (
             <div className="h-72 border-b border-white/10 px-3 py-3 lg:h-[45%]">
-              <AyahListenerPanel />
+              <AyahListenerPanel sessionId={ayahSessionId} onConsentWithdrawn={handleAyahConsentWithdrawn} />
             </div>
           ) : (
           <div className="border-b border-white/10 px-3 py-3">
