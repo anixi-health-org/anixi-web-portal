@@ -4,7 +4,9 @@ import {
   prescriptionItemPdfLine,
   formatPrescriptionBody,
   formatPrescriptionItemLine,
+  itemsFromPrescriptionText,
   MAX_PRESCRIPTION_ITEMS,
+  MAX_PRESCRIPTION_NAME_LENGTH,
   normalizePrescriptionItems,
   parseCodeList,
   removePrescriptionItem,
@@ -71,6 +73,29 @@ describe('prescriptionItems', () => {
     expect(badIcd.ok).toBe(false);
     const badNappi = validatePrescriptionDraft([amlodipine], '', 'abc', true);
     expect(badNappi.ok).toBe(false);
+  });
+
+  it('turns each non-empty line into a medicine name', () => {
+    const items = itemsFromPrescriptionText('  Amlodipine 5 mg\n\nMetformin\n');
+    expect(items).toHaveLength(2);
+    expect(items[0].name).toBe('Amlodipine 5 mg');
+    expect(items[0].dose).toBe('');
+    expect(items[1].name).toBe('Metformin');
+    const longLine = 'x'.repeat(MAX_PRESCRIPTION_NAME_LENGTH + 20);
+    const capped = itemsFromPrescriptionText(longLine);
+    expect(capped[0].name).toHaveLength(MAX_PRESCRIPTION_NAME_LENGTH);
+    const many = itemsFromPrescriptionText(
+      Array.from({ length: MAX_PRESCRIPTION_ITEMS + 2 }, (_, i) => `Med ${i}`).join('\n'),
+    );
+    expect(many).toHaveLength(MAX_PRESCRIPTION_ITEMS);
+  });
+
+  it('keeps directions with the medicine above instead of making them medicines', () => {
+    const items = itemsFromPrescriptionText('Amlodipine 5 mg\nTake with food\n- Metformin 500 mg\nAvoid alcohol\n');
+    expect(items.map((item) => item.name)).toEqual(['Amlodipine 5 mg', 'Metformin 500 mg']);
+    expect(items[0].instructions).toBe('Take with food');
+    expect(items[1].instructions).toBe('Avoid alcohol');
+    expect(itemsFromPrescriptionText('Take with food')).toHaveLength(0);
   });
 
   it('formats a printable line', () => {

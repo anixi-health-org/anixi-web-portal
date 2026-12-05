@@ -352,6 +352,7 @@ export const getPracticeWideAppointments = async (
     fromDate?: string;
     toDate?: string;
     doctorId?: string;
+    facilityId?: string;
     throwOnError?: boolean;
     /** Skip cache (after mutations or forced refresh). */
     bypassCache?: boolean;
@@ -369,6 +370,7 @@ export const getPracticeWideAppointments = async (
       fromDate: opts?.fromDate,
       toDate: opts?.toDate,
       doctorId: opts?.doctorId,
+      facilityId: opts?.facilityId,
     });
     const mapped = mapDjangoAppointments(rows as Array<Record<string, unknown>>, 'unknown');
     writePracticeAppointmentsCache(cacheKey, mapped);
@@ -584,7 +586,8 @@ export const addAppointmentDocument = async (
   appointmentId: string,
   file: File,
   createdBy: string,
-  title?: string
+  title?: string,
+  practiceId?: string,
 ): Promise<AppointmentDocument> => {
   try {
     if (!file) throw new Error('Please select a document to upload.');
@@ -593,7 +596,9 @@ export const addAppointmentDocument = async (
     }
 
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const uploaded = await djangoUploadDocument(file, 'appointment-document', safeName);
+    const uploaded = await djangoUploadDocument(file, 'appointment-document', safeName, {
+      practiceId,
+    });
     const saved = await djangoAttachAppointmentDocument(appointmentId, {
       storageKey: uploaded.storageKey,
       title: title?.trim() || file.name,

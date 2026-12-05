@@ -20,24 +20,25 @@ import { PageShell } from '../components/page-layout';
 import {
   scribeBtnPrimary,
   scribeBtnSecondary,
-  scribeBtnGhost,
   scribeBtnSm,
   scribeFieldLabel,
   scribeInput,
   scribeChip,
   scribeTextarea,
 } from '../lib/scribeUi';
-import { AyahBottomDock } from '../components/ayah/AyahBottomDock';
 import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
-import { SCRIBE_CONTEXT_PHRASES } from '../lib/scribeComposerPhrases';
-import { TabBar, TabPill } from '../components/ui/TabPill';
+import { AyahChartSources } from '../components/ayah/AyahChartSources';
 import { useAuth } from '../hooks/AuthContext';
 import { getDoctorAppointments } from '../services/appointmentService';
 import type { Appointment } from '../types';
 import { DictationControls } from '../components/clinical/DictationControls';
 import { EvidenceAnswerView, EvidenceAsk } from '../components/evidence/EvidencePanel';
+import { canDoctorStartVideoCall } from '../utils/teleconsult';
+import { AfterVisitTray } from '../components/scribe/AfterVisitTray';
+import { LiveDraftPanel } from '../components/scribe/LiveDraftPanel';
+import { PatientRecordRail } from '../components/scribe/PatientRecordRail';
+import { SourceButton, WhatWasSaid } from '../components/scribe/WhatWasSaid';
 import { useLiveScribe } from '../hooks/useLiveScribe';
-import { captureOtherAppWithMic } from '../lib/scribe/otherAppAudio';
 import { djangoRequest, djangoSendCareMessage } from '../services/djangoApiService';
 import {
   DOCUMENT_KINDS,
@@ -79,11 +80,40 @@ function clock(totalSeconds: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+type SpeakerTone = 'clinician' | 'patient' | 'other' | 'unknown';
+
+function speakerMeta(session: ScribeSession, speaker: string): { label: string; tone: SpeakerTone; key: string } {
+  const id = (speaker || '').trim();
+  const role = session.speakerRoles?.[id] ?? session.speakerRoles?.[speaker];
+  if (role === 'clinician') return { label: 'You', tone: 'clinician', key: 'clinician' };
+  if (role === 'patient') return { label: 'Patient', tone: 'patient', key: 'patient' };
+  if (role === 'other') return { label: 'Other', tone: 'other', key: 'other' };
+  if (id === '1') return { label: 'You', tone: 'clinician', key: 'clinician' };
+  if (id === '2') return { label: 'Patient', tone: 'patient', key: 'patient' };
+  if (id === '3') return { label: 'Other', tone: 'other', key: 'other' };
+  if (id) return { label: `Speaker ${id}`, tone: 'other', key: id };
+  return { label: 'Voice', tone: 'unknown', key: 'unknown' };
+}
+
 function speakerLabel(session: ScribeSession, speaker: string) {
-  const role = session.speakerRoles?.[speaker];
-  if (role === 'clinician') return 'You';
-  if (role === 'patient') return 'Patient';
-  return speaker ? `Speaker ${speaker}` : 'Speaker';
+  return speakerMeta(session, speaker).label;
+}
+
+const endSessionBtnClass =
+  'inline-flex items-center gap-1.5 !border-red-200 !bg-red-50 !text-red-800 ring-1 ring-red-200/80 hover:!bg-red-100';
+
+function speakerBadgeClass(tone: SpeakerTone) {
+  const base = 'inline-block rounded-md border px-2 py-1 text-[11px] font-semibold leading-none';
+  switch (tone) {
+    case 'clinician':
+      return `${base} border-[#427160]/50 bg-[#eef4f1] text-[#2d5545]`;
+    case 'patient':
+      return `${base} border-[#3d7a9e]/45 bg-[#eaf4fa] text-[#24566e]`;
+    case 'other':
+      return `${base} border-[#a08b6a]/45 bg-[#faf7f2] text-[#5c4d3a]`;
+    default:
+      return `${base} border-[var(--glass-edge)] bg-white/90 text-[#65758b]`;
+  }
 }
 
 async function copy(text: string) {
@@ -130,16 +160,18 @@ export default function ScribePage() {
 
   return (
     <PageShell maxWidth="wide" className="flex min-h-0 flex-1 flex-col !pb-0 sm:!pb-0">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:items-stretch">
-        <ScribeSidebar
-          activeSessionId={sessionId}
-          onNewSession={() => navigate('/scribe')}
-          schedule={<TodaySchedule />}
-          inbox={<InboxPanel />}
-          tasks={<TaskPanel refreshKey={sessions.length} />}
-          sessions={recentSessions}
-        />
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:min-h-full lg:flex-row lg:items-stretch">
+        {!sessionId ? (
+          <ScribeSidebar
+            activeSessionId={sessionId}
+            onNewSession={() => navigate('/scribe')}
+            schedule={<TodaySchedule />}
+            inbox={<InboxPanel />}
+            tasks={<TaskPanel refreshKey={sessions.length} />}
+            sessions={recentSessions}
+          />
+        ) : null}
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:min-h-full">
           {sessionId ? (
             <SessionView
               key={sessionId}
@@ -181,6 +213,7 @@ function SessionView({
   onChanged: () => void;
   onDiscarded: () => void;
 }) {
+  const navigate = useNavigate();
   const [session, setSession] = useState<ScribeSession | null>(null);
   const [segments, setSegments] = useState<TranscriptSegment[]>([]);
   const [tab, setTab] = useState<'transcript' | 'note'>('transcript');
@@ -190,35 +223,12 @@ function SessionView({
   const [sections, setSections] = useState<NoteSection[]>([]);
   const [context, setContext] = useState('');
   const [sent, setSent] = useState(false);
+  const [sourceView, setSourceView] = useState<string[] | null>(null);
 
   const live = useLiveScribe(sessionId, (incoming) => setSegments((prev) => [...prev, ...incoming]));
-  const otherAppRef = React.useRef<(() => void) | null>(null);
   const stopLive = async () => {
     await live.stop();
-    otherAppRef.current?.();
-    otherAppRef.current = null;
   };
-  const stopOtherApp = useCallback(() => {
-    otherAppRef.current?.();
-    otherAppRef.current = null;
-  }, []);
-  const startFromOtherApp = async () => {
-    try {
-      const capture = await captureOtherAppWithMic();
-      otherAppRef.current = capture.stop;
-      const started = await live.start(capture.stream);
-      // Never leave the screen share and microphone running when Ayah is not recording.
-      if (!started) stopOtherApp();
-    } catch (err) {
-      stopOtherApp();
-      setError(err instanceof Error ? err.message : 'Could not capture the other app.');
-    }
-  };
-  // The server can end recording on its own (consent withdrawn, connection lost): end the share too.
-  useEffect(() => {
-    if (live.state === 'stopped') stopOtherApp();
-  }, [live.state, stopOtherApp]);
-  useEffect(() => stopOtherApp, [stopOtherApp]);
 
   const apply = useCallback((next: ScribeSession) => {
     setSession(next);
@@ -256,10 +266,61 @@ function SessionView({
     }
   };
 
+  // Video consultations: Ayah writes the note on the server after the call. Check until it is ready.
+  const waitingForAyah =
+    session?.mode === 'teleconsult' && !session.note?.sections?.length &&
+    ['ready', 'recording', 'paused', 'generating'].includes(session.status);
+  useEffect(() => {
+    if (!waitingForAyah) return;
+    const timer = window.setInterval(() => {
+      void scribeApi.get(sessionId).then((next) => {
+        apply(next);
+        if (next.note?.sections?.length) setTab('note');
+      }).catch(() => undefined);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [waitingForAyah, sessionId, apply]);
+
   const speakers = useMemo(
-    () => Array.from(new Set(segments.map((s) => s.speaker).filter(Boolean))).sort(),
+    // Video calls and settled recordings already say who is who; only unnamed voices need picking.
+    () =>
+      Array.from(
+        new Set(segments.map((s) => s.speaker).filter((sp) => sp && sp !== 'clinician' && sp !== 'patient')),
+      ).sort(),
     [segments],
   );
+
+  const marked = useMemo(() => new Set(session?.markedSegments ?? []), [session?.markedSegments]);
+  const markMoment = useCallback(() => {
+    const last = segments[segments.length - 1];
+    if (!session || !last || marked.has(last.id)) return;
+    void scribeApi
+      .update(session.id, { markedSegments: [...Array.from(marked), last.id] })
+      .then(apply)
+      .catch(() => undefined);
+  }, [session, segments, marked, apply]);
+
+  // Shortcuts while recording: P pauses or resumes, M marks the last line. Ignored while typing.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      const key = event.key.toLowerCase();
+      if (key === 'm' && (live.state === 'recording' || live.state === 'paused')) {
+        event.preventDefault();
+        markMoment();
+      } else if (key === 'p' && live.state === 'recording') {
+        event.preventDefault();
+        live.pause();
+      } else if (key === 'p' && live.state === 'paused') {
+        event.preventDefault();
+        live.resume();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [live, markMoment]);
 
   if (!session) {
     return <p className="text-sm text-[#65758b]">{error ?? 'Loading...'}</p>;
@@ -268,6 +329,28 @@ function SessionView({
   const recordingLocked = session.status === 'finalised';
   const needsConsent = session.status === 'consent_needed';
   const extras = session.note?.extras ?? {};
+  const captureLive = live.state === 'recording' || live.state === 'paused';
+  const endRecording = () =>
+    run('stop', async () => {
+      await stopLive();
+      return scribeApi.labelSpeakers(session.id);
+    });
+  const leaveSession = () => {
+    void (async () => {
+      if (captureLive) {
+        if (!window.confirm('End recording and return to Scribe?')) return;
+        await stopLive();
+        try {
+          const next = await scribeApi.labelSpeakers(session.id);
+          apply(next);
+          onChanged();
+        } catch {
+          /* transcript is still saved */
+        }
+      }
+      navigate('/scribe');
+    })();
+  };
 
   const setRole = (speaker: string, role: 'clinician' | 'patient') => {
     const roles: Record<string, 'clinician' | 'patient'> = { [speaker]: role };
@@ -357,11 +440,8 @@ function SessionView({
                   </p>
                 ) : null}
               </details>
-              {session.consent?.requestedAt && !session.consent.agreed ? (
-                <p className="mt-1.5 text-xs text-amber-900">Waiting for the patient in their Anixi app.</p>
-              ) : null}
             </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
+            <div className="flex shrink-0">
               <button
                 type="button"
                 onClick={() => void run('consent', () => scribeApi.consent(session.id, 'verbal'))}
@@ -369,28 +449,20 @@ function SessionView({
               >
                 Patient agreed
               </button>
-              {session.patientId ? (
-                <button
-                  type="button"
-                  onClick={() => void run('consent', () => scribeApi.consent(session.id, 'patient_app'))}
-                  className={clsx(scribeBtnSecondary, scribeBtnSm)}
-                >
-                  Ask in app
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => void scribeApi.get(session.id).then(apply)}
-                className={clsx(scribeBtnGhost, scribeBtnSm)}
-              >
-                Refresh
-              </button>
             </div>
           </div>
         </div>
       ) : null}
 
-      {!needsConsent && !recordingLocked ? (
+      {waitingForAyah ? (
+        <p className="shrink-0 border-b border-[var(--glass-edge)] bg-[#eef4f1] px-4 py-2.5 text-sm text-[#344256] sm:px-5">
+          {session.status === 'generating'
+            ? 'Ayah is writing the note, prescription draft and next steps. This takes about a minute.'
+            : 'Ayah is taking notes in the video call. The note appears here when the call ends.'}
+        </p>
+      ) : null}
+
+      {!needsConsent && !recordingLocked && session.mode !== 'teleconsult' ? (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--glass-edge)] bg-white/30 px-4 py-2.5 sm:gap-3 sm:px-5">
           {live.state === 'recording' ? (
             <button
@@ -428,30 +500,45 @@ function SessionView({
                     ? 'Resume'
                     : 'Start recording'}
               </button>
-              {session.mode === 'phone' && live.state !== 'connecting' ? (
-                <button
-                  type="button"
-                  onClick={() => void startFromOtherApp()}
-                  className={clsx(scribeBtnSecondary, '!rounded-full !px-4 !py-2 text-sm')}
-                >
-                  Other tab audio
-                </button>
-              ) : null}
             </>
           )}
+          {captureLive ? (
+            <button
+              type="button"
+              disabled={busy === 'stop'}
+              onClick={() => void endRecording()}
+              className={clsx(
+                scribeBtnSecondary,
+                endSessionBtnClass,
+                'gap-2 !rounded-full !px-4 !py-2 text-sm font-semibold',
+              )}
+            >
+              <StopIcon className="h-5 w-5 shrink-0" />
+              {busy === 'stop' ? 'Ending…' : 'End recording'}
+            </button>
+          ) : session.status === 'paused' || segments.length ? (
+            <button
+              type="button"
+              onClick={leaveSession}
+              className={clsx(
+                scribeBtnSecondary,
+                endSessionBtnClass,
+                'gap-2 !rounded-full !px-4 !py-2 text-sm font-semibold',
+              )}
+            >
+              <StopIcon className="h-5 w-5 shrink-0" />
+              End session
+            </button>
+          ) : null}
           {live.state === 'recording' || live.state === 'paused' ? (
             <button
               type="button"
-              onClick={() =>
-                void run('stop', async () => {
-                  await stopLive();
-                  return scribeApi.labelSpeakers(session.id);
-                })
-              }
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-[var(--glass-edge)]"
-              aria-label="Stop"
+              onClick={markMoment}
+              disabled={!segments.length}
+              title="Mark the last line as important (M). Pause or resume with P."
+              className={clsx(scribeBtnSecondary, scribeBtnSm, 'disabled:opacity-50')}
             >
-              <StopIcon className="h-5 w-5 text-red-600" />
+              Mark this moment
             </button>
           ) : null}
           <span className="font-mono text-sm tabular-nums text-[#344256]">
@@ -467,8 +554,9 @@ function SessionView({
             />
           </div>
           <div className="hidden flex-1 sm:block" />
-          <div className="w-full sm:w-56">
+          <div className="w-full sm:w-auto sm:min-w-[12.5rem]">
             <TemplateSelect
+              variant="toolbar"
               templates={templates}
               value={session.templateKey}
               defaultKey={defaultKey}
@@ -496,6 +584,9 @@ function SessionView({
         </div>
       ) : null}
 
+      {live.notice ? (
+        <p className="shrink-0 border-b border-amber-100 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-5">{live.notice}</p>
+      ) : null}
       {live.error || error ? (
         <p className="shrink-0 border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700 sm:px-5">
           {live.error ?? error}
@@ -503,16 +594,38 @@ function SessionView({
       ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-3 sm:px-5 sm:py-4">
-        <TabBar className="w-full max-w-lg shrink-0">
-          {(['transcript', 'note'] as const).map((key) => (
-            <TabPill key={key} active={tab === key} onClick={() => setTab(key)} className="capitalize">
-              {key}
-            </TabPill>
+        <div
+          role="tablist"
+          aria-label="Visit capture"
+          className="grid w-full max-w-md shrink-0 grid-cols-2 gap-1.5 rounded-xl border border-[var(--glass-edge)] bg-[#f6f8f7]/90 p-1.5 sm:max-w-lg"
+        >
+          {(
+            [
+              { key: 'transcript' as const, label: 'Transcript' },
+              { key: 'note' as const, label: 'Note' },
+            ] as const
+          ).map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={clsx(
+                'rounded-lg px-6 py-2.5 text-sm font-semibold transition-all duration-200',
+                tab === key
+                  ? 'bg-[#427160] text-white shadow-[0_2px_8px_rgba(66,113,96,0.28)] ring-1 ring-[#427160]/40'
+                  : 'text-[#65758b] hover:bg-white/90 hover:text-[#344256]',
+              )}
+            >
+              {label}
+            </button>
           ))}
-        </TabBar>
+        </div>
 
-        <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+        <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-2xl border border-[var(--glass-edge)] bg-white/45 p-1 sm:p-2">
           {tab === 'transcript' ? (
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
             <div className="flex min-h-[min(420px,50vh)] flex-col">
               {speakers.length > 1 ? (
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#65758b]">
@@ -538,17 +651,35 @@ function SessionView({
                 <p className="text-sm text-[#65758b]">Transcript removed after retention.</p>
               ) : null}
               <div className="glass-stat min-h-0 flex-1 rounded-2xl p-4 sm:p-5">
-                <div className="space-y-3">
-                  {segments.map((segment) => (
-                    <p key={segment.id} className="text-sm leading-relaxed text-[#1a4d4d]">
-                      <span className="mr-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
-                        {speakerLabel(session, segment.speaker)}
-                      </span>
-                      {segment.text}
-                    </p>
-                  ))}
+                <div className="space-y-1">
+                  {segments.map((segment, index) => {
+                    const meta = speakerMeta(session, segment.speaker);
+                    const prev = index > 0 ? speakerMeta(session, segments[index - 1].speaker) : null;
+                    const showBadge = !prev || prev.key !== meta.key;
+                    return (
+                      <div
+                        key={segment.id}
+                        className={clsx(
+                          'grid grid-cols-[5.25rem_minmax(0,1fr)] items-start gap-3',
+                          showBadge ? 'mt-3 first:mt-0' : 'mt-0.5',
+                          marked.has(segment.id) && 'rounded-lg bg-[#eef4f1]/80 py-2 pl-2 ring-1 ring-[#427160]/15',
+                        )}
+                      >
+                        <div className="pt-0.5">
+                          {showBadge ? (
+                            <span className={speakerBadgeClass(meta.tone)}>{meta.label}</span>
+                          ) : (
+                            <span className="sr-only">{meta.label}</span>
+                          )}
+                        </div>
+                        <p className="text-sm leading-relaxed text-[#1a4d4d]">{segment.text}</p>
+                      </div>
+                    );
+                  })}
                   {live.partial ? (
-                    <p className="text-sm italic text-[#65758b]">{live.partial}</p>
+                    <p className="mt-3 border-t border-[var(--glass-edge)] pt-3 text-sm italic text-[#65758b]">
+                      {live.partial}
+                    </p>
                   ) : null}
                 </div>
                 {!segments.length && !live.partial ? (
@@ -564,9 +695,22 @@ function SessionView({
                 ) : null}
               </div>
             </div>
+            <div className="space-y-4">
+              {session.mode !== 'dictation' && !recordingLocked ? (
+                <aside aria-label="Ayah's draft so far" className="glass-stat rounded-2xl p-4">
+                  <LiveDraftPanel sessionId={session.id} active={live.state === 'recording'} />
+                </aside>
+              ) : null}
+              <aside aria-label="Patient record" className="glass-stat h-fit rounded-2xl p-4">
+                <h2 className="mb-3 text-sm font-semibold text-[#344256]">From the record</h2>
+                <PatientRecordRail patientId={session.patientId} />
+              </aside>
+            </div>
+            </div>
           ) : null}
 
           {tab === 'note' ? (
+        <div className={clsx(session.note?.structured && 'grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]')}>
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {sections.length ? (
@@ -604,7 +748,7 @@ function SessionView({
               }
             />
           ) : null}
-          {extras.red_flags && !/^-?\s*none/i.test(extras.red_flags.trim()) ? (
+          {!session.note?.structured && extras.red_flags && !/^-?\s*none/i.test(extras.red_flags.trim()) ? (
             <div className="flex gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-900 ring-1 ring-red-100">
               <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
               <span className="whitespace-pre-wrap">{extras.red_flags}</span>
@@ -615,13 +759,22 @@ function SessionView({
               Record the visit, then choose Write note. Ayah writes it as {templateName}, one heading per section.
             </p>
           ) : null}
+          {session.note?.structured?.summary?.text ? (
+            <p className="rounded-xl bg-[#eef4f1] px-4 py-3 text-sm leading-relaxed text-[#344256]">
+              {session.note.structured.summary.text}{' '}
+              <SourceButton sources={session.note.structured.summary.sources} onOpen={setSourceView} />
+            </p>
+          ) : null}
           {sections.map((section, index) => (
             <div key={section.key}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[#1d2939]">{section.title}</h3>
-                <button type="button" onClick={() => void copy(section.text)} className="text-xs text-[#65758b]">
-                  Copy
-                </button>
+                <div className="flex items-center gap-2">
+                  <SourceButton sources={section.sources} onOpen={setSourceView} />
+                  <button type="button" onClick={() => void copy(section.text)} className="text-xs text-[#65758b]">
+                    Copy
+                  </button>
+                </div>
               </div>
               <textarea
                 value={section.text}
@@ -635,7 +788,7 @@ function SessionView({
               />
             </div>
           ))}
-          {sections.length ? (
+          {sections.length && !session.note?.structured ? (
             <div className="grid gap-3 md:grid-cols-3">
               <Extra
                 title="Follow-up tasks"
@@ -693,21 +846,28 @@ function SessionView({
             </p>
           ) : null}
         </div>
+        {session.note?.structured ? (
+          <aside className="glass-stat h-fit rounded-2xl p-4 xl:sticky xl:top-0">
+            <AfterVisitTray
+              session={session}
+              structured={session.note.structured}
+              onOpenSources={setSourceView}
+              onChanged={() => void scribeApi.get(session.id).then(apply).then(onChanged)}
+            />
+          </aside>
+        ) : null}
+        </div>
           ) : null}
         </div>
       </div>
 
-      {recordingLocked ? null : (
-      <AyahBottomDock
-        value={context}
-        onChange={setContext}
-        onCommit={(notes) =>
-          void scribeApi.update(session.id, { contextNotes: notes }).catch(() => undefined)
-        }
-        typewriterPhrases={SCRIBE_CONTEXT_PHRASES}
-        placeholder="Exam findings, results, or details not said aloud. Ayah weaves these into the note."
+      <WhatWasSaid
+        sources={sourceView}
+        segments={segments}
+        speakerLabel={(speaker) => speakerLabel(session, speaker)}
+        onClose={() => setSourceView(null)}
       />
-      )}
+
     </div>
   );
 }
@@ -729,6 +889,7 @@ function LinkPatient({ onLink }: { onLink: (patientId: string, name: string) => 
           className="mt-2"
           practiceId={practiceId}
           value=""
+          source="panel"
           onChange={(id, patient) => onLink(id, patient?.displayName ?? '')}
         />
       ) : null}
@@ -1058,27 +1219,35 @@ function TodaySchedule() {
     <div className="border-t border-[var(--glass-edge)] pt-3">
       <h2 className={scribeFieldLabel}>Today</h2>
       <ul className="mt-2 space-y-1">
-        {rows.map((a) => (
-          <li key={a.id}>
-            <button
-              type="button"
-              onClick={() =>
-                navigate(
-                  `/scribe?${new URLSearchParams({
-                    mode: 'in_person',
-                    appointmentId: a.id,
-                    patientId: a.patientId,
-                    patientName: a.patientName,
-                  }).toString()}`,
-                )
-              }
-              className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-sm hover:bg-[#f6f8f7]"
-            >
-              <span className="truncate">{a.patientName}</span>
-              <span className="ml-2 shrink-0 text-xs text-[#65758b]">{a.time}</span>
-            </button>
-          </li>
-        ))}
+        {rows.map((a) => {
+          const video = canDoctorStartVideoCall(a);
+          return (
+            <li key={a.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-[#f6f8f7]">
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-[#344256]">{a.patientName}</span>
+                <span className="text-xs text-[#65758b]">{a.time}{video ? ', video' : ''}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  video
+                    ? navigate(`/teleconsult/${a.id}`)
+                    : navigate(
+                        `/scribe?${new URLSearchParams({
+                          mode: 'in_person',
+                          appointmentId: a.id,
+                          patientId: a.patientId,
+                          patientName: a.patientName,
+                        }).toString()}`,
+                      )
+                }
+                className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#427160] ring-1 ring-[#cfe0d8] hover:bg-white"
+              >
+                {video ? 'Join video' : 'Start'}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -1146,6 +1315,7 @@ function InboxPanel() {
 /** Before the visit: what Ayah found in the chart and recent notes. Loaded when opened. */
 function PreVisitBrief({ sessionId }: { sessionId: string }) {
   const [brief, setBrief] = useState<string | null>(null);
+  const [sources, setSources] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   return (
     <details
@@ -1155,7 +1325,10 @@ function PreVisitBrief({ sessionId }: { sessionId: string }) {
           setLoading(true);
           void scribeApi
             .brief(sessionId)
-            .then((data) => setBrief(data.brief))
+            .then((data) => {
+              setBrief(data.brief);
+              setSources(Array.isArray(data.sources) ? data.sources.map(String) : []);
+            })
             .catch(() => setBrief('The brief could not be prepared.'))
             .finally(() => setLoading(false));
         }
@@ -1165,6 +1338,7 @@ function PreVisitBrief({ sessionId }: { sessionId: string }) {
       <p className="mt-2 whitespace-pre-wrap text-[#344256]">
         {loading ? 'Ayah is reading the chart…' : brief}
       </p>
+      <AyahChartSources sources={sources} />
     </details>
   );
 }

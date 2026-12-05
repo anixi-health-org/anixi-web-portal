@@ -20,6 +20,7 @@ import { canDoctorStartVideoCall, isWhatsAppComingSoon } from '../utils/telecons
 import { PageShell } from '../components/page-layout';
 import { DetailPageSkeleton } from '../components/ui';
 import { TeleconsultStage } from '../components/teleconsult/TeleconsultStage';
+import { AyahListenerPanel } from '../components/teleconsult/AyahListenerPanel';
 import { AyahScribePanel } from '../components/teleconsult/AyahScribePanel';
 import {
   LiveKitScribeController,
@@ -134,6 +135,16 @@ export const TeleconsultPage: React.FC = () => {
   // Ayah only listens once the patient has agreed to it, separately from telemedicine consent.
   const [scribeEnabled, setScribeEnabled] = useState(false);
   const [scribeFinalizing, setScribeFinalizing] = useState(false);
+  // Ayah's listener joined the call (the patient agreed in the app): notes come from the server.
+  const [ayahSessionId, setAyahSessionId] = useState<string | null>(null);
+  // The patient stopped Ayah's notes during the call: no Ayah note will be written.
+  const [ayahNotesStopped, setAyahNotesStopped] = useState(false);
+  const ayahNotesStoppedRef = useRef(false);
+  const handleAyahConsentWithdrawn = useCallback(() => {
+    ayahNotesStoppedRef.current = true;
+    setAyahNotesStopped(true);
+  }, []);
+  const ayahSessionRef = useRef<string | null>(null);
   const scribeRef = useRef<LiveKitScribeHandle>(null);
   // Ayah may be paused before the call ends; the transcript from earlier in the call still counts.
   const scribeUsedRef = useRef(false);
@@ -181,7 +192,7 @@ export const TeleconsultPage: React.FC = () => {
         }
         if (cancelled) return;
         setAppointment(apt);
-        setScribeEnabled(Boolean(apt.teleconsultConsent?.scribe));
+        setScribeEnabled(Boolean(apt.teleconsultConsent?.ayahNotes));
 
         const existing = findCallNotes(apt);
         if (existing?.content) {
@@ -215,6 +226,11 @@ export const TeleconsultPage: React.FC = () => {
         if (cancelled) return;
         setServerUrl(creds.serverUrl);
         setToken(creds.token);
+        if (creds.ayahTakingNotes && creds.ayahSessionId) {
+          setAyahSessionId(creds.ayahSessionId);
+          ayahSessionRef.current = creds.ayahSessionId;
+          setScribeEnabled(false);
+        }
       } catch (err) {
         if (!cancelled) setError(teleconsultErrorMessage(err));
       } finally {
@@ -283,22 +299,12 @@ export const TeleconsultPage: React.FC = () => {
       setScribeEnabled(false);
       return;
     }
-    if (appointment?.teleconsultConsent?.scribe) {
+    // Only the patient can agree to Ayah listening, in their Anixi app before joining.
+    if (appointment?.teleconsultConsent?.ayahNotes) {
       setScribeEnabled(true);
       return;
     }
-    const agreed = window.confirm(
-      'Has the patient agreed to Ayah listening and transcribing this call for your notes? Audio is transcribed, not recorded.',
-    );
-    if (!agreed || !user?.id || !appointmentId || !appointment?.teleconsultConsent) return;
-    const consent = { ...appointment.teleconsultConsent, scribe: true, scribeAt: new Date() };
-    try {
-      await updateAppointment(user.id, appointmentId, { teleconsultConsent: consent });
-      setAppointment((prev) => (prev ? { ...prev, teleconsultConsent: consent } : prev));
-      setScribeEnabled(true);
-    } catch {
-      setMediaHint('Could not save the patient\'s agreement, so Ayah is not listening.');
-    }
+    setMediaHint('The patient has not agreed to Ayah taking notes. They can agree in the Anixi app before joining.');
   };
 
   const persistAyahScribeNote = useCallback(
@@ -371,6 +377,12 @@ export const TeleconsultPage: React.FC = () => {
   const goPostConsult = useCallback(async () => {
     if (!appointmentId) {
       navigate('/appointments');
+      return;
+    }
+    if (ayahSessionRef.current && !ayahNotesStoppedRef.current) {
+      // Ayah writes the note on the server after the call; the review screen shows it when ready.
+      await persistCallNotes(callNotesRef.current);
+      navigate(`/scribe/${ayahSessionRef.current}`);
       return;
     }
 
@@ -491,7 +503,11 @@ export const TeleconsultPage: React.FC = () => {
             Teleconsult{appointment?.patientName ? ` · ${appointment.patientName}` : ''}
           </p>
           <p className="truncate text-xs text-white/70">
-            Virtual video visit · Ayah scribe {scribeEnabled ? 'on' : 'paused'}
+            {ayahSessionId
+              ? ayahNotesStopped
+                ? "Virtual video visit, the patient stopped Ayah's notes"
+                : 'Virtual video visit, Ayah is taking notes'
+              : `Virtual video visit, Ayah scribe ${scribeEnabled ? 'on' : 'off'}`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -505,8 +521,6 @@ export const TeleconsultPage: React.FC = () => {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" data-lk-theme="default">
           <Room
             token={token}
             serverUrl={serverUrl}
@@ -539,17 +553,19 @@ export const TeleconsultPage: React.FC = () => {
                 void goPostConsult();
               }
             }}
-            className="flex h-full min-h-0 flex-1 flex-col"
-            style={{ height: '100%' }}
+            className="flex min-h-0 flex-1 flex-col lg:flex-row"
           >
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" data-lk-theme="default">
             <EnableLocalMedia onHint={setMediaHint} />
-            <LiveKitScribeController
-              ref={scribeRef}
-              enabled={scribeEnabled}
-              onStateChange={setScribeState}
-              appointmentId={appointmentId}
-              patientId={appointment?.patientId}
-            />
+            {ayahSessionId ? null : (
+              <LiveKitScribeController
+                ref={scribeRef}
+                enabled={scribeEnabled}
+                onStateChange={setScribeState}
+                appointmentId={appointmentId}
+                patientId={appointment?.patientId}
+              />
+            )}
             <TeleconsultStage
               patientName={appointment?.patientName || 'Patient'}
               doctorName={user?.displayName || 'You'}
@@ -562,7 +578,6 @@ export const TeleconsultPage: React.FC = () => {
               }
             />
             <AudioRenderer />
-          </Room>
         </div>
 
         <aside
@@ -584,6 +599,11 @@ export const TeleconsultPage: React.FC = () => {
               Save
             </button>
           </div>
+          {ayahSessionId ? (
+            <div className="h-72 border-b border-white/10 px-3 py-3 lg:h-[45%]">
+              <AyahListenerPanel sessionId={ayahSessionId} onConsentWithdrawn={handleAyahConsentWithdrawn} />
+            </div>
+          ) : (
           <div className="border-b border-white/10 px-3 py-3">
             <AyahScribePanel
               enabled={scribeEnabled}
@@ -596,6 +616,7 @@ export const TeleconsultPage: React.FC = () => {
               error={scribeState.error}
             />
           </div>
+          )}
           <textarea
             value={callNotes}
             onChange={(e) => {
@@ -609,7 +630,7 @@ export const TeleconsultPage: React.FC = () => {
             Visible on the consultation wrap-up page after you end the call.
           </p>
         </aside>
-      </div>
+          </Room>
     </div>
   );
 };

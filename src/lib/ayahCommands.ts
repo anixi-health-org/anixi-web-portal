@@ -241,6 +241,35 @@ export const PATIENT_COMMANDS: AyahCommand[] = [
       'Draft patient-friendly instructions from the current plan. Use draft-patient-instructions. Preserve clinical meaning. Do not send.',
     needsPatient: true,
   },
+  {
+    id: 'draft-prescription',
+    label: 'Draft a prescription',
+    hint: 'Needs your review',
+    prompt:
+      'Draft a prescription from the current record only. Label it as an AI-generated draft. Do not issue or send it.',
+    needsPatient: true,
+  },
+  {
+    id: 'lab-triage',
+    label: 'Triage these labs',
+    hint: 'Needs your assessment',
+    prompt:
+      'Review the open lab reports. Never invent values or say a result is safe or unsafe. Draft only; I confirm.',
+  },
+  {
+    id: 'claim-coding',
+    label: 'Suggest claim codes',
+    hint: 'Invoice and claim coding',
+    prompt:
+      'Suggest ICD-10 and billing codes from the visit record. Use suggest-billing-codes. Do not invent codes. Draft only.',
+  },
+  {
+    id: 'nursing-shifts',
+    label: 'Nursing shifts',
+    hint: 'Agency coverage',
+    prompt:
+      'Summarise open nursing shifts and coverage gaps from the record. Do not invent hours. Draft only.',
+  },
 ];
 
 /** Clinic admin Ayah — operations-focused subset of practice commands. */

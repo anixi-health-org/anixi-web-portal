@@ -1,19 +1,11 @@
 import React from 'react';
 
 type Props = {
-  patientName?: string;
   sources?: string[];
 };
 
-export function AyahChartSources({ patientName, sources }: Props) {
-  if (!patientName && (!sources || sources.length === 0)) return null;
-
-  const items =
-    sources && sources.length > 0
-      ? sources
-      : patientName
-        ? [`Anixi chart for ${patientName}`, 'Live practice snapshot']
-        : [];
+export function AyahChartSources({ sources }: Props) {
+  const items = (sources ?? []).filter(Boolean);
 
   if (items.length === 0) return null;
 

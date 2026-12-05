@@ -49,7 +49,7 @@ export const PracticePatientHero: React.FC<Props> = ({ patient, isEditing, class
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-2xl font-bold tracking-tight text-[#0E2340]">
+            <h2 className="portal-page-title text-[#0E2340]">
               {patient.displayName || 'Patient'}
             </h2>
             <span

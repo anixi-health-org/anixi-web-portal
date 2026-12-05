@@ -106,7 +106,7 @@ function SingleBoardView({
     <div className="space-y-4">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-heading text-xl font-bold tracking-tight text-[#1c2731] sm:text-[1.35rem]">
+          <h1 className="portal-page-title text-[#1c2731]">
             {board.title}
           </h1>
           {board.subtitle ? (

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import {
   loginProfessional,
+  completeProfessionalMfa,
   logoutDoctor,
   getCurrentProfessionalFromSession,
 } from '../services/authService';
@@ -24,6 +25,7 @@ export type AuthContextType = {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string, role?: AuthRole) => Promise<ProfessionalUser | null>;
+  completeMfaLogin: (mfaToken: string, code: string, role?: AuthRole) => Promise<ProfessionalUser | null>;
   logout: () => Promise<void>;
   refreshPracticeSession: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -140,6 +142,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const completeMfaLogin = async (
+    mfaToken: string,
+    code: string,
+    role?: AuthRole,
+  ): Promise<ProfessionalUser | null> => {
+    setIsLoading(true);
+    try {
+      const professional = await completeProfessionalMfa(mfaToken, code, role);
+      await syncSessionForUser(professional);
+      return professional;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = async (): Promise<void> => {
     setIsLoading(true);
     const doctorId = user?.id;
@@ -189,6 +206,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isLoading,
         isAuthenticated: !!user,
         login,
+        completeMfaLogin,
         logout,
         refreshPracticeSession,
         refreshUser,

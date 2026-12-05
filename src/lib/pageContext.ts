@@ -41,7 +41,6 @@ const ROUTES: RouteEntry[] = [
   { path: '/scribe', screen: 'Scribe' },
   { path: '/scribe/templates', screen: 'Scribe templates' },
   { path: '/scribe/:sessionId', screen: 'Scribe session', params: { sessionId: 'sessionId' } },
-  { path: '/evidence', screen: 'Evidence' },
   { path: '/messages', screen: 'Messages' },
   { path: '/notifications', screen: 'Notifications' },
   { path: '/health-monitor', screen: 'Health monitor' },
@@ -72,6 +71,10 @@ const ROUTES: RouteEntry[] = [
   { path: '/clinic/screenings/:eventId', screen: 'Screening day', params: { eventId: 'screeningDayId' } },
   { path: '/clinic/rooms', screen: 'Rooms' },
   { path: '/clinic/rooms/:roomId', screen: 'Room', params: { roomId: 'roomId' } },
+  { path: '/clinic/facilities', screen: 'Facilities' },
+  { path: '/clinic/duplicates', screen: 'Duplicate records' },
+  { path: '/clinic/nursing', screen: 'Nursing' },
+  { path: '/nursing', screen: 'Nursing' },
   { path: '/clinic/reports', screen: 'Reports' },
   { path: '/clinic/audit', screen: 'Audit log' },
   { path: '/clinic/settings', screen: 'Clinic settings' },
@@ -161,3 +164,18 @@ export function describePageContext(page: PageContext): string {
 }
 
 
+
+/**
+ * Adds the record the person has selected on the page (a lab report's patient, an invoice, a claim,
+ * a shift) to the screen's own ids. Only keys the server accepts are kept; empty or overlong ids are
+ * dropped. Returns a new object.
+ */
+export function withPageIds(page: PageContext, extra: PageContextIds | undefined): PageContext {
+  if (!extra) return page;
+  const ids: PageContextIds = { ...page.ids };
+  for (const key of PAGE_CONTEXT_ID_KEYS) {
+    const value = usableId(extra[key]);
+    if (value) ids[key] = value;
+  }
+  return { ...page, ids };
+}

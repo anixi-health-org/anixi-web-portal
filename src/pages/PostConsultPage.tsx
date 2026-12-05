@@ -25,6 +25,12 @@ import {
 } from '../utils/teleconsult';
 import { sendPatientDownloadInvite } from '../services/patientManagementService';
 import { COMMON_ICD10_CODES, isValidNappiCode } from '../lib/southAfrica';
+import {
+  invalidIcd10Codes,
+  invalidNappiCodes,
+  itemsFromPrescriptionText,
+} from '../lib/prescriptionItems';
+import { upsertAppointmentPrescriptionDraft } from '../services/prescriptionService';
 import { useAskAnixi } from '../context/AskAnixiContext';
 import {
   listPublishedPharmacies,
@@ -124,6 +130,8 @@ const doctor = user?.role === 'doctor' ? user : null;
   const [icd10Code, setIcd10Code] = useState('');
   const [icd10Custom, setIcd10Custom] = useState('');
   const [isSavingPrescription, setIsSavingPrescription] = useState(false);
+  // The note action already saved for this exact text, so a retry only redoes the Rx draft.
+  const savedPrescriptionActionText = useRef<string | null>(null);
   const [showDoctorLetterModal, setShowDoctorLetterModal] = useState(false);
   const [showTrackedReferralModal, setShowTrackedReferralModal] = useState(false);
   const [doctorLetterDraft, setDoctorLetterDraft] = useState('');
@@ -350,7 +358,7 @@ const doctor = user?.role === 'doctor' ? user : null;
         setShowClinicalReportModal(true);
         setToast({
           visible: true,
-          message: 'H&P report draft applied — review each section and save when ready.',
+          message: 'H&P report draft applied. Review each section and save when ready.',
           type: 'success',
         });
       }
@@ -372,7 +380,7 @@ const doctor = user?.role === 'doctor' ? user : null;
     setShowClinicalReportModal(true);
     setToast({
       visible: true,
-      message: 'Ayah H&P draft applied — review each section and save when ready.',
+      message: 'Ayah H&P draft applied. Review each section and save when ready.',
       type: 'success',
     });
   }, [appointment?.patientName, appointmentId, user?.displayName]);
@@ -932,7 +940,8 @@ const doctor = user?.role === 'doctor' ? user : null;
         appointment.id,
         file,
         user.id,
-        recordingTitle || undefined
+        recordingTitle || undefined,
+        practiceSession?.practice?.id,
       );
   
       const now = new Date();
@@ -1027,14 +1036,37 @@ const doctor = user?.role === 'doctor' ? user : null;
 
     try {
       setIsSavingPrescription(true);
-      await appendPostConsultAction('prescription_draft', {
-        title: 'Prescription draft',
-        content: prescriptionDraft.trim(),
-        metadata: {
-          ...(nappiCode.trim() ? { nappiCode: nappiCode.trim() } : {}),
-          ...(resolvedPrescriptionIcd10 ? { icd10Code: resolvedPrescriptionIcd10 } : {}),
-        },
-      });
+      const text = prescriptionDraft.trim();
+      if (savedPrescriptionActionText.current !== text) {
+        await appendPostConsultAction('prescription_draft', {
+          title: 'Prescription draft',
+          content: text,
+          metadata: {
+            ...(nappiCode.trim() ? { nappiCode: nappiCode.trim() } : {}),
+            ...(resolvedPrescriptionIcd10 ? { icd10Code: resolvedPrescriptionIcd10 } : {}),
+          },
+        });
+        savedPrescriptionActionText.current = text;
+      }
+      if (user?.id && appointment?.patientId && appointment.id) {
+        const icd = resolvedPrescriptionIcd10.toUpperCase();
+        const nappi = nappiCode.trim().toUpperCase();
+        try {
+          await upsertAppointmentPrescriptionDraft(appointment.patientId, appointment.id, {
+            items: itemsFromPrescriptionText(text),
+            notes: text.slice(0, 4000),
+            icd10Codes: icd && invalidIcd10Codes([icd]).length === 0 ? [icd] : [],
+            nappiCodes: nappi && invalidNappiCodes([nappi]).length === 0 ? [nappi] : [],
+          });
+        } catch {
+          setToast({
+            visible: true,
+            message: 'Saved to the consult notes, but the prescription draft did not update. Save again to retry.',
+            type: 'error',
+          });
+          return;
+        }
+      }
       setToast({ visible: true, message: 'Prescription draft saved.', type: 'success' });
     } catch {
       setToast({ visible: true, message: 'Failed to save prescription draft.', type: 'error' });
@@ -1418,7 +1450,8 @@ const doctor = user?.role === 'doctor' ? user : null;
         appointment.id,
         documentFile,
         user.id,
-        documentTitle
+        documentTitle,
+        practiceSession?.practice?.id,
       );
 
       const nextDocuments = [saved, ...(appointment.documents ?? [])];
@@ -2012,6 +2045,25 @@ const doctor = user?.role === 'doctor' ? user : null;
                     <p className="mt-0.5 text-xs text-[#65758b]">Schedule the next appointment</p>
                   </div>
                 </button>
+                {appointment.patientId ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(
+                        `/patient-profile/${appointment.patientId}/forms?appointmentId=${encodeURIComponent(appointment.id)}`,
+                      )
+                    }
+                    className="group flex items-start gap-3 rounded-xl border border-[#e1e7ef] bg-[#f8fafc] px-4 py-3.5 text-left transition hover:border-anixi-green/40 hover:bg-[#f0f5f2]"
+                  >
+                    <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600 transition group-hover:bg-violet-100">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-[#0E2340]">Fill form</p>
+                      <p className="mt-0.5 text-xs text-[#65758b]">Open a practice form for this visit</p>
+                    </div>
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => void invitePatientToApp()}
@@ -2086,13 +2138,28 @@ const doctor = user?.role === 'doctor' ? user : null;
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowNoteModal(true)}
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-[#e1e7ef] bg-white px-3.5 text-xs font-semibold text-[#344256] hover:border-anixi-green/40 hover:text-anixi-green"
-                >
-                  Add visit note
-                </button>
+                <div className="flex shrink-0 gap-2">
+                  {appointment.patientId ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/patient-profile/${appointment.patientId}/forms?appointmentId=${encodeURIComponent(appointment.id)}`,
+                        )
+                      }
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-[#e1e7ef] bg-white px-3.5 text-xs font-semibold text-[#344256] hover:border-anixi-green/40 hover:text-anixi-green"
+                    >
+                      Fill form
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setShowNoteModal(true)}
+                    className="inline-flex h-9 items-center justify-center rounded-lg border border-[#e1e7ef] bg-white px-3.5 text-xs font-semibold text-[#344256] hover:border-anixi-green/40 hover:text-anixi-green"
+                  >
+                    Add visit note
+                  </button>
+                </div>
               </div>
               {whatsappSoon && (
                 <div className="mt-3 inline-flex items-center rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">

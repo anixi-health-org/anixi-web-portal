@@ -12,15 +12,74 @@ export type ScribeStatus =
   | 'finalised'
   | 'discarded';
 
-export type TranscriptSegment = { id: string; speaker: string; text: string };
-export type NoteSection = { key: string; title: string; text: string };
+export type TranscriptSegment = {
+  id: string;
+  speaker: string;
+  text: string;
+  start?: number | null;
+  end?: number | null;
+  confidence?: number | null;
+};
+/** `sources` are the ids of the transcript lines the section came from. */
+export type NoteSection = { key: string; title: string; text: string; sources?: string[] };
+
+type Cited = { sources: string[] };
+export type PrescriptionDraftItem = Cited & {
+  name: string;
+  strength?: string;
+  dose?: string;
+  frequency?: string;
+  duration?: string;
+  quantity?: string;
+  repeats?: string;
+  instructions?: string;
+  change: 'new' | 'continue' | 'change' | 'stop';
+  warnings?: string[];
+};
+export type StructuredNote = {
+  summary: Cited & { text: string };
+  redFlags: (Cited & { text: string })[];
+  codes: (Cited & { code: string; description: string; why: string; listed: boolean | null })[];
+  prescription: PrescriptionDraftItem[];
+  orders: (Cited & { tests: string[]; reason: string; urgency: 'routine' | 'urgent' })[];
+  followUp: (Cited & { inDays: number | null; when: string; visitType: 'in_person' | 'video'; before: string[] }) | null;
+  referral: (Cited & { to: string; reason: string; urgency: 'routine' | 'urgent' }) | null;
+  patientSummary: { text: string; language: string };
+  recordUpdates: (Cited & { kind: 'condition' | 'allergy'; text: string; icd10: string; reaction: string })[];
+  tasks: (Cited & { title: string })[];
+};
+export type ScribeActionKind = 'prescription' | 'orders' | 'record_updates' | 'tasks' | 'follow_up' | 'patient_summary';
+export type ScribeActionResult = {
+  at: string;
+  prescriptionId?: string;
+  orderIds?: string[];
+  added?: string[];
+  taskIds?: string[];
+  sent?: boolean;
+  booking?: { patientId: string; date: string | null; visitType: string; reason: string };
+};
 
 export type ScribeNote = {
   sections?: NoteSection[];
   extras?: { red_flags?: string; follow_up_tasks?: string; codes?: string; patient_summary?: string };
+  /** Present for notes Ayah wrote as structured JSON; null for older notes. */
+  structured?: StructuredNote | null;
+  actions?: Partial<Record<ScribeActionKind, ScribeActionResult>>;
   templateKey?: string;
   templateName?: string;
   generatedAt?: string;
+};
+
+export type SpecialtyPack = { key: string; name: string; focus: string; exam: string; coding: string };
+
+export type LiveDraft = {
+  keyPoints: string[];
+  stillToAsk: string[];
+  planSoFar: string[];
+  lines: number;
+  updated: boolean;
+  /** The patient stopped Ayah's notes: nothing more is drafted, and polling should stop. */
+  consentWithdrawn?: boolean;
 };
 
 export type ScribeSession = {
@@ -34,6 +93,8 @@ export type ScribeSession = {
   templateKey: string;
   contextNotes: string;
   speakerRoles: Record<string, 'clinician' | 'patient' | 'other'>;
+  /** Transcript lines the clinician marked as important during the visit. */
+  markedSegments?: string[];
   note: ScribeNote;
   noteId: string | null;
   recordedSeconds: number;
@@ -166,6 +227,11 @@ export const scribeApi = {
       method: 'POST',
       body: { sections },
     }),
+  specialties: () => djangoRequest<SpecialtyPack[]>(`${base}/specialties/`),
+  liveDraft: (id: string) => djangoRequest<LiveDraft>(`${base}/sessions/${id}/live-draft/`),
+  /** Apply one thing from Ayah's note after the doctor approves it. */
+  action: (id: string, kind: ScribeActionKind, body: Record<string, unknown> = {}) =>
+    djangoRequest<ScribeActionResult>(`${base}/sessions/${id}/actions/${kind}/`, { method: 'POST', body }),
   consentScript: () => djangoRequest<{ version: string; script: string }>(`${base}/consent-script/`),
   templates: () =>
     djangoRequest<{
@@ -208,7 +274,7 @@ export const scribeApi = {
   ehrConnector: () => djangoRequest<EhrConnector | null>(`${base}/ehr-connector/`),
   saveEhrConnector: (body: { url: string; enabled?: boolean; name?: string; rotateSecret?: boolean }) =>
     djangoRequest<EhrConnector>(`${base}/ehr-connector/`, { method: 'PUT', body }),
-  brief: (id: string) => djangoRequest<{ brief: string }>(`${base}/sessions/${id}/brief/`),
+  brief: (id: string) => djangoRequest<{ brief: string; sources?: string[] }>(`${base}/sessions/${id}/brief/`),
   analytics: () =>
     djangoRequest<{
       days: number;

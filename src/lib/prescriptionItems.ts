@@ -18,6 +18,7 @@ export type PrescriptionItemField = (typeof PRESCRIPTION_ITEM_FIELDS)[number];
 export type PrescriptionItem = Record<PrescriptionItemField, string>;
 
 export const MAX_PRESCRIPTION_ITEMS = 30;
+export const MAX_PRESCRIPTION_NAME_LENGTH = 255;
 
 const ICD10_RE = /^[A-Z][0-9]{2}(\.[0-9A-Z]{1,4})?$/;
 const NAPPI_RE = /^[0-9]{6,9}(-?[0-9]{1,3})?$/;
@@ -51,6 +52,37 @@ export function removePrescriptionItem(items: readonly PrescriptionItem[], index
 export function addPrescriptionItem(items: readonly PrescriptionItem[]): PrescriptionItem[] {
   if (items.length >= MAX_PRESCRIPTION_ITEMS) return [...items];
   return [...items, emptyPrescriptionItem()];
+}
+
+/** Lines that read as directions, not as a medicine. They attach to the medicine above them. */
+const INSTRUCTION_LINE = /^(take|with|before|after|apply|use|avoid|do not|don't|then|if|until|sig\b|note\b|instructions?\b|repeat|return|continue|stop|follow|for\s+\d)/i;
+
+/**
+ * One medicine per non-empty line. The line becomes the medicine name (trimmed, capped).
+ * A line that reads as a direction ("Take with food") is added to the instructions of the
+ * medicine above it instead of becoming a medicine of its own. The full consult text is
+ * stored separately as notes.
+ */
+export function itemsFromPrescriptionText(text: string): PrescriptionItem[] {
+  const items: PrescriptionItem[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim().replace(/^[-*\u2022]\s*/, '');
+    if (!line) continue;
+    if (INSTRUCTION_LINE.test(line)) {
+      const last = items[items.length - 1];
+      if (last) {
+        const instructions = last.instructions ? `${last.instructions} ${line}` : line;
+        items[items.length - 1] = { ...last, instructions: instructions.slice(0, MAX_PRESCRIPTION_NAME_LENGTH) };
+      }
+      continue;
+    }
+    if (items.length >= MAX_PRESCRIPTION_ITEMS) break;
+    items.push({
+      ...emptyPrescriptionItem(),
+      name: line.slice(0, MAX_PRESCRIPTION_NAME_LENGTH),
+    });
+  }
+  return items;
 }
 
 function isBlankItem(item: PrescriptionItem): boolean {

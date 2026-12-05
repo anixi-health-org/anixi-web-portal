@@ -15,6 +15,8 @@ import {
   UsersIcon,
   XMarkIcon,
   BuildingOffice2Icon,
+  MapPinIcon,
+  DocumentDuplicateIcon,
 } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 import React from 'react';
@@ -47,6 +49,7 @@ type NavItem = {
     | 'editBookingPolicies'
     | 'viewBilling'
     | 'manageContent';
+  module?: string;
 };
 
 const NAV_SECTION_LABELS: Record<NavSectionId, string> = {
@@ -62,6 +65,7 @@ const NAV_SECTION_ORDER: NavSectionId[] = ['today', 'care', 'business', 'admin']
 const mainNav: NavItem[] = [
   { section: 'today', name: 'Overview', href: '/clinic', icon: HomeIcon },
   { section: 'today', name: 'Ayah', href: '/clinic/ayah', icon: SparklesIcon },
+  { section: 'today', name: 'Handoffs', href: '/clinic/handoffs', icon: LifebuoyIcon },
   {
     section: 'today',
     name: 'Schedule & Appointments',
@@ -92,9 +96,24 @@ const mainNav: NavItem[] = [
   },
   {
     section: 'care',
+    name: 'Duplicates',
+    href: '/clinic/duplicates',
+    icon: DocumentDuplicateIcon,
+    requires: 'managePatients',
+  },
+  {
+    section: 'care',
+    name: 'Nursing',
+    href: '/clinic/nursing',
+    icon: UserGroupIcon,
+    module: 'nursing_agency',
+  },
+  {
+    section: 'care',
     name: 'Lab results',
     href: '/clinic/labs',
     icon: BeakerIcon,
+    module: 'lab_orders',
   },
   {
     section: 'care',
@@ -107,6 +126,7 @@ const mainNav: NavItem[] = [
     name: 'Screening & programs',
     href: '/clinic/programs',
     icon: BeakerIcon,
+    module: 'screening',
   },
   {
     section: 'care',
@@ -128,6 +148,14 @@ const mainNav: NavItem[] = [
     href: '/clinic/reports',
     icon: ChartBarIcon,
     requires: 'viewBilling',
+    module: 'reports',
+  },
+  {
+    section: 'admin',
+    name: 'Facilities',
+    href: '/clinic/facilities',
+    icon: MapPinIcon,
+    requires: 'editBookingPolicies',
   },
   {
     section: 'admin',
@@ -135,6 +163,13 @@ const mainNav: NavItem[] = [
     href: '/clinic/settings',
     icon: Cog6ToothIcon,
     requires: 'editBookingPolicies',
+  },
+  {
+    section: 'admin',
+    name: 'Modules',
+    href: '/clinic/settings/modules',
+    icon: QueueListIcon,
+    requires: 'manageMembers',
   },
   {
     section: 'admin',
@@ -178,7 +213,7 @@ function NavLink({
       <Icon
         className={clsx(
           'h-5 w-5 shrink-0',
-          active ? 'text-anixi-green' : 'text-white/80 group-hover:text-white'
+          active ? 'text-white' : 'text-white/80 group-hover:text-white'
         )}
       />
       <span className="line-clamp-2 min-w-0 leading-snug" title={item.name}>
@@ -200,6 +235,7 @@ const ClinicAdminShell: React.FC = () => {
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
+  const enabledModules = practiceSession?.practice?.enabledModules;
   const visibleNav = React.useMemo(
     () =>
       mainNav.filter((item) => {
@@ -213,6 +249,7 @@ const ClinicAdminShell: React.FC = () => {
             item.href === '/clinic/ayah'
           );
         }
+        if (item.module && enabledModules && !enabledModules.includes(item.module)) return false;
         if (!item.requires) return true;
         if (isOwner || isPracticeManager) return true;
         if (item.href === '/clinic/settings') {
@@ -230,7 +267,7 @@ const ClinicAdminShell: React.FC = () => {
         if (item.requires === 'manageContent') return can('manageContent');
         return can(item.requires);
       }),
-    [can, isOwner, isPracticeManager, roles]
+    [can, enabledModules, isOwner, isPracticeManager, roles]
   );
 
   React.useEffect(() => {
@@ -292,7 +329,7 @@ const ClinicAdminShell: React.FC = () => {
 
   const sidebarNav = (onNavigate?: () => void) => (
     <nav className="flex flex-1 flex-col overflow-hidden px-3 pb-5 pt-2">
-      <div className="flex-1 space-y-4 overflow-y-auto">
+      <div className="portal-sidebar-scroll flex-1 space-y-4">
         {navBySection.map((block) => (
           <div key={block.section}>
             {block.label ? (
@@ -318,14 +355,14 @@ const ClinicAdminShell: React.FC = () => {
     <div className="flex h-screen overflow-hidden bg-[var(--portal-bg-base)]">
       <aside className="portal-sidebar portal-sidebar--desktop fixed inset-y-0 left-0">
         <div className="border-b border-white/10 px-4 py-5">
-          <AnixiLogo variant="sidebar" subtitle="CLINIC ADMIN" linkTo="/clinic" />
+          <AnixiLogo variant="sidebar" subtitle="CLINIC ADMIN" linkTo="/clinic/ayah" />
         </div>
         {sidebarNav()}
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-0 md:pl-64">
         <header className="glass-header sticky top-0 z-30">
-          <div className="flex h-[4.25rem] items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -335,9 +372,7 @@ const ClinicAdminShell: React.FC = () => {
               <Bars3Icon className="h-5 w-5" />
             </button>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate font-heading text-2xl font-bold tracking-tight text-[var(--portal-heading)] sm:text-[1.75rem]">
-                {clinicName}
-              </h1>
+              <h1 className="portal-shell-title">{clinicName}</h1>
             </div>
             <UserProfileMenu displayLabel={profileLabel} subtitle={memberSubtitle ?? undefined} />
           </div>
@@ -356,7 +391,7 @@ const ClinicAdminShell: React.FC = () => {
                 <AnixiLogo
                   variant="sidebar"
                   subtitle="CLINIC ADMIN"
-                  linkTo="/clinic"
+                  linkTo="/clinic/ayah"
                   onClick={closeMobile}
                 />
                 <button

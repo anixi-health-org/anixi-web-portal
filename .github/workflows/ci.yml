@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+concurrency:
+  group: portal-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      # package.json has no lint script; CRA eslintConfig runs during the build.
+
+      - name: Unit tests
+        run: CI=true npm test -- --watchAll=false --coverage
+
+      - name: Build
+        run: npm run build
+
+      - name: npm audit
+        run: node scripts/fail-on-new-criticals.mjs

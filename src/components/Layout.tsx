@@ -6,12 +6,13 @@ import {
   ChartBarIcon,
   ChatBubbleLeftRightIcon,
   ClipboardDocumentListIcon,
+  ShieldCheckIcon,
   CurrencyDollarIcon,
   HeartIcon,
   HomeIcon,
   SparklesIcon,
   MicrophoneIcon,
-  BookOpenIcon,
+  LifebuoyIcon,
   WrenchScrewdriverIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
@@ -36,6 +37,7 @@ import {
   listenToDoctorConversations,
 } from '../services/conversationService';
 import { NotificationBell } from './notifications/NotificationBell';
+import { useAyahHandoffsCount } from '../hooks/useAyahHandoffs';
 import { GlobalPatientSearch } from './ui/GlobalPatientSearch';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
 import { AnixiLogo } from './brand/AnixiLogo';
@@ -94,7 +96,7 @@ function NavLink({
       <Icon
         className={clsx(
           'h-5 w-5 shrink-0 transition-colors duration-200',
-          active ? 'text-anixi-green' : 'text-white/80 group-hover:text-white'
+          active ? 'text-white' : 'text-white/80 group-hover:text-white'
         )}
       />
       <span className="line-clamp-2 min-w-0 flex-1 leading-snug" title={item.name}>
@@ -124,6 +126,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   const { requests: sharingRequests } = useIncomingSharingRequests(user?.id);
   const pendingRequests = sharingRequests.filter((r) => r.status === 'pending').length;
   const pendingAppointments = usePendingAppointmentsCount(user?.id);
+  const ayahHandoffs = useAyahHandoffsCount(Boolean(user?.id));
   const { requests: recordShareRequests } = useIncomingRecordShares(user?.id);
   const pendingRecordShares = recordShareRequests.length;
   const [unreadMessages, setUnreadMessages] = React.useState(0);
@@ -155,6 +158,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
   const isActive = (path: string) => {
     if (path === '/ayah') return location.pathname === '/ayah';
+    if (path === '/ayah-handoffs') return location.pathname === '/ayah-handoffs';
     if (path === '/dashboard') return location.pathname === '/dashboard';
     if (path === '/patients') {
       return location.pathname === '/patients';
@@ -167,6 +171,13 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
   const closeMobile = () => setMobileNavOpen(false);
 
+  const fillsViewport =
+    location.pathname === '/ayah' ||
+    location.pathname === '/dashboard' ||
+    location.pathname === '/patients' ||
+    location.pathname === '/scribe' ||
+    (location.pathname.startsWith('/scribe/') && location.pathname !== '/scribe/templates');
+
   const practiceName =
     practiceSession?.practice?.tradingName?.trim() ||
     practiceSession?.practice?.name?.trim() ||
@@ -176,8 +187,15 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   const navBySection = React.useMemo(() => {
     const items: NavItem[] = [
       { section: 'copilot', name: 'Ayah', href: '/ayah', icon: SparklesIcon },
+      {
+        section: 'copilot',
+        name: 'Handoffs',
+        href: '/ayah-handoffs',
+        icon: LifebuoyIcon,
+        badge: ayahHandoffs || undefined,
+        badgeTone: 'red',
+      },
       { section: 'copilot', name: 'Scribe', href: '/scribe', icon: MicrophoneIcon },
-      { section: 'copilot', name: 'Evidence', href: '/evidence', icon: BookOpenIcon },
       { section: 'copilot', name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
       {
         section: 'clinical',
@@ -202,6 +220,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
       { section: 'clinical', name: 'Analytics', href: '/analytics', icon: ChartBarIcon },
       { section: 'clinical', name: 'Outcomes', href: '/outcomes', icon: ArrowTrendingUpIcon },
       { section: 'clinical', name: 'Lab results', href: '/labs', icon: BeakerIcon },
+      { section: 'clinical', name: 'Occupational health', href: '/occupational-health', icon: ShieldCheckIcon },
       {
         section: 'communication',
         name: 'Messages',
@@ -248,6 +267,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
       items: grouped.get(section) ?? [],
     })).filter((block) => block.items.length > 0);
   }, [
+    ayahHandoffs,
     pendingAppointments,
     pendingRecordShares,
     pendingRequests,
@@ -269,8 +289,8 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
     practiceMemberSubtitle(roles);
 
   const sidebarNav = (onNavigate?: () => void) => (
-    <nav className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pb-5 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <div className="flex-1 space-y-4">
+    <nav className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-5 pt-2">
+      <div className="portal-sidebar-scroll flex-1 space-y-4">
         {navBySection.map((block) => (
           <div key={block.section}>
             {block.label ? (
@@ -304,7 +324,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-0 md:pl-64">
           <header className="glass-header sticky top-0 z-30 shrink-0">
-          <div className="flex h-[4.25rem] items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -314,9 +334,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
               <Bars3Icon className="h-5 w-5" />
             </button>
             <div className="min-w-0 flex-1 md:max-w-[min(320px,30vw)] md:flex-none">
-              <h1 className="truncate font-heading text-2xl font-bold tracking-tight text-[var(--portal-heading)] sm:text-[1.75rem]">
-                {practiceName}
-              </h1>
+              <h1 className="portal-shell-title">{practiceName}</h1>
             </div>
             <div className="hidden min-w-0 flex-1 justify-center px-2 md:flex">
               <div className="w-full max-w-xl">
@@ -373,11 +391,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
             ref={mainRef}
             className={clsx(
               'portal-canvas relative z-10 min-w-0 flex-1 scroll-pt-[4.25rem]',
-              location.pathname === '/ayah' ||
-                location.pathname === '/dashboard' ||
-                location.pathname === '/evidence' ||
-                location.pathname === '/scribe' ||
-                location.pathname.startsWith('/scribe/')
+              fillsViewport
                 ? 'flex min-h-0 flex-col overflow-hidden'
                 : 'overflow-x-hidden overflow-y-auto overscroll-y-contain',
             )}
@@ -385,12 +399,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
             <div
               className={clsx(
                 'min-w-0',
-                location.pathname === '/ayah' ||
-                  location.pathname === '/dashboard' ||
-                  location.pathname === '/evidence' ||
-                  location.pathname === '/scribe' ||
-                  location.pathname.startsWith('/scribe/')
-                  ? 'flex min-h-0 flex-1 flex-col'
+                fillsViewport ? 'flex min-h-0 flex-1 flex-col'
                   : undefined,
               )}
             >

@@ -20,25 +20,25 @@ const MODES: {
   hint: string;
   Icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  {
-    value: 'in_person',
-    label: 'In person',
-    hint: 'This computer’s microphone',
-    Icon: MicrophoneIcon,
-  },
-  {
-    value: 'phone',
-    label: 'Phone or other app',
-    hint: 'WhatsApp, Zoom, Meet, Teams, or speakerphone',
-    Icon: PhoneIcon,
-  },
-  {
-    value: 'dictation',
-    label: 'Dictation',
-    hint: 'Solo dictation for a note or letter',
-    Icon: ChatBubbleBottomCenterTextIcon,
-  },
-];
+    {
+      value: 'in_person',
+      label: 'In person',
+      hint: 'This computer’s microphone',
+      Icon: MicrophoneIcon,
+    },
+    {
+      value: 'phone',
+      label: 'Phone or other app',
+      hint: 'WhatsApp, Zoom, Meet, Teams, or speakerphone',
+      Icon: PhoneIcon,
+    },
+    {
+      value: 'dictation',
+      label: 'Dictation',
+      hint: 'Solo dictation for a note or letter',
+      Icon: ChatBubbleBottomCenterTextIcon,
+    },
+  ];
 
 const SEGMENT_LABELS: Record<ScribeMode, string> = {
   in_person: 'In person',
@@ -57,15 +57,20 @@ type Props = {
 /** Segmented control for new-session step 1. */
 export function VisitModeSegment({ value, onChange }: Pick<Props, 'value' | 'onChange'>) {
   return (
-    <TabBar className="w-full">
+    <TabBar className="w-full border border-[var(--glass-edge)] bg-white/55 p-1.5 shadow-sm ring-1 ring-black/[0.04]">
       {MODES.map((row) => {
         const Icon = row.Icon;
+        const selected = value === row.value;
         return (
           <TabPill
             key={row.value}
-            active={value === row.value}
+            active={selected}
             onClick={() => onChange(row.value)}
-            className="!min-h-[3.25rem] !min-w-0 flex-1 flex-col gap-1 !px-2 !py-2.5 text-xs sm:!px-3"
+            className={clsx(
+              '!min-h-[3.25rem] !min-w-0 flex-1 flex-col gap-1 !px-2 !py-2.5 text-xs sm:!px-3',
+              !selected &&
+                '!border !border-[var(--glass-edge)] !bg-white/90 !shadow-sm !ring-1 !ring-black/[0.03] hover:!border-anixi-green/30',
+            )}
           >
             <Icon className="h-4 w-4 shrink-0" />
             <span className="leading-tight">{SEGMENT_LABELS[row.value]}</span>

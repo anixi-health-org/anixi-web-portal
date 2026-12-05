@@ -525,7 +525,8 @@ export const AppointmentDetails: React.FC<AppointmentDetailsProps> = ({
         appointment.id,
         scanFile,
         user.id,
-        scanTitle
+        scanTitle,
+        appointment.practiceId ?? practiceSession?.practice?.id,
       );
       setDocuments((prev) => [saved, ...prev]);
       setShowScanModal(false);
@@ -627,7 +628,7 @@ export const AppointmentDetails: React.FC<AppointmentDetailsProps> = ({
                 </button>
               </div>
               <p className="mt-2 text-xs text-[#65758b]">
-                Pull medications, conditions, and recent visit context before the consult, powered by your practice partner.
+                Pull medications, conditions, and recent visit context before the consult. Ayah cites the record items she used.
               </p>
             </div>
           ) : null}

@@ -4,6 +4,8 @@ import {
   djangoGetMeForSession,
   djangoLogin,
   djangoRegister,
+  djangoVerifyMfa,
+  MfaRequiredError,
   enrichDoctorMediaUrls,
 } from './djangoApiService';
 import { mapDjangoMeToProfessionalUser } from './djangoUserMapper';
@@ -45,6 +47,29 @@ export const loginProfessional = async (
   const trimmedEmail = email.trim();
   try {
     const result = await djangoLogin(trimmedEmail, password);
+    return await finishProfessionalLogin(result.user, expectedRole);
+  } catch (error: unknown) {
+    if (error instanceof MfaRequiredError) throw error;
+    throw new Error(loginErrorMessage(error));
+  }
+};
+
+/** Second step for accounts with an authenticator app. */
+export const completeProfessionalMfa = async (
+  mfaToken: string,
+  code: string,
+  expectedRole?: AuthRole,
+): Promise<ProfessionalUser> => {
+  const result = await djangoVerifyMfa(mfaToken, code);
+  return finishProfessionalLogin(result.user, expectedRole);
+};
+
+const finishProfessionalLogin = async (
+  userRecord: Record<string, unknown>,
+  expectedRole?: AuthRole,
+): Promise<ProfessionalUser> => {
+  const result = { user: userRecord };
+  {
     const role = String(result.user?.role ?? '');
     if (role !== 'doctor' && role !== 'staff' && role !== 'caregiver') {
       clearDjangoTokens();
@@ -62,8 +87,6 @@ export const loginProfessional = async (
       );
     }
     return professional;
-  } catch (error: unknown) {
-    throw new Error(loginErrorMessage(error));
   }
 };
 

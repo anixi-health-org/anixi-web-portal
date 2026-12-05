@@ -10,6 +10,7 @@
 import { API_BASE, isDjangoApiEnabled as djangoEnabled } from '../lib/runtimeConfig';
 import { parseCompanionStreamLine } from '../lib/companionStreamParse';
 import { parseAyahResponseLine, type AyahResponse } from '../lib/ayahResponse';
+import { parseChartSourcesLine } from '../lib/ayahChartSources';
 import {
   encodeMediaStorageKey,
   extractMediaStorageKey,
@@ -86,15 +87,30 @@ export class SessionUnavailableError extends Error {
   }
 }
 
+function readCookie(name: string): string {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+function rememberAccess(access: string): void {
+  sessionStorage.setItem('anixi_jwt_access', access);
+  localStorage.removeItem('anixi_jwt_access');
+  localStorage.removeItem('anixi_jwt_refresh');
+}
+
 /** null means the server rejected the refresh token; network and 5xx failures throw instead. */
-async function refreshAccessToken(refresh: string): Promise<string | null> {
+async function refreshAccessToken(refresh?: string | null): Promise<string | null> {
   if (!API_BASE) return null;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' };
+  const csrf = readCookie('anixi_csrf');
+  if (csrf) headers['X-CSRF-Token'] = csrf;
   let res: Response;
   try {
     res = await fetch(`${API_BASE}/api/v1/auth/refresh/`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' },
-      body: JSON.stringify({ refresh }),
+      credentials: 'include',
+      headers,
+      body: JSON.stringify(refresh ? { refresh } : {}),
     });
   } catch (error) {
     console.warn('refreshAccessToken failed:', error);
@@ -105,10 +121,7 @@ async function refreshAccessToken(refresh: string): Promise<string | null> {
     if (!res.ok) return null;
     const json = await readResponseJson<Envelope<{ access: string; refresh?: string }>>(res);
     if (!json.success || !json.data?.access) return null;
-    localStorage.setItem('anixi_jwt_access', json.data.access);
-    if (json.data.refresh) {
-      localStorage.setItem('anixi_jwt_refresh', json.data.refresh);
-    }
+    rememberAccess(json.data.access);
     return json.data.access;
   } catch (error) {
     console.warn('refreshAccessToken failed:', error);
@@ -132,7 +145,7 @@ function isJwtExpired(token: string, skewSeconds = 30): boolean {
 
 /** The account the stored access token belongs to, or null when no one is signed in. */
 export function storedSessionUserId(): string | null {
-  const token = localStorage.getItem('anixi_jwt_access');
+  const token = sessionStorage.getItem('anixi_jwt_access') || localStorage.getItem('anixi_jwt_access');
   const payloadPart = token?.split('.')[1];
   if (!payloadPart) return null;
   try {
@@ -146,7 +159,7 @@ export function storedSessionUserId(): string | null {
 }
 
 async function resolveAccessToken(forceRefresh = false): Promise<string> {
-  const storedAccess = localStorage.getItem('anixi_jwt_access');
+  const storedAccess = sessionStorage.getItem('anixi_jwt_access') || localStorage.getItem('anixi_jwt_access');
   const recentlyRefreshed = Date.now() - lastRefreshAt < 4000;
   if (
     storedAccess &&
@@ -169,6 +182,7 @@ async function resolveAccessToken(forceRefresh = false): Promise<string> {
     lastRefreshAt = Date.now();
     return refreshed;
   }
+  sessionStorage.removeItem('anixi_jwt_access');
   localStorage.removeItem('anixi_jwt_access');
   localStorage.removeItem('anixi_jwt_refresh');
   throw new Error('Not signed in');
@@ -214,6 +228,8 @@ export async function djangoCompanionStream(params: {
   onChunk: (chunk: string) => void;
   /** Ayah's structured answer, when she sends one. */
   onResponse?: (response: AyahResponse) => void;
+  /** Record ids Ayah cited for the latest answer. */
+  onSources?: (sources: string[]) => void;
   signal?: AbortSignal;
 }): Promise<void> {
   if (!enabled()) throw new Error('Django API not configured');
@@ -251,6 +267,11 @@ export async function djangoCompanionStream(params: {
           params.onResponse?.(card);
           continue;
         }
+        const cited = parseChartSourcesLine(line);
+        if (cited) {
+          params.onSources?.(cited);
+          continue;
+        }
         const text = parseCompanionStreamLine(line);
         if (text) params.onChunk(text);
       }
@@ -265,6 +286,11 @@ export async function djangoCompanionStream(params: {
       const card = parseAyahResponseLine(line);
       if (card) {
         params.onResponse?.(card);
+        continue;
+      }
+      const cited = parseChartSourcesLine(line);
+      if (cited) {
+        params.onSources?.(cited);
         continue;
       }
       const text = parseCompanionStreamLine(line);
@@ -392,6 +418,37 @@ export async function djangoListDoctorDrafts() {
   const headers = await authHeaders();
   const res = await fetch(`${API_BASE}/api/v1/companion/drafts/`, { headers });
   return (await djangoJson<unknown[]>(res)) ?? [];
+}
+
+export type PracticeHandoff = {
+  handoffId: string;
+  status: 'open' | 'acknowledged' | 'closed' | string;
+  urgency: 'routine' | 'urgent' | 'emergency' | string;
+  routedTo: string;
+  createdAt: string | null;
+  patientId: string;
+  patientName: string;
+  summary: string;
+  source: string;
+  channel: string;
+  acknowledgedAt: string | null;
+};
+
+export async function djangoListPracticeHandoffs(status?: 'open' | 'acknowledged' | 'closed') {
+  if (!enabled()) return [];
+  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+  return djangoRequest<PracticeHandoff[]>(`/api/v1/companion/practice/handoffs/${qs}`);
+}
+
+export async function djangoResolvePracticeHandoff(
+  handoffId: string,
+  decision: 'acknowledge' | 'close',
+) {
+  if (!enabled()) throw new Error('Django API not configured');
+  return djangoRequest<PracticeHandoff>(`/api/v1/companion/practice/handoffs/${handoffId}/`, {
+    method: 'POST',
+    body: { decision },
+  });
 }
 
 export type DjangoDashboardWorkspace = {
@@ -809,14 +866,18 @@ export async function djangoUploadDocument(
     | 'community-post'
     | 'medical-file'
     | 'appointment-document'
-    | 'doctor-credential',
+    | 'doctor-credential'
+    | 'chart-import',
   filename: string,
+  options?: { practiceId?: string | null },
 ): Promise<{ storageKey: string; url: string; mimeType: string; sizeBytes: number; recordId?: string }> {
   if (!enabled()) throw new Error('Django API not configured');
   const token = await resolveAccessToken();
   const form = new FormData();
   form.append('file', file, filename);
   form.append('purpose', purpose);
+  const practiceId = options?.practiceId?.trim();
+  if (practiceId) form.append('practiceId', practiceId);
   const res = await fetch(`${API_BASE}/api/v1/documents/upload/`, {
     method: 'POST',
     headers: {
@@ -1186,8 +1247,7 @@ export async function djangoRegister(params: {
     tokens: { access: string; refresh: string };
   }>;
   if (!json.success) throw new Error(formatDjangoError(json.error, 'Registration failed'));
-  localStorage.setItem('anixi_jwt_access', json.data.tokens.access);
-  localStorage.setItem('anixi_jwt_refresh', json.data.tokens.refresh);
+  rememberAccess(json.data.tokens.access);
   return json.data;
 }
 
@@ -1211,13 +1271,38 @@ export async function djangoLogin(email: string, password: string) {
     headers: { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' },
     body: JSON.stringify({ email, password }),
   });
+  const json = (await res.json()) as Envelope<
+    | { user: Record<string, unknown>; tokens: { access: string; refresh: string } }
+    | { mfaRequired: true; mfaToken: string }
+  >;
+  if (!json.success) throw new Error(formatDjangoError(json.error, 'Login failed'));
+  if ('mfaRequired' in json.data) throw new MfaRequiredError(json.data.mfaToken);
+  rememberAccess(json.data.tokens.access);
+  return json.data;
+}
+
+/** The password was right and the account has an authenticator app: ask for the code next. */
+export class MfaRequiredError extends Error {
+  constructor(public readonly mfaToken: string) {
+    super('Enter the code from your authenticator app.');
+    this.name = 'MfaRequiredError';
+  }
+}
+
+export async function djangoVerifyMfa(mfaToken: string, code: string) {
+  if (!enabled()) throw new Error('Django API not configured');
+  assertApiReachable();
+  const res = await djangoFetch(`${API_BASE}/api/v1/auth/mfa/verify/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' },
+    body: JSON.stringify({ mfaToken, code: code.trim() }),
+  });
   const json = (await res.json()) as Envelope<{
     user: Record<string, unknown>;
     tokens: { access: string; refresh: string };
   }>;
-  if (!json.success) throw new Error(formatDjangoError(json.error, 'Login failed'));
-  localStorage.setItem('anixi_jwt_access', json.data.tokens.access);
-  localStorage.setItem('anixi_jwt_refresh', json.data.tokens.refresh);
+  if (!json.success) throw new Error(formatDjangoError(json.error, 'That code did not match.'));
+  rememberAccess(json.data.tokens.access);
   return json.data;
 }
 
@@ -1294,6 +1379,7 @@ export type AppointmentListQuery = {
   fromDate?: string;
   toDate?: string;
   doctorId?: string;
+  facilityId?: string;
   limit?: number;
   includeActions?: boolean;
 };
@@ -1315,6 +1401,7 @@ export function buildAppointmentListQuery(
   if (opts.toDate) query.set('toDate', opts.toDate);
   if (opts.patientId) query.set('patientId', opts.patientId);
   if (opts.doctorId) query.set('doctorId', opts.doctorId);
+  if (opts.facilityId) query.set('facilityId', opts.facilityId);
   if (opts.limit) query.set('limit', String(opts.limit));
   if (opts.includeActions) query.set('includeActions', '1');
   return query.toString();
@@ -1972,6 +2059,7 @@ export type PracticePatientListQuery = {
   q?: string;
   page?: number;
   limit?: number;
+  facilityId?: string;
 };
 
 export type PracticePatientListResult = {
@@ -1995,6 +2083,7 @@ export async function djangoListPracticePatients(
   params.set('page', String(page));
   params.set('limit', String(limit));
   if (options?.q?.trim()) params.set('q', options.q.trim());
+  if (options?.facilityId) params.set('facilityId', options.facilityId);
   const res = await fetch(
     `${API_BASE}/api/v1/patients/practice/${encodeURIComponent(practiceId)}/?${params}`,
     { headers },
@@ -2172,22 +2261,6 @@ export async function djangoListClinicAuditLogs(practiceId: string, limit = 100)
   return djangoJson<Array<Record<string, unknown>>>(res);
 }
 
-export async function djangoCreateClinicAuditLog(
-  practiceId: string,
-  payload: Record<string, unknown>,
-) {
-  if (!enabled()) return;
-  const headers = await authHeaders();
-  await fetch(
-    `${API_BASE}/api/v1/practices/${encodeURIComponent(practiceId)}/audit-logs/`,
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-    },
-  );
-}
-
 export async function djangoMarkNotificationRead(notificationId: string) {
   if (!enabled()) return;
   const headers = await authHeaders();
@@ -2199,6 +2272,7 @@ export async function djangoMarkNotificationRead(notificationId: string) {
 }
 
 export function clearDjangoTokens() {
+  sessionStorage.removeItem('anixi_jwt_access');
   localStorage.removeItem('anixi_jwt_access');
   localStorage.removeItem('anixi_jwt_refresh');
 }
@@ -2206,12 +2280,16 @@ export function clearDjangoTokens() {
 /** Blacklist the refresh token on the server, then drop local tokens. Best effort. */
 export async function revokeDjangoSession(): Promise<void> {
   const refresh = localStorage.getItem('anixi_jwt_refresh');
-  if (enabled() && refresh) {
+  if (enabled()) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' };
+    const csrf = readCookie('anixi_csrf');
+    if (csrf) headers['X-CSRF-Token'] = csrf;
     try {
       await fetch(`${API_BASE}/api/v1/auth/logout/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Client': 'doctor-web' },
-        body: JSON.stringify({ refresh }),
+        credentials: 'include',
+        headers,
+        body: JSON.stringify(refresh ? { refresh } : {}),
       });
     } catch {
       // Offline: the refresh token still expires on its own.
@@ -2243,7 +2321,13 @@ export async function djangoFetchTeleconsultToken(appointmentId: string) {
     `${API_BASE}/api/v1/appointments/${appointmentId}/teleconsult/token/`,
     { method: 'POST', headers, body: JSON.stringify({}) },
   );
-  return djangoJson<{ serverUrl: string; token: string; roomName: string }>(res);
+  return djangoJson<{
+    serverUrl: string;
+    token: string;
+    roomName: string;
+    ayahTakingNotes?: boolean;
+    ayahSessionId?: string | null;
+  }>(res);
 }
 
 export async function djangoListConversations() {

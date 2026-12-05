@@ -17,6 +17,7 @@ import { listPracticePatientsPage } from '../services/practicePatientService';
 import { isThrottledMessage, parseRetrySeconds } from '../utils/apiThrottle';
 import { isManagedOrgType } from '../lib/doctorAccess';
 import { listPracticeClinicians } from '../services/practiceSettingsService';
+import { FacilityScopeSelect } from '../components/clinic/FacilityScopeSelect';
 import { patientAccountStatus, type PatientAccountStatus } from '../utils/patientRosterStatus';
 import {
   useApproveIncomingRequest,
@@ -28,6 +29,7 @@ type TabType = 'assigned' | 'roster' | 'requests';
 type StatusFilter = 'all' | PatientAccountStatus;
 
 const ROSTER_PAGE_SIZE = 50;
+const ASSIGNED_PAGE_SIZE = 10;
 
 export const PatientsTab: React.FC = () => {
   const { user, practiceSession } = useAuth();
@@ -45,6 +47,7 @@ export const PatientsTab: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [assignedPage, setAssignedPage] = useState(1);
 
   const [rosterPatients, setRosterPatients] = useState<Patient[]>([]);
   const [rosterTotal, setRosterTotal] = useState(0);
@@ -54,6 +57,7 @@ export const PatientsTab: React.FC = () => {
   const [rosterLoading, setRosterLoading] = useState(false);
   const [rosterError, setRosterError] = useState<string | null>(null);
   const [clinicianNameById, setClinicianNameById] = useState<Map<string, string>>(new Map());
+  const [rosterFacilityId, setRosterFacilityId] = useState('');
 
   const {
     requests: sharingRequests,
@@ -120,6 +124,7 @@ export const PatientsTab: React.FC = () => {
         q: debouncedRosterQuery,
         page: rosterPage,
         limit: ROSTER_PAGE_SIZE,
+        facilityId: rosterFacilityId || undefined,
       });
       setRosterPatients(result.patients);
       setRosterTotal(result.total);
@@ -130,7 +135,7 @@ export const PatientsTab: React.FC = () => {
     } finally {
       setRosterLoading(false);
     }
-  }, [showClinicRoster, practice?.id, debouncedRosterQuery, rosterPage]);
+  }, [showClinicRoster, practice?.id, debouncedRosterQuery, rosterPage, rosterFacilityId]);
 
   useEffect(() => {
     if (!showClinicRoster || activeTab !== 'roster') return;
@@ -192,6 +197,19 @@ export const PatientsTab: React.FC = () => {
       );
     });
   }, [patients, query, statusFilter]);
+
+  useEffect(() => {
+    setAssignedPage(1);
+  }, [query, statusFilter]);
+
+  const assignedPageCount = Math.max(1, Math.ceil(filteredPatients.length / ASSIGNED_PAGE_SIZE));
+  const assignedPageSafe = Math.min(assignedPage, assignedPageCount);
+  const assignedFrom = filteredPatients.length === 0 ? 0 : (assignedPageSafe - 1) * ASSIGNED_PAGE_SIZE + 1;
+  const assignedTo = Math.min(assignedPageSafe * ASSIGNED_PAGE_SIZE, filteredPatients.length);
+  const assignedPagePatients = filteredPatients.slice(
+    (assignedPageSafe - 1) * ASSIGNED_PAGE_SIZE,
+    assignedPageSafe * ASSIGNED_PAGE_SIZE,
+  );
 
   const rosterPageCount = Math.max(1, Math.ceil(rosterTotal / ROSTER_PAGE_SIZE));
   const rosterFrom = rosterTotal === 0 ? 0 : (rosterPage - 1) * ROSTER_PAGE_SIZE + 1;
@@ -261,11 +279,11 @@ export const PatientsTab: React.FC = () => {
   };
 
   return (
-    <>
-      {!isClinicEmployedClinician ? (
-        <div className="mb-4 flex justify-end">
-          <button type="button" onClick={() => setShowAddPatient(true)} className="btn-primary h-10 px-4">
-            <PlusIcon className="h-4 w-4" />
+    <div className="flex min-h-0 flex-1 flex-col">
+      {!isClinicEmployedClinician && activeTab !== 'assigned' ? (
+        <div className="mb-3 flex justify-end">
+          <button type="button" onClick={() => setShowAddPatient(true)} className="btn-primary h-8 px-3 text-xs">
+            <PlusIcon className="h-3.5 w-3.5" />
             Add patient
           </button>
         </div>
@@ -278,7 +296,7 @@ export const PatientsTab: React.FC = () => {
       )}
 
       {activeTab === 'assigned' ? (
-        <div className={clsx('mb-4', portalStatGrid)}>
+        <div className={clsx('mb-3', portalStatGrid)}>
           <ReportMetricCard label="Assigned to you" value={statusCounts.total} compact />
           <ReportMetricCard label="Pending activation" value={statusCounts.pending} compact accent="amber" />
           <ReportMetricCard label="Activated" value={statusCounts.active} compact />
@@ -287,21 +305,33 @@ export const PatientsTab: React.FC = () => {
       ) : null}
 
       {activeTab === 'roster' ? (
-        <div className={clsx('mb-4', portalStatGrid)}>
+        <div className={clsx('mb-3', portalStatGrid)}>
           <ReportMetricCard label="Clinic roster" value={rosterTotal} compact />
         </div>
       ) : null}
 
-      <TabBar className="mb-4 max-w-2xl">
-        <TabPill active={activeTab === 'assigned'} onClick={() => setActiveTab('assigned')}>
+      <TabBar className="mb-3 max-w-lg gap-1 p-1">
+        <TabPill
+          active={activeTab === 'assigned'}
+          onClick={() => setActiveTab('assigned')}
+          className="!min-h-8 !min-w-0 !px-3 !py-1 !text-xs"
+        >
           Assigned ({patients.length})
         </TabPill>
         {showClinicRoster ? (
-          <TabPill active={activeTab === 'roster'} onClick={() => setActiveTab('roster')}>
+          <TabPill
+            active={activeTab === 'roster'}
+            onClick={() => setActiveTab('roster')}
+            className="!min-h-8 !min-w-0 !px-3 !py-1 !text-xs"
+          >
             Roster{rosterTotal ? ` (${rosterTotal})` : ''}
           </TabPill>
         ) : null}
-        <TabPill active={activeTab === 'requests'} onClick={() => setActiveTab('requests')}>
+        <TabPill
+          active={activeTab === 'requests'}
+          onClick={() => setActiveTab('requests')}
+          className="!min-h-8 !min-w-0 !px-3 !py-1 !text-xs"
+        >
           Requests ({pendingCount})
         </TabPill>
       </TabBar>
@@ -323,26 +353,32 @@ export const PatientsTab: React.FC = () => {
       ) : null}
 
       {activeTab === 'assigned' ? (
-        <div className="clinic-table-shell">
-          <div className="clinic-table-head flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <h3 className="text-base font-semibold text-[#344256]">Assigned to you</h3>
+        <div className="clinic-table-shell flex min-h-0 flex-1 flex-col">
+          <div className="clinic-table-head flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+            <h3 className="text-sm font-semibold text-[#344256]">Assigned to you</h3>
             <div className="flex flex-wrap items-center gap-2">
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search assigned patients..."
-                className="h-10 rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] px-3 text-sm text-[#344256] outline-none focus:border-[#427160]"
+                placeholder="Search assigned patient"
+                className="h-8 rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-2.5 text-xs text-[#344256] outline-none focus:border-[#427160]"
               />
               <select
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-                className="h-10 rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] px-3 text-sm text-[#344256]"
+                className="h-8 rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-2.5 text-xs text-[#344256]"
               >
                 <option value="all">All accounts</option>
                 <option value="pending">Pending activation</option>
                 <option value="active">Activated</option>
                 <option value="unknown">Not recorded</option>
               </select>
+              {!isClinicEmployedClinician ? (
+                <button type="button" onClick={() => setShowAddPatient(true)} className="btn-primary h-8 px-3 text-xs">
+                  <PlusIcon className="h-3.5 w-3.5" />
+                  Add patient
+                </button>
+              ) : null}
             </div>
           </div>
           {filteredPatients.length === 0 && !query && statusFilter === 'all' ? (
@@ -366,31 +402,49 @@ export const PatientsTab: React.FC = () => {
               ) : null}
             </div>
           ) : (
-            <DoctorPatientRecordsTable
-              patients={filteredPatients}
-              emptyMessage="No assigned patients match your filters."
-              onOpen={openPatient}
-            />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <DoctorPatientRecordsTable
+                patients={assignedPagePatients}
+                emptyMessage="No assigned patients match your filters."
+                onOpen={openPatient}
+              />
+            </div>
           )}
+          <ListFooter
+            from={assignedFrom}
+            to={assignedTo}
+            total={filteredPatients.length}
+            page={assignedPageSafe}
+            pageCount={assignedPageCount}
+            onPrevious={() => setAssignedPage((current) => Math.max(1, current - 1))}
+            onNext={() => setAssignedPage((current) => Math.min(assignedPageCount, current + 1))}
+          />
         </div>
       ) : null}
 
       {activeTab === 'roster' ? (
-        <div className="clinic-table-shell">
-          <div className="clinic-table-head flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <h3 className="text-base font-semibold text-[#344256]">Clinic roster</h3>
-            <input
-              value={rosterQuery}
-              onChange={(event) => setRosterQuery(event.target.value)}
-              placeholder="Search the clinic roster..."
-              className="h-10 w-full rounded-[10px] border border-[#e1e7ef] bg-[#f8fafc] px-3 text-sm text-[#344256] outline-none focus:border-[#427160] sm:w-72"
-            />
+        <div className="clinic-table-shell flex min-h-0 flex-1 flex-col">
+          <div className="clinic-table-head flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+            <h3 className="text-sm font-semibold text-[#344256]">Clinic roster</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <FacilityScopeSelect
+                value={rosterFacilityId}
+                onChange={setRosterFacilityId}
+                className="w-full text-xs font-medium text-[#65758b] sm:w-44"
+              />
+              <input
+                value={rosterQuery}
+                onChange={(event) => setRosterQuery(event.target.value)}
+                placeholder="Search the clinic roster"
+                className="h-8 w-full rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-2.5 text-xs text-[#344256] outline-none focus:border-[#427160] sm:w-64"
+              />
+            </div>
           </div>
           {rosterLoading && rosterPatients.length === 0 ? (
             <DataTablePageSkeleton columns={5} rows={8} withToolbar={false} />
           ) : (
             <>
-              <div className={rosterLoading ? 'opacity-60' : undefined}>
+              <div className={clsx('min-h-0 flex-1 overflow-y-auto', rosterLoading && 'opacity-60')}>
                 {rosterPatients.length === 0 && !debouncedRosterQuery ? (
                   <div className="flex flex-col items-center px-6 py-14 text-center">
                     <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#eef4f0] text-[#427160]">
@@ -414,32 +468,16 @@ export const PatientsTab: React.FC = () => {
                   />
                 )}
               </div>
-              <div className="flex flex-col gap-3 border-t border-[#eef2f6] px-4 py-3 text-sm text-[#65758b] sm:flex-row sm:items-center sm:justify-between">
-                <p>
-                  Showing {rosterFrom}-{rosterTo} of {rosterTotal}
-                </p>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={rosterPage <= 1 || rosterLoading}
-                    onClick={() => setRosterPage((current) => Math.max(1, current - 1))}
-                    className="rounded-lg border border-[#e1e7ef] px-3 py-1.5 text-sm font-semibold text-[#344256] disabled:opacity-50"
-                  >
-                    Previous
-                  </button>
-                  <span className="tabular-nums">
-                    Page {rosterPage} of {rosterPageCount}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={rosterPage >= rosterPageCount || rosterLoading}
-                    onClick={() => setRosterPage((current) => current + 1)}
-                    className="rounded-lg border border-[#e1e7ef] px-3 py-1.5 text-sm font-semibold text-[#344256] disabled:opacity-50"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
+              <ListFooter
+                from={rosterFrom}
+                to={rosterTo}
+                total={rosterTotal}
+                page={rosterPage}
+                pageCount={rosterPageCount}
+                disabled={rosterLoading}
+                onPrevious={() => setRosterPage((current) => Math.max(1, current - 1))}
+                onNext={() => setRosterPage((current) => current + 1)}
+              />
             </>
           )}
         </div>
@@ -484,6 +522,55 @@ export const PatientsTab: React.FC = () => {
           if (showClinicRoster) void loadRoster();
         }}
       />
-    </>
+    </div>
   );
 };
+
+function ListFooter({
+  from,
+  to,
+  total,
+  page,
+  pageCount,
+  disabled,
+  onPrevious,
+  onNext,
+}: {
+  from: number;
+  to: number;
+  total: number;
+  page: number;
+  pageCount: number;
+  disabled?: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div className="mt-auto flex shrink-0 flex-col gap-2 border-t border-[#eef2f6] px-3 py-2 text-xs text-[#65758b] sm:flex-row sm:items-center sm:justify-between sm:px-4">
+      <p>
+        Showing {from}–{to} of {total}
+      </p>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={disabled || page <= 1}
+          onClick={onPrevious}
+          className="rounded-lg border border-[#e1e7ef] px-2.5 py-1 text-xs font-semibold text-[#344256] disabled:opacity-50"
+        >
+          Previous
+        </button>
+        <span className="tabular-nums">
+          Page {page} of {pageCount}
+        </span>
+        <button
+          type="button"
+          disabled={disabled || page >= pageCount}
+          onClick={onNext}
+          className="rounded-lg border border-[#e1e7ef] px-2.5 py-1 text-xs font-semibold text-[#344256] disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  );
+}

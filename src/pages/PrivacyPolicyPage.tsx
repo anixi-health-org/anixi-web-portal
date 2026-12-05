@@ -30,8 +30,8 @@ const Section: React.FC<{
   children: React.ReactNode;
 }> = ({ id, title, children }) => (
   <section id={id} className="scroll-mt-28 border-b border-gray-100 py-8 last:border-b-0">
-    <h2 className="font-heading text-xl font-semibold text-gray-900 sm:text-2xl">{title}</h2>
-    <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-gray-700">{children}</div>
+    <h2 className="portal-page-title font-semibold text-gray-900">{title}</h2>
+    <div className="portal-section-description mt-3 space-y-3 text-gray-700">{children}</div>
   </section>
 );
 
@@ -59,10 +59,10 @@ const PrivacyPolicyPage: React.FC = () => (
         <p className="text-sm font-medium uppercase tracking-wide text-anixi-green">
           Protection of Personal Information Act, 4 of 2013
         </p>
-        <h1 className="mt-2 font-heading text-3xl font-bold text-anixi-green sm:text-4xl">
+        <h1 className="portal-page-title mt-2 text-anixi-green">
           Privacy Notice
         </h1>
-        <p className="mt-3 max-w-3xl text-base text-gray-600">
+        <p className="portal-page-description mt-2 max-w-3xl text-gray-600">
           This notice explains how Anixi Health (Pty) Ltd processes personal information when you
           use the Anixi Doctor Portal, clinic staff tools, caregiver access, and related services.
           It is intended to meet POPIA transparency requirements for health-sector operators.
@@ -329,7 +329,7 @@ const PrivacyPolicyPage: React.FC = () => (
             <ul className="list-disc space-y-2 pl-5">
               <li>Encrypted transport (HTTPS / TLS) for portal traffic</li>
               <li>Authentication and session controls; hashed credential storage via our auth provider</li>
-              <li>Role-based access within practices and Firestore security rules</li>
+              <li>Role-based access within practices, enforced on the server</li>
               <li>Audit-oriented logging of significant portal activity</li>
               <li>Operational access limited to personnel who need it to support the service</li>
             </ul>

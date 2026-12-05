@@ -12,13 +12,14 @@ export const PRACTICE_APPOINTMENTS_CACHE_TTL_MS = 45_000;
 
 export function practiceAppointmentsCacheKey(
   practiceId: string,
-  opts?: { fromDate?: string; toDate?: string; doctorId?: string },
+  opts?: { fromDate?: string; toDate?: string; doctorId?: string; facilityId?: string },
 ): string {
   return [
     practiceId,
     opts?.fromDate ?? '',
     opts?.toDate ?? '',
     opts?.doctorId ?? '',
+    opts?.facilityId ?? '',
   ].join('|');
 }
 

@@ -6,9 +6,9 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import ClinicalWorkPage from './pages/ClinicalWorkPage';
 import { Dashboard } from './pages/Dashboard';
 import AyahPage from './pages/AyahPage';
+import AyahHandoffsPage from './pages/AyahHandoffsPage';
 import ScribePage from './pages/ScribePage';
 import ScribeTemplatesPage from './pages/ScribeTemplatesPage';
-import EvidencePage from './pages/EvidencePage';
 import AppointmentSummary from './pages/AppointmentSummary';
 import TeleconsultPage from './pages/TeleconsultPage';
 import { Login } from './pages/Login';
@@ -38,6 +38,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import { DoctorOnboardingPage } from './pages/DoctorOnboardingPage';
 import { AccountUnderReviewPage } from './pages/AccountUnderReviewPage';
 import ClinicSetupPage from './pages/ClinicSetupPage';
+import ClinicModulesPage from './pages/ClinicModulesPage';
 import InviteAcceptPage from './pages/InviteAcceptPage';
 import PendingInvitesPage from './pages/PendingInvitesPage';
 import CaregiverOnboardingPage from './pages/CaregiverOnboardingPage';
@@ -70,6 +71,9 @@ import ClinicAdminReportsPage from './pages/clinic/ClinicAdminReportsPage';
 import PracticeOutcomesPage from './pages/outcomes/PracticeOutcomesPage';
 import LabResultsPage from './pages/labs/LabResultsPage';
 import ClinicAdminAuditLogPage from './pages/clinic/ClinicAdminAuditLogPage';
+import ClinicFacilitiesPage from './pages/clinic/ClinicFacilitiesPage';
+import ClinicDuplicatesPage from './pages/clinic/ClinicDuplicatesPage';
+import NursingAgenciesPage from './pages/NursingAgenciesPage';
 import InvoicesReferralsPage from './pages/InvoicesReferralsPage';
 import ScreeningDayDetailPage from './pages/ScreeningDayDetailPage';
 import { ClinicOperationalSettingsGate } from './components/ClinicOperationalSettingsGate';
@@ -91,6 +95,8 @@ import { PatientMedicalVaultPage } from './pages/PatientMedicalVaultPage';
 import WearableDataPage from './pages/WearableDataPage';
 import { PatientPrescriptionsPage } from './pages/PatientPrescriptionsPage';
 import { PatientFormsPage } from './pages/PatientFormsPage';
+import PatientRecordPage from './pages/PatientRecordPage';
+import OccupationalHealthPage from './pages/OccupationalHealthPage';
 import PostConsultPage from './pages/PostConsultPage';
 import InvoiceCreate from './pages/InvoiceCreate';
 import InvoiceDetails from './pages/InvoiceDetails';
@@ -215,6 +221,7 @@ function App() {
           >
             <Route index element={<ClinicAdminDashboard />} />
             <Route path="ayah" element={<ClinicAyahPage />} />
+            <Route path="handoffs" element={<AyahHandoffsPage />} />
             <Route
               path="team"
               element={
@@ -309,6 +316,22 @@ function App() {
               }
             />
             <Route
+              path="facilities"
+              element={
+                <ClinicPermissionGate requires="editBookingPolicies">
+                  <ClinicFacilitiesPage />
+                </ClinicPermissionGate>
+              }
+            />
+            <Route
+              path="duplicates"
+              element={
+                <ClinicPermissionGate requires="managePatients">
+                  <ClinicDuplicatesPage />
+                </ClinicPermissionGate>
+              }
+            />
+            <Route
               path="rooms/:roomId"
               element={
                 <ClinicPermissionGate requires="manageAppointments">
@@ -326,7 +349,7 @@ function App() {
                 </ClinicPermissionGate>
               }
             />
-            <Route path="nursing" element={<Navigate to="/clinic/programs?tab=nursing" replace />} />
+            <Route path="nursing" element={<NursingAgenciesPage />} />
             <Route
               path="audit"
               element={
@@ -339,6 +362,7 @@ function App() {
             <Route path="share" element={<Navigate to="/clinic" replace />} />
             <Route path="appointments" element={<Navigate to="/clinic/schedule" replace />} />
             <Route path="calendar" element={<Navigate to="/clinic/schedule" replace />} />
+            <Route path="settings/modules" element={<ClinicModulesPage />} />
             <Route
               path="settings"
               element={
@@ -393,10 +417,11 @@ function App() {
                     <Route path="/onboarding" element={<DoctorOnboardingPage />} />
                     <Route path="/account-review" element={<AccountUnderReviewPage />} />
                     <Route path="/ayah" element={<AyahPage />} />
+                    <Route path="/ayah-handoffs" element={<AyahHandoffsPage />} />
                     <Route path="/scribe" element={<ScribePage />} />
                     <Route path="/scribe/templates" element={<ScribeTemplatesPage />} />
                     <Route path="/scribe/:sessionId" element={<ScribePage />} />
-                    <Route path="/evidence" element={<EvidencePage />} />
+                    <Route path="/evidence" element={<Navigate to="/dashboard" replace />} />
                     <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="/patient-list" element={<Navigate to="/patients" replace />} />
                     <Route path="/patient-profile/:patientId" element={<PatientProfile />} />
@@ -410,6 +435,7 @@ function App() {
                     <Route path="/patient-profile/:patientId/wearable" element={<WearableDataPage />} />
                     <Route path="/patient-profile/:patientId/prescriptions" element={<PatientPrescriptionsPage />} />
                     <Route path="/patient-profile/:patientId/forms" element={<PatientFormsPage />} />
+                    <Route path="/patient-profile/:patientId/record" element={<PatientRecordPage />} />
                     <Route path="/patients" element={<ClinicalWorkPage />} />
                     <Route path="/appointments" element={<Navigate to="/patients?tab=appointments" replace />} />
                     <Route path="/appointments/:appointmentId" element={<AppointmentSummary />} />
@@ -419,6 +445,8 @@ function App() {
                     <Route path="/analytics" element={<AnalyticsPage />} />
                     <Route path="/outcomes" element={<PracticeOutcomesPage />} />
                     <Route path="/labs" element={<LabResultsPage />} />
+                    <Route path="/nursing" element={<NursingAgenciesPage />} />
+                    <Route path="/occupational-health" element={<OccupationalHealthPage />} />
                     <Route path="/messages" element={<MessagesPage />} />
                     <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/health-monitor" element={<HealthMonitorPage />} />

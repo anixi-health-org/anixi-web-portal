@@ -18,7 +18,7 @@ export function AyahDoctorDashboard() {
   const { roles } = usePermissions();
   const { workspace, activeBoard, loading, hasBoards, selectBoard } = useDoctorDashboard(user?.id);
   const [isCreating, setIsCreating] = useState(false);
-  const [view, setView] = useState<DashboardView>('board');
+  const [view, setView] = useState<DashboardView>('all');
   const [reply, setReply] = useState<DashboardReply | null>(null);
   const [optimisticWorkspace, setOptimisticWorkspace] = useState<DoctorDashboardWorkspace | null>(null);
 

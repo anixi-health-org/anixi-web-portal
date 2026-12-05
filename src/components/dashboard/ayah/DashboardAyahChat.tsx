@@ -16,6 +16,7 @@ import {
 import { streamAskAnixi, formatAskAnixiError } from '../../../services/askAnixiService';
 import { useAuth } from '../../../hooks/useAuth';
 import { AyahComposer } from '../../ayah/AyahComposer';
+import { AyahChartSources } from '../../ayah/AyahChartSources';
 import {
   DASHBOARD_DOCK_PHRASES,
   DASHBOARD_LANDING_PHRASES,
@@ -98,6 +99,7 @@ function ReplyCard({
       <SparklesIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#427160]" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="text-[13px] leading-snug text-[#344256]">{reply.text}</p>
+        <AyahChartSources sources={reply.sources} />
         {reply.suggestions?.length ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {reply.suggestions.map((suggestion) => (
@@ -151,6 +153,7 @@ export function DashboardAyahChat({
     intent: Parameters<typeof buildDashboardAyahBrief>[1],
   ): Promise<DashboardReply> => {
     let streamed = '';
+    let sources: string[] = [];
     try {
       await streamAskAnixi({
         message: buildDashboardAyahBrief(prompt, intent, practiceSnapshot),
@@ -162,6 +165,9 @@ export function DashboardAyahChat({
         threadId: `${user!.id}:dashboard`,
         onChunk: (chunk) => {
           streamed += chunk;
+        },
+        onSources: (next) => {
+          sources = next;
         },
       });
     } catch (err) {
@@ -178,12 +184,13 @@ export function DashboardAyahChat({
     if (changed) onWorkspaceSaved?.(after);
     const text = shortAyahText(streamed);
     if (changed) {
-      return { tone: 'success', text: text || 'Updated your dashboard.' };
+      return { tone: 'success', text: text || 'Updated your dashboard.', sources };
     }
     return {
       tone: 'info',
       text: text || 'I could not turn that into a board. Try naming what you want to see, for example:',
       suggestions: DASHBOARD_SUGGESTIONS,
+      sources,
     };
   };
 
@@ -269,10 +276,10 @@ export function DashboardAyahChat({
     return (
       <div className="flex w-full max-w-[640px] flex-col gap-5">
         <div className="text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-tight text-[#344256] sm:text-4xl">
+          <h2 className="portal-page-title text-[#344256]">
             How should your dashboard look?
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#65758b]">
+          <p className="portal-page-description mx-auto mt-2 max-w-md">
             Tell Ayah what you want to see. She builds it live from your practice data.
           </p>
         </div>

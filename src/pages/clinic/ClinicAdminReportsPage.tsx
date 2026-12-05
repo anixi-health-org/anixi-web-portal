@@ -271,7 +271,7 @@ export const ClinicAdminReportsPage: React.FC = () => {
               Daily operations
             </h2>
             <p className="mt-1 text-sm text-[#65758b]">
-              Live diary counts, check-ins, invoices, and claims — useful for daily huddles.
+              Live diary counts, check-ins, invoices, and claims. Useful for daily huddles.
             </p>
           </div>
           <div className={clsx('p-4 sm:p-5', portalStatGridLoose)}>

@@ -42,18 +42,19 @@ export default function ClinicalWorkPage() {
   const appointmentsFocus = searchParams.get('focus') === APPOINTMENTS_FOCUS_PENDING;
 
   return (
-    <PageShell>
-      <div className="clinic-panel flex min-h-0 flex-col overflow-hidden">
+    <PageShell className="flex h-full min-h-0 flex-1 flex-col !pb-4">
+      <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden">
         <ClinicPanelHeader
+          compact
           eyebrow="Clinical work"
           title={tab === 'patients' ? 'Patients' : 'Appointments'}
         />
-        <div className="flex shrink-0 justify-center border-b border-[var(--glass-edge)] px-4 py-3 sm:px-5">
-          <TabBar className="w-full max-w-xl gap-2.5 p-1.5">
+        <div className="flex shrink-0 justify-center border-b border-[var(--glass-edge)] px-4 py-2 sm:px-5">
+          <TabBar className="w-full max-w-md gap-1 p-1">
             <TabPill
               active={tab === 'patients'}
               onClick={() => setTab('patients')}
-              className="min-w-[7.5rem] px-6 sm:min-w-[8.5rem] sm:px-8"
+              className="!min-h-8 !min-w-[6.5rem] !px-3 !py-1 !text-xs sm:!px-4"
             >
               Patients
               {pendingRequests > 0 ? (
@@ -65,7 +66,7 @@ export default function ClinicalWorkPage() {
             <TabPill
               active={tab === 'appointments'}
               onClick={() => setTab('appointments')}
-              className="min-w-[7.5rem] px-6 sm:min-w-[8.5rem] sm:px-8"
+              className="!min-h-8 !min-w-[6.5rem] !px-3 !py-1 !text-xs sm:!px-4"
             >
               Appointments
               {pendingAppointments > 0 ? (
@@ -76,11 +77,13 @@ export default function ClinicalWorkPage() {
             </TabPill>
           </TabBar>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4">
           {tab === 'patients' ? (
             <PatientsTab />
           ) : (
-            <AppointmentsTab focusPending={appointmentsFocus} />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <AppointmentsTab focusPending={appointmentsFocus} />
+            </div>
           )}
         </div>
       </div>

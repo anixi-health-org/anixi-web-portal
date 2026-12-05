@@ -22,6 +22,7 @@ import {
 import { listPracticeClinicians } from '../../services/practiceSettingsService';
 import { formatSaPhoneIntlDisplay } from '../../lib/formatSaPhone';
 import { DataTablePageSkeleton } from '../../components/ui';
+import { FacilityScopeSelect } from '../../components/clinic/FacilityScopeSelect';
 import { unichartsChartNameLabel } from '../../lib/patientDisplayName';
 import { PatientWarriorAvatar } from '../../components/patients/PatientWarriorAvatar';
 import type { Patient, PracticeMember } from '../../types';
@@ -49,6 +50,7 @@ export const ClinicAdminPatientsPage: React.FC = () => {
   const [assignBusy, setAssignBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [facilityId, setFacilityId] = useState('');
   const [importOpen, setImportOpen] = useState(false);
   const importPanelRef = React.useRef<HTMLDivElement>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -68,7 +70,7 @@ export const ClinicAdminPatientsPage: React.FC = () => {
     setPage(1);
     setSelectedIds(new Set());
     setSelectAllMatching(false);
-  }, [debouncedSearch]);
+  }, [debouncedSearch, facilityId]);
 
   const loadClinicians = useCallback(async () => {
     if (!practice?.id) return;
@@ -85,6 +87,7 @@ export const ClinicAdminPatientsPage: React.FC = () => {
         q: debouncedSearch,
         page,
         limit: PAGE_SIZE,
+        facilityId: facilityId || undefined,
       });
       setPatients(result.patients);
       setTotal(result.total);
@@ -96,7 +99,7 @@ export const ClinicAdminPatientsPage: React.FC = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [practice?.id, debouncedSearch, page]);
+  }, [practice?.id, debouncedSearch, page, facilityId]);
 
   useEffect(() => {
     void loadClinicians();
@@ -401,6 +404,7 @@ export const ClinicAdminPatientsPage: React.FC = () => {
             placeholder="Search name, email, or phone"
             className="glass-input min-w-0 w-full flex-1 rounded-xl border px-3 py-2.5 text-sm shadow-none ring-0 focus:ring-0"
           />
+          <FacilityScopeSelect value={facilityId} onChange={setFacilityId} className="w-full sm:w-56 text-xs font-medium text-[#65758b]" />
           {canManagePatients ? (
             <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
               {hasRoster ? (

@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AyahWritingPreferences } from '../components/scribe/AyahWritingPreferences';
+import { SpecialtyPacks } from '../components/scribe/SpecialtyPacks';
 import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
 import { TemplateListCard } from '../components/scribe/TemplateListCard';
 import { PageShell } from '../components/page-layout';
@@ -127,9 +128,9 @@ export default function ScribeTemplatesPage() {
   const specialtyChoices = { ...SCRIBE_SPECIALTY_LABELS, ...specialtyLabels };
 
   return (
-    <PageShell maxWidth="wide" className="flex min-h-0 flex-1 flex-col !pb-0 sm:!pb-0">
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
+    <PageShell maxWidth="wide">
+      <div>
+        <div className="mb-4 flex items-center justify-between gap-3">
           <Link to="/scribe" className={clsx(scribeBtnSecondary, scribeBtnSm, 'inline-flex items-center gap-1')}>
             ← Back to Scribe
           </Link>
@@ -151,7 +152,7 @@ export default function ScribeTemplatesPage() {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-6">
+        <div className="space-y-4 pb-6">
           {draft ? (
             <div className="clinic-panel mx-auto max-w-6xl overflow-hidden">
               <ClinicPanelHeader
@@ -365,6 +366,8 @@ export default function ScribeTemplatesPage() {
             <ScribeUsageCard />
           </div>
         </div>
+
+        <SpecialtyPacks />
 
         {style ? (
           <AyahWritingPreferences

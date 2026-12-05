@@ -27,6 +27,7 @@ import { Toast, AppointmentsPageSkeleton } from '../../components/ui';
 import { PageHeader, PageShell } from '../../components/page-layout';
 import { TabBar, TabPill } from '../../components/ui/TabPill';
 import { ClinicPanelHeader } from '../../components/clinic/ClinicPanelHeader';
+import { FacilityScopeSelect } from '../../components/clinic/FacilityScopeSelect';
 import { clinicPanelPad } from '../../lib/portalGlass';
 import clsx from 'clsx';
 
@@ -129,6 +130,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState(toDateKey(new Date()));
   const [dailySchedule, setDailySchedule] = useState<PracticeDailySchedule | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [facilityId, setFacilityId] = useState('');
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({
     visible: false,
     message: '',
@@ -144,7 +146,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
         await ensureDefaultClinicalHours(practiceId).catch(() => undefined);
       }
       const [appts, cliniciansList, blocks] = await Promise.all([
-        getPracticeWideAppointments(practiceId),
+        getPracticeWideAppointments(practiceId, { facilityId: facilityId || undefined, bypassCache: true }),
         listPracticeClinicians(practiceId),
         getBookableBlocks(practiceId),
       ]);
@@ -156,7 +158,7 @@ export const ClinicAdminSchedulePage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [canBook, practiceId]);
+  }, [canBook, practiceId, facilityId]);
 
   useEffect(() => {
     void reload();
@@ -319,19 +321,22 @@ export const ClinicAdminSchedulePage: React.FC = () => {
         title="Schedule & appointments"
         description="Book visits, confirm arrivals, and review the clinic diary."
         actions={
-          canBook ? (
-            <button
-              type="button"
-              onClick={() => setShowCreateModal(true)}
-              disabled={setup.doctorCount === 0}
-              className="btn-primary inline-flex h-11 items-center gap-2 rounded-full px-5 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span aria-hidden className="text-lg leading-none">
-                +
-              </span>
-              New appointment
-            </button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-3">
+            <FacilityScopeSelect value={facilityId} onChange={setFacilityId} className="w-44 text-xs font-medium text-[#65758b]" />
+            {canBook ? (
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(true)}
+                disabled={setup.doctorCount === 0}
+                className="btn-primary inline-flex h-11 items-center gap-2 rounded-full px-5 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span aria-hidden className="text-lg leading-none">
+                  +
+                </span>
+                New appointment
+              </button>
+            ) : null}
+          </div>
         }
       />
       {toast.visible && (

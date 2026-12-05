@@ -58,6 +58,22 @@ export async function getPrescription(prescriptionId: string): Promise<Standalon
   return mapPrescription(row);
 }
 
+/** Keep one draft per appointment: update it when the consult script changes, otherwise create it. */
+export async function upsertAppointmentPrescriptionDraft(
+  patientId: string,
+  appointmentId: string,
+  input: Omit<PrescriptionDraftInput, 'appointmentId'>,
+): Promise<StandalonePrescription> {
+  const existing = await listPatientPrescriptions(patientId);
+  const draft = existing.find(
+    (rx) => rx.appointmentId === appointmentId && rx.status === 'draft',
+  );
+  if (draft) {
+    return updatePrescriptionDraft(draft.id, input);
+  }
+  return createPrescriptionDraft(patientId, { ...input, appointmentId });
+}
+
 export async function createPrescriptionDraft(
   patientId: string,
   input: PrescriptionDraftInput,

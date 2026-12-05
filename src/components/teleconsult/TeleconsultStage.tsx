@@ -9,6 +9,7 @@ import {
   useRoomContext,
   useTracks,
 } from '@livekit/components-react';
+import { isAyahAgent } from '../../lib/ayahParticipant';
 import {
   ConnectionState,
   RemoteParticipant,
@@ -157,7 +158,8 @@ export const TeleconsultStage: React.FC<TeleconsultStageProps> = ({
 }) => {
   const room = useRoomContext();
   const connectionState = useConnectionState();
-  const remoteParticipants = useRemoteParticipants();
+  // Ayah's listener is a hidden participant: never a tile and never "the patient joined".
+  const remoteParticipants = useRemoteParticipants().filter((participant) => !isAyahAgent(participant));
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } =
     useLocalParticipant();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare], {

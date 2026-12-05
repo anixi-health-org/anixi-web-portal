@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { PageHeader, PageShell } from '../../components/page-layout';
+import { AskAyahPageButton } from '../../components/ayah/AskAyahPageButton';
+import { labsAskPrompt } from '../../lib/ayahPagePrompts';
 import { useAuth } from '../../hooks/AuthContext';
 import {
   djangoConfirmLabReport,
@@ -475,6 +477,17 @@ export default function LabResultsPage() {
       <PageHeader
         title="Lab results"
         description="Results from lab PDFs and lab feeds. Each report is checked by a clinician before it reaches the chart."
+        actions={
+          <AskAyahPageButton
+            prompt={labsAskPrompt(selected)}
+            context={selected?.patientId ? { patientId: selected.patientId, patientName: selected.patientName ?? undefined } : undefined}
+            ids={
+              selected
+                ? { patientId: selected.patientId ?? undefined, documentId: selected.documentId ?? undefined }
+                : undefined
+            }
+          />
+        }
       />
       {message ? (
         <p className="mb-4 rounded-xl bg-[#eef4f1] px-4 py-2.5 text-sm text-[#2f5a4b]" role="status">

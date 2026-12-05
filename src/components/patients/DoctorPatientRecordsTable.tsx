@@ -47,12 +47,12 @@ export const DoctorPatientRecordsTable: React.FC<Props> = ({
       <table className="min-w-full text-left text-sm">
         <thead>
           <tr className="border-b border-[#e1e7ef] text-[#65758b]">
-            <th className="px-4 py-3 font-medium sm:px-6">Patient</th>
-            <th className="px-4 py-3 font-medium">Contact</th>
-            <th className="px-4 py-3 font-medium">Condition</th>
-            {showAssigned ? <th className="px-4 py-3 font-medium">Assigned doctor</th> : null}
-            <th className="px-4 py-3 font-medium">Status</th>
-            <th className="px-4 py-3 font-medium text-right sm:px-6">Actions</th>
+            <th className="px-3 py-2 text-xs font-medium sm:px-4">Patient</th>
+            <th className="px-3 py-2 text-xs font-medium">Contact</th>
+            <th className="px-3 py-2 text-xs font-medium">Condition</th>
+            {showAssigned ? <th className="px-3 py-2 text-xs font-medium">Assigned doctor</th> : null}
+            <th className="px-3 py-2 text-xs font-medium">Status</th>
+            <th className="px-3 py-2 text-xs font-medium text-right sm:px-4">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -72,13 +72,13 @@ export const DoctorPatientRecordsTable: React.FC<Props> = ({
                 className="cursor-pointer border-b border-[#e1e7ef]/70 last:border-0 hover:bg-[#f8fafc]"
                 onClick={() => onOpen(patient.id)}
               >
-                <td className="px-4 py-4 sm:px-6">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef4f1] text-xs font-semibold text-[#427160]">
+                <td className="px-3 py-2 sm:px-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eef4f1] text-[11px] font-semibold text-[#427160]">
                       {initials}
                     </div>
                     <div>
-                      <p className="font-semibold text-[#344256]">
+                      <p className="text-sm font-semibold text-[#344256]">
                         {patient.displayName || 'Unnamed Patient'}
                       </p>
                       <p className="text-xs text-[#65758b]">
@@ -88,8 +88,8 @@ export const DoctorPatientRecordsTable: React.FC<Props> = ({
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-4">
-                  <div className="space-y-1 text-[#65758b]">
+                <td className="px-3 py-2 text-xs">
+                  <div className="space-y-0.5 text-[#65758b]">
                     {patient.phoneNumber ? (
                       <p className="flex items-center gap-1.5">
                         <PhoneIcon className="h-3.5 w-3.5" />
@@ -105,16 +105,16 @@ export const DoctorPatientRecordsTable: React.FC<Props> = ({
                     {!patient.phoneNumber && !contact ? '—' : null}
                   </div>
                 </td>
-                <td className="px-4 py-4 text-[#344256]">{patient.chronicDiseases?.[0] || '—'}</td>
+                <td className="px-3 py-2 text-sm text-[#344256]">{patient.chronicDiseases?.[0] || '—'}</td>
                 {showAssigned ? (
-                  <td className="px-4 py-4 text-[#344256]">{assignedDoctorName?.(patient) || 'Unassigned'}</td>
+                  <td className="px-3 py-2 text-sm text-[#344256]">{assignedDoctorName?.(patient) || 'Unassigned'}</td>
                 ) : null}
-                <td className="px-4 py-4">
+                <td className="px-3 py-2">
                   <span className={clsx('rounded-full px-2.5 py-0.5 text-xs font-semibold', statusClass(status))}>
                     {patientAccountStatusLabel(status)}
                   </span>
                 </td>
-                <td className="px-4 py-4 text-right sm:px-6">
+                <td className="px-3 py-2 text-right sm:px-4">
                   <button
                     type="button"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#65758b] hover:bg-[#f1f5f9]"

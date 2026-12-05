@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { startPcmCapture, type PcmCapture } from '../lib/scribe/pcmCapture';
+import { FrameBacklog } from '../lib/scribe/frameBacklog';
 import { openScribeSocket, type TranscriptSegment } from '../services/scribeService';
 
 export type LiveScribeState = 'idle' | 'connecting' | 'recording' | 'paused' | 'stopped';
@@ -12,13 +13,19 @@ const CLOSE_REASONS: Record<number, string> = {
 
 /** Waits between reconnect attempts after the connection drops mid-visit. */
 const RECONNECT_DELAYS_MS = [1500, 3000, 6000, 12000];
+function sendFrame(socket: WebSocket, frame: ArrayBuffer): boolean {
+  if (socket.readyState !== WebSocket.OPEN) return false;
+  socket.send(frame);
+  return true;
+}
+
 /** The server can take up to 20 seconds to transcribe and save the last words after "stop". */
 const STOP_WAIT_MS = 25000;
 
 /**
  * Live scribe for one session: microphone (or a call's audio) to the server, transcript back.
- * Reconnects by itself if the connection drops mid-visit; nothing said while reconnecting is lost
- * from the room, only from the transcript.
+ * Reconnects by itself if the connection drops mid-visit. Up to a minute of audio said while
+ * reconnecting is held and sent once the connection is back, so the transcript has no gap.
  */
 export function useLiveScribe(sessionId: string | null, onSegments: (segments: TranscriptSegment[]) => void) {
   const [state, setState] = useState<LiveScribeState>('idle');
@@ -27,6 +34,7 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
   const [error, setError] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [reconnecting, setReconnecting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [trackedSessionId, setTrackedSessionId] = useState(sessionId);
   const socketRef = useRef<WebSocket | null>(null);
   const captureRef = useRef<PcmCapture | null>(null);
@@ -35,6 +43,7 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
   // older run can tell it is no longer wanted and clean up after itself.
   const runRef = useRef(0);
   const reconnectTimerRef = useRef<number | null>(null);
+  const backlogRef = useRef(new FrameBacklog());
   const sessionIdRef = useRef(sessionId);
   sessionIdRef.current = sessionId;
   const onSegmentsRef = useRef(onSegments);
@@ -83,6 +92,7 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
         onSegmentsRef.current(message.segments ?? []);
       }
       if (message.type === 'error') setError(message.message ?? 'Live transcription had a problem.');
+      if (message.type === 'notice') setNotice(message.message ?? null);
       if (message.type === 'consent_withdrawn') setError(CLOSE_REASONS[4409]);
     };
     let opened = false;
@@ -141,6 +151,7 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
         connect(run)
           .then((socket) => {
             if (!socket) return;
+            backlogRef.current.flush((frame) => sendFrame(socket, frame));
             setReconnecting(false);
             setError(null);
           })
@@ -163,6 +174,7 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
 
   /** Stops everything without waiting for the server. Used on unmount and session change. */
   const teardown = useCallback(() => {
+    backlogRef.current.clear();
     runRef.current += 1;
     wantRef.current = false;
     clearReconnectTimer();
@@ -194,7 +206,14 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
         const capture = await startPcmCapture(
           (pcm) => {
             const current = socketRef.current;
-            if (current && current.readyState === WebSocket.OPEN) current.send(pcm);
+            if (current && current.readyState === WebSocket.OPEN) {
+              // Anything held during a reconnect goes first, so the transcript keeps its order.
+              if (backlogRef.current.size) backlogRef.current.flush((frame) => sendFrame(current, frame));
+              if (!backlogRef.current.size) current.send(pcm);
+              else backlogRef.current.hold(pcm);
+            } else if (wantRef.current) {
+              backlogRef.current.hold(pcm);
+            }
           },
           { stream, onLevel: setLevel },
         );
@@ -272,5 +291,5 @@ export function useLiveScribe(sessionId: string | null, onSegments: (segments: T
   // Unmount or a different session: let go of the microphone and the connection.
   useEffect(() => teardown, [sessionId, teardown]);
 
-  return { state, partial, level, error, seconds, reconnecting, start, pause, resume, stop };
+  return { state, partial, level, error, notice, seconds, reconnecting, start, pause, resume, stop };
 }

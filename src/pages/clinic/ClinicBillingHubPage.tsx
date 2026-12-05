@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader, PageShell } from '../../components/page-layout';
+import { AskAyahPageButton } from '../../components/ayah/AskAyahPageButton';
+import { BILLING_CODES_PROMPT } from '../../lib/ayahPagePrompts';
 import { TabBar, TabPill } from '../../components/ui/TabPill';
 import { ClinicAdminInvoicesPage } from './ClinicAdminInvoicesPage';
 import { ClinicAdminClaimsPage } from './ClinicAdminClaimsPage';
@@ -36,6 +38,9 @@ export const ClinicBillingHubPage: React.FC = () => {
       <PageHeader
         title="Invoices & claims"
         description="Bill patients at the clinic and prepare medical aid claim packs from those invoices."
+        actions={
+          <AskAyahPageButton prompt={BILLING_CODES_PROMPT} />
+        }
       />
 
       <TabBar className="mb-6">

@@ -209,7 +209,7 @@ export const ClinicAdminDashboard: React.FC = () => {
               Overview
             </p>
             <p className="mt-1 text-sm font-medium text-[#344256] sm:text-base">
-              Welcome back, <span className="font-medium text-[#344256]">{firstName}</span> — here&apos;s
+              Welcome back, <span className="font-medium text-[#344256]">{firstName}</span>. Here&apos;s
               what&apos;s happening at your clinic today.
             </p>
           </div>
@@ -299,7 +299,7 @@ export const ClinicAdminDashboard: React.FC = () => {
                 <span className="font-semibold">
                   {pendingInvites} pending invite{pendingInvites === 1 ? '' : 's'}
                 </span>
-                <span className="text-amber-900/90"> — staff who haven&apos;t accepted yet</span>
+                <span className="text-amber-900/90">: staff who haven&apos;t accepted yet</span>
               </p>
               <Link
                 to="/clinic/team"

@@ -18,7 +18,6 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import React, { useRef, useState, type ComponentType, type SVGProps } from 'react';
-import clsx from 'clsx';
 import type { AskAnixiContext } from '../../services/askAnixiService';
 import type { StoredAyahMessage } from '../../lib/ayahChatStorage';
 import {
@@ -74,6 +73,10 @@ const COMMAND_ICONS: Record<string, IconType> = {
   referral: DocumentTextIcon,
   'care-plan': ClipboardDocumentListIcon,
   instructions: ChatBubbleBottomCenterTextIcon,
+  'draft-prescription': DocumentTextIcon,
+  'lab-triage': BeakerIcon,
+  'claim-coding': DocumentTextIcon,
+  'nursing-shifts': UsersIcon,
 };
 
 type Props = {
@@ -103,6 +106,8 @@ type Props = {
   commandScope?: 'doctor' | 'clinic';
   /** Shown when no patient is selected (clinic admin uses the practice name). */
   conversationTitle?: string;
+  /** Record-item citations Ayah logged for the latest answer. */
+  chartSources?: string[];
 };
 
 function fileKind(type: AyahFileUpload['type']) {
@@ -141,9 +146,9 @@ function CommandPills({
             disabled={disabled}
             title={command.hint}
             onClick={() => onCommand(command)}
-            className="ayah-pill inline-flex items-center gap-2 rounded-full border border-[#e4e2de] bg-white px-3.5 py-2 text-[13px] font-medium text-[#344256] shadow-[0_1px_2px_rgba(28,39,49,0.04)]"
+            className="ayah-pill inline-flex items-center gap-2 rounded-full border border-[var(--glass-edge)] bg-white/90 px-3.5 py-2 text-[13px] font-medium text-[#344256] shadow-sm ring-1 ring-black/[0.03]"
           >
-            <Icon className="h-4 w-4 text-[#65758b]" />
+            <Icon className="h-4 w-4 text-anixi-green/80" />
             {command.shortLabel ?? command.label}
           </button>
         );
@@ -159,7 +164,7 @@ function CommandPills({
         <button
           type="button"
           onClick={onToggleMore}
-          className="ayah-pill rounded-full px-3 py-2 text-[13px] font-medium text-[#65758b] hover:text-[#344256]"
+          className="ayah-pill rounded-full border border-dashed border-[var(--glass-edge)] bg-white/60 px-3 py-2 text-[13px] font-medium text-[#65758b] hover:border-anixi-green/30 hover:text-[#344256]"
         >
           {showMore ? 'Less' : 'More'}
         </button>
@@ -199,6 +204,7 @@ export function AyahWorkspace({
   onDismissUnichart,
   commandScope = 'doctor',
   conversationTitle,
+  chartSources = [],
 }: Props) {
   const [showMore, setShowMore] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -265,7 +271,9 @@ export function AyahWorkspace({
 
   const placeholder = context.patientName
     ? `Ask about ${context.patientName.split(' ')[0]}…`
-    : 'Ask a question...';
+    : commandScope === 'clinic'
+      ? 'Ask about the clinic…'
+      : 'Ask a question...';
 
   const typewriterPhrases = context.patientName
     ? patientComposerPhrases(context.patientName.split(' ')[0])
@@ -304,12 +312,11 @@ export function AyahWorkspace({
   };
 
   return (
-    <div
-      className={clsx(
-        'flex min-h-0 min-w-0 flex-1 flex-col',
-        'bg-transparent',
-      )}
-    >
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(164,196,178,0.22),transparent_55%),radial-gradient(ellipse_60%_50%_at_100%_100%,rgba(231,206,143,0.12),transparent_50%)]"
+      />
       <input
         ref={fileInputRef}
         type="file"
@@ -322,14 +329,18 @@ export function AyahWorkspace({
         }}
       />
 
+      <div className="relative z-[1] flex min-h-0 min-w-0 flex-1 flex-col">
       {!empty || context.patientId ? (
-        <AyahFadeIn className="px-5 py-4 lg:px-8" variant="subtle">
+        <AyahFadeIn
+          className="shrink-0 border-b border-[var(--glass-edge)]/70 bg-white/40 px-5 py-2.5 backdrop-blur-sm lg:px-8"
+          variant="subtle"
+        >
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#65758b]">
                 Ayah
-              </p>
-              <h2 className="truncate font-heading text-xl font-semibold tracking-tight text-[#344256] sm:text-2xl">
+              </span>
+              <h2 className="truncate font-heading text-base font-semibold tracking-tight text-[#344256] sm:text-lg">
                 {context.patientName ??
                   (commandScope === 'clinic'
                     ? conversationTitle?.trim() || 'Your practice'
@@ -341,7 +352,7 @@ export function AyahWorkspace({
                 <button
                   type="button"
                   onClick={onNewConversation}
-                  className="rounded-full border border-[#e4e2de] bg-white px-3 py-1.5 text-xs font-medium text-[#6b7280] hover:text-[#1c2731]"
+                  className="rounded-full border border-[var(--glass-edge)] bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#6b7280] shadow-sm ring-1 ring-black/[0.03] transition hover:border-anixi-green/25 hover:text-[#1c2731]"
                 >
                   New conversation
                 </button>
@@ -361,10 +372,10 @@ export function AyahWorkspace({
         </AyahFadeIn>
       ) : null}
 
-      {context.patientId ? (
+      {chartSources.length > 0 ? (
         <div className="px-5 lg:px-8">
           <div className="mx-auto max-w-2xl">
-            <AyahChartSources patientName={context.patientName} />
+            <AyahChartSources sources={chartSources} />
           </div>
         </div>
       ) : null}
@@ -374,9 +385,17 @@ export function AyahWorkspace({
           <div className="flex w-full max-w-[640px] flex-col gap-5">
             <div className="text-center">
               <AyahFadeIn delay={0}>
-                <h3 className="font-heading text-3xl font-bold tracking-tight text-[#344256] sm:text-4xl">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-anixi-green">
+                  {commandScope === 'clinic' ? 'Operations copilot' : 'Clinical copilot'}
+                </p>
+                <h3 className="portal-page-title mt-2 text-[#344256]">
                   {heading}
                 </h3>
+                <p className="portal-page-description mx-auto mt-2 max-w-md">
+                  {commandScope === 'clinic'
+                    ? 'Ask about roster, setup, imports, and the front desk. Ayah proposes; you confirm.'
+                    : 'Ask about your panel, prepare for visits, or draft notes. Ayah proposes; you decide.'}
+                </p>
               </AyahFadeIn>
             </div>
             {pendingUnichart?.previewId && onConfirmUnichart ? (
@@ -423,7 +442,10 @@ export function AyahWorkspace({
         </div>
       ) : (
         <>
-          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 lg:px-8">
+          <div
+            ref={scrollRef}
+            className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-5 lg:px-8 lg:pt-6"
+          >
             <div className="mx-auto max-w-2xl space-y-4">
               {messages.map((message) => {
                 const isUser = message.role === 'user';
@@ -459,7 +481,7 @@ export function AyahWorkspace({
                         className={
                           isUser
                             ? 'inline-block rounded-2xl rounded-br-md bg-[#1c2731] px-4 py-2.5 text-left text-white'
-                            : 'rounded-2xl bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(28,39,49,0.04)] ring-1 ring-[#eceae6]'
+                            : 'rounded-2xl bg-white/95 px-4 py-3 text-left shadow-sm ring-1 ring-[var(--glass-edge)] backdrop-blur-sm'
                         }
                       >
                         {isUser ? (
@@ -507,7 +529,7 @@ export function AyahWorkspace({
                       : ''}
                   </p>
                   <p className="mt-1 text-xs text-[#65758b]">
-                    Fills empty fields only — nothing already on the chart will be overwritten.
+                    Fills empty fields only. Nothing already on the chart will be overwritten.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
@@ -547,6 +569,7 @@ export function AyahWorkspace({
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

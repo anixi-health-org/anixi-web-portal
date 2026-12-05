@@ -67,3 +67,30 @@ describe('derivePageContext', () => {
     expect(describePageContext(derivePageContext('/dashboard'))).toBe('Dashboard');
   });
 });
+
+describe('withPageIds', () => {
+  const { withPageIds } = jest.requireActual('../lib/pageContext') as typeof import('../lib/pageContext');
+
+  it('adds the selected record to the screen ids without changing the original', () => {
+    const page = derivePageContext('/clinic/billing');
+    const next = withPageIds(page, { invoiceId: 'inv-1', claimId: 'c-2' });
+    expect(next).toEqual({ route: '/clinic/billing', screen: 'Billing', ids: { invoiceId: 'inv-1', claimId: 'c-2' } });
+    expect(page.ids).toEqual({});
+  });
+
+  it('keeps only accepted, usable ids', () => {
+    const page = derivePageContext('/clinic/nursing');
+    const next = withPageIds(page, {
+      shiftId: ' s-1 ',
+      patientId: '',
+      documentId: 'x'.repeat(65),
+      labReportId: 'r1',
+    } as never);
+    expect(next.ids).toEqual({ shiftId: 's-1' });
+  });
+
+  it('returns the page unchanged when nothing is selected', () => {
+    const page = derivePageContext('/labs');
+    expect(withPageIds(page, undefined)).toBe(page);
+  });
+});

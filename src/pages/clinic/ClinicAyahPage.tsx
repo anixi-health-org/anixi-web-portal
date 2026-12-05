@@ -90,6 +90,7 @@ export default function ClinicAyahPage() {
   );
   const [showAIDisclaimer, setShowAIDisclaimer] = useState(() => !aiDisclaimerAccepted);
   const [pendingUnichart, setPendingUnichart] = useState<UnichartPreview | null>(null);
+  const [chartSources, setChartSources] = useState<string[]>([]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -371,6 +372,7 @@ export default function ClinicAyahPage() {
       abortRef.current = controller;
       let accumulated = '';
       let card: AyahResponse | null = null;
+      setChartSources([]);
 
       try {
         await streamAskAnixi({
@@ -393,6 +395,7 @@ export default function ClinicAyahPage() {
           onResponse: (response) => {
             card = response;
           },
+          onSources: setChartSources,
         });
 
         const visible = formatAyahReply(accumulated);
@@ -876,7 +879,7 @@ export default function ClinicAyahPage() {
   const rosterCommand = CLINIC_ADMIN_COMMANDS.find((c) => c.id === 'panel');
 
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {showAIDisclaimer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="relative mx-4 max-w-lg rounded-2xl bg-white p-6 shadow-xl">
@@ -926,8 +929,8 @@ export default function ClinicAyahPage() {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6 sm:py-4 lg:px-8">
-        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+        <div className="clinic-panel flex min-h-0 flex-1 flex-col overflow-hidden shadow-[0_8px_40px_rgba(28,39,49,0.06)] lg:flex-row">
           <ClinicAyahCommandBoard
             greeting={greeting}
             greetingName={greetingName}
@@ -941,6 +944,19 @@ export default function ClinicAyahPage() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#65758b]">
                 {greeting}, {greetingName}
               </p>
+              <div className="mt-2 flex gap-2 overflow-x-auto">
+                <span className="rounded-full bg-[#eef4f1] px-3 py-1 text-xs font-medium text-[#427160]">
+                  {clinicStats?.appointmentsToday ?? 0} today
+                </span>
+                <span className="rounded-full bg-[#eef4f1] px-3 py-1 text-xs font-medium text-[#427160]">
+                  {clinicStats?.pendingAppointments ?? 0} to confirm
+                </span>
+                {(clinicStats?.pendingInvites ?? 0) > 0 ? (
+                  <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+                    {clinicStats?.pendingInvites} invites
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             <AyahWorkspace
@@ -965,10 +981,11 @@ export default function ClinicAyahPage() {
               onDismissUnichart={() => setPendingUnichart(null)}
               pendingDrafts={pendingDrafts}
               onResolveDraft={resolveDraft}
+              chartSources={chartSources}
             />
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

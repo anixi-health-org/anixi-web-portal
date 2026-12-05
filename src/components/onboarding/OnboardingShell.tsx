@@ -110,14 +110,10 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
                     ? 'Market Partner onboarding'
                     : 'Doctor onboarding'}
               </p>
-              <h1 className="mt-1.5 font-heading text-2xl font-bold tracking-tight text-[#344256] sm:text-[1.75rem]">
+              <h1 className="portal-page-title mt-1.5 text-[#344256]">
                 {title}
               </h1>
-              {subtitle && (
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#65758b]">
-                  {subtitle}
-                </p>
-              )}
+              {subtitle && <p className="portal-page-description mt-2">{subtitle}</p>}
             </div>
             {onBack && (
               <button
