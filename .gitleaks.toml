@@ -1,0 +1,10 @@
+# Secret scanning for CI. Allowlisted paths hold known non-secrets only (public Firebase web client config, rules files).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known non-secrets"
+paths = [
+  '''(^|/)src/lib/firebase\.ts$''',
+  '''(^|/)storage\.rules$''',
+]
