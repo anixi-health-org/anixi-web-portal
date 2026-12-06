@@ -427,7 +427,7 @@ export const ClinicSetupPage: React.FC = () => {
               <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Practice type">
                 {(Object.keys(ORG_OPTIONS) as OrgKind[]).map((kind) => {
                   const selected = orgType === kind;
-                  const { title, description, icon: Icon } = ORG_OPTIONS[kind];
+                  const { title, icon: Icon } = ORG_OPTIONS[kind];
                   return (
                     <label
                       key={kind}
