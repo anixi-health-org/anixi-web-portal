@@ -232,11 +232,6 @@ export const OnboardingStepSidebar: React.FC<OnboardingStepSidebarProps> = ({
                         aria-hidden
                       />
                     </span>
-                    {step.description && (
-                      <span className="mt-0.5 block text-xs leading-snug text-[#b0bdb8] group-hover:text-[#65758b]">
-                        {step.description}
-                      </span>
-                    )}
                   </button>
                 ) : (
                   <div>
@@ -250,16 +245,6 @@ export const OnboardingStepSidebar: React.FC<OnboardingStepSidebarProps> = ({
                     >
                       {step.label}
                     </p>
-                    {step.description && (
-                      <p
-                        className={clsx(
-                          'mt-0.5 text-xs leading-snug',
-                          isCurrent ? 'text-[#65758b]' : 'text-[#b0bdb8]'
-                        )}
-                      >
-                        {step.description}
-                      </p>
-                    )}
                   </div>
                 )}
 

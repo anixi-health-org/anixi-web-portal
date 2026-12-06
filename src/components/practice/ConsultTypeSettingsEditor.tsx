@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Building2, Video } from 'lucide-react';
+import { useAuth } from '../../hooks/AuthContext';
+import { practiceModulesPath } from '../../lib/doctorAccess';
 import type { ConsultType, ConsultTypeSetting } from '../../types';
 import {
   getResolvedConsultTypeSettings,
@@ -59,6 +62,9 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
   practiceId,
   onChanged,
 }) => {
+  const { practiceSession } = useAuth();
+  const telemedicineOn = (practiceSession?.practice?.enabledModules ?? []).includes('telehealth');
+  const modulesHref = practiceModulesPath(practiceSession);
   const [settings, setSettings] = useState<ConsultTypeSetting[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingMode, setSavingMode] = useState<VisitMode | null>(null);
@@ -89,7 +95,6 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
   );
   const videoSetting = settings.find((s) => s.type === VIDEO_CONSULT_TYPE);
   const clinicEnabled = clinicSettings.some((s) => s.enabled);
-  const videoEnabled = Boolean(videoSetting?.enabled);
   const followUpDuration =
     clinicSettings.find((s) => s.type === 'follow-up')?.durationMinutes ??
     clinicSettings.find((s) => s.enabled)?.durationMinutes ??
@@ -124,6 +129,7 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
     try {
       await upsertConsultTypeSetting(practiceId, {
         ...videoSetting,
+        enabled: true,
         durationMinutes,
         bufferMinutes,
       });
@@ -137,23 +143,17 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
   };
 
   const toggleMode = async (mode: VisitMode) => {
+    if (mode === 'video') return;
     const turningOffClinic = mode === 'clinic' && clinicEnabled;
-    const turningOffVideo = mode === 'video' && videoEnabled;
-    if (turningOffClinic && !videoEnabled) {
-      setError('Keep at least one appointment type turned on.');
-      return;
-    }
-    if (turningOffVideo && !clinicEnabled) {
-      setError('Keep at least one appointment type turned on.');
+    if (turningOffClinic && !telemedicineOn) {
+      setError('Keep clinic visits on, or turn on Telemedicine under Modules.');
       return;
     }
 
     setSavingMode(mode);
     setError(null);
     try {
-      if (mode === 'video' && videoSetting) {
-        await setConsultTypeEnabled(practiceId, VIDEO_CONSULT_TYPE, !videoEnabled);
-      } else {
+      if (mode === 'clinic') {
         const enable = !clinicEnabled;
         const typesToTouch: ConsultType[] = enable
           ? ['initial', 'follow-up']
@@ -198,6 +198,7 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
     durations: { label: string; value: number; onChange: (mins: number) => void }[];
     buffer: number;
     onBuffer: (mins: number) => void;
+    switchable: boolean;
   }[] = [
     {
       mode: 'clinic',
@@ -219,13 +220,16 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
       ],
       buffer: clinicBuffer,
       onBuffer: (mins) => void persistClinicTiming({ bufferMinutes: mins }),
+      switchable: true,
     },
-    {
+  ];
+  if (telemedicineOn) {
+    rows.push({
       mode: 'video',
       title: 'Video consultation',
       description: 'Remote video appointments with patients.',
       icon: Video,
-      enabled: videoEnabled,
+      enabled: true,
       durations: [
         {
           label: 'Appointment length',
@@ -237,16 +241,18 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
       buffer: videoSetting?.bufferMinutes ?? 5,
       onBuffer: (mins) =>
         void persistVideoTiming(videoSetting?.durationMinutes ?? 20, mins),
-    },
-  ];
+      switchable: false,
+    });
+  }
 
   return (
     <section className="space-y-3">
       <div>
         <h4 className="text-[13px] font-semibold text-[#344256]">What patients can book</h4>
         <p className="mt-1 text-[12px] leading-relaxed text-[#65758b]">
-          Turn each visit type on or off and choose how long it takes. Your weekly hours above
-          control <span className="font-medium text-[#344256]">when</span> patients can book.
+          Choose how long each visit takes. Your weekly hours above control{' '}
+          <span className="font-medium text-[#344256]">when</span> patients can book.
+          Video consultations are turned on under Modules.
         </p>
       </div>
 
@@ -282,12 +288,21 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
                     <p className="mt-0.5 text-[12px] text-[#65758b]">{row.description}</p>
                   </div>
                 </div>
-                <Toggle
-                  checked={row.enabled}
-                  disabled={isSaving}
-                  label={`${row.enabled ? 'Disable' : 'Enable'} ${row.title}`}
-                  onChange={() => void toggleMode(row.mode)}
-                />
+                {row.switchable ? (
+                  <Toggle
+                    checked={row.enabled}
+                    disabled={isSaving}
+                    label={`${row.enabled ? 'Disable' : 'Enable'} ${row.title}`}
+                    onChange={() => void toggleMode(row.mode)}
+                  />
+                ) : (
+                  <Link
+                    to={modulesHref}
+                    className="shrink-0 text-[12px] font-semibold text-anixi-green hover:underline"
+                  >
+                    On in Modules
+                  </Link>
+                )}
               </div>
 
               {row.enabled ? (
@@ -346,6 +361,15 @@ export const ConsultTypeSettingsEditor: React.FC<Props> = ({
             </div>
           );
         })}
+        {!telemedicineOn ? (
+          <p className="rounded-xl border border-[#eef2f6] bg-[#f8fafc] px-4 py-3 text-[12px] text-[#65758b]">
+            Video consultations are off.{' '}
+            <Link to={modulesHref} className="font-semibold text-anixi-green hover:underline">
+              Turn on Telemedicine in Modules
+            </Link>{' '}
+            to let patients book them. Appointment length is set here after that.
+          </p>
+        ) : null}
       </div>
     </section>
   );

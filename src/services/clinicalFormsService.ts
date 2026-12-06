@@ -1,5 +1,5 @@
 /**
- * Clinical forms: practice templates and per-Warrior responses (Django API only).
+ * Clinical forms: practice templates and per-Patient responses (Django API only).
  */
 import type { FormAnswers, FormField } from '../lib/clinicalForms';
 import { djangoRequest } from './djangoApiService';

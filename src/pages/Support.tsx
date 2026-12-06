@@ -23,7 +23,7 @@ export const Support: React.FC = () => {
     {
       question: 'How do I manage my patients?',
       answer:
-        'Open Patients & Appointments to see Warriors assigned to you, the clinic roster, and sharing requests. Use search and filters on the Assigned tab to find someone quickly.',
+        'Open Patients & Appointments to see Patients assigned to you, the clinic roster, and sharing requests. Use search and filters on the Assigned tab to find someone quickly.',
     },
     {
       question: 'How do I schedule appointments?',

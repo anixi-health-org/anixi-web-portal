@@ -8,7 +8,6 @@ import {
   LockClosedIcon,
   QuestionMarkCircleIcon,
   RectangleStackIcon,
-  TrashIcon,
   UserCircleIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../hooks/useAuth';
@@ -35,6 +34,8 @@ type MenuItemDef = {
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   onClick: () => void;
   matchPath?: string;
+  /** Primary row in the account menu (e.g. professional profile for clinicians). */
+  emphasis?: boolean;
 };
 
 function menuItemIsActive(matchPath: string | undefined, pathname: string, search: string): boolean {
@@ -86,29 +87,44 @@ function AccountMenuRow({
   active: boolean;
 }) {
   const Icon = item.icon;
+  const emphasized = Boolean(item.emphasis);
+
   return (
     <button
       type="button"
       role="menuitem"
       onClick={item.onClick}
       className={clsx(
-        'group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150',
-        active
-          ? 'bg-[#eef6f2] text-[#1a4d4d]'
-          : 'text-[#344256] hover:bg-[#f8fafc]',
+        'group flex w-full items-center gap-2.5 text-left transition-colors duration-150',
+        emphasized ? 'rounded-xl border px-2.5 py-2' : 'rounded-lg px-2 py-1.5',
+        emphasized
+          ? active
+            ? 'border-[#427160]/35 bg-[#eef6f2] text-[#1a4d4d] shadow-sm'
+            : 'border-[#427160]/20 bg-gradient-to-br from-[#f4faf7] to-white text-[#1a4d4d] hover:border-[#427160]/30 hover:from-[#eef6f2]'
+          : active
+            ? 'bg-[#eef6f2] text-[#1a4d4d]'
+            : 'text-[#344256] hover:bg-[#f8fafc]',
       )}
     >
       <span
         className={clsx(
-          'flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors duration-150',
-          active
+          'flex shrink-0 items-center justify-center rounded-md transition-colors duration-150',
+          emphasized ? 'h-8 w-8 rounded-lg' : 'h-7 w-7',
+          emphasized || active
             ? 'bg-[#427160] text-white'
             : 'bg-[#eef4f1] text-anixi-green group-hover:bg-[#e3ede8]',
         )}
       >
-        <Icon className="h-4 w-4" aria-hidden />
+        <Icon className={clsx(emphasized ? 'h-[18px] w-[18px]' : 'h-4 w-4')} aria-hidden />
       </span>
-      <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug">{item.label}</span>
+      <span
+        className={clsx(
+          'min-w-0 flex-1 leading-snug',
+          emphasized ? 'text-[14px] font-semibold' : 'text-[13px] font-medium',
+        )}
+      >
+        {item.label}
+      </span>
     </button>
   );
 }
@@ -292,12 +308,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
               icon: UserCircleIcon,
               onClick: () => handleNavigate('/professional-profile'),
               matchPath: '/professional-profile',
-            },
-            {
-              label: 'Support',
-              icon: QuestionMarkCircleIcon,
-              onClick: () => handleNavigate('/support'),
-              matchPath: '/support',
+              emphasis: true,
             },
             {
               label: 'Change Password',
@@ -337,19 +348,18 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
         ))}
         <button
           type="button"
-          onClick={() => handleNavigate(deleteAccountPath)}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-300 transition-colors hover:bg-red-500/10"
-        >
-          <TrashIcon className="h-5 w-5 shrink-0" />
-          Delete account
-        </button>
-        <button
-          type="button"
           onClick={handleLogout}
           className="mt-2 flex w-full items-center gap-3 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
         >
           <ArrowRightOnRectangleIcon className="h-5 w-5 shrink-0" />
           Sign out
+        </button>
+        <button
+          type="button"
+          onClick={() => handleNavigate(deleteAccountPath)}
+          className="mt-1 w-full rounded-xl px-3 py-2 text-left text-xs font-normal text-white/50 transition-colors hover:bg-white/5 hover:text-white/70"
+        >
+          Delete account
         </button>
       </div>
     );
@@ -404,7 +414,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
             </div>
           </div>
 
-          <div className="bg-white p-1">
+          <div className="space-y-1 bg-white p-2">
             {menuItems.map((item) => (
               <AccountMenuRow
                 key={item.label}
@@ -414,24 +424,23 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
             ))}
           </div>
 
-          <div className="border-t border-[#eef2f6] bg-white p-1">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => handleNavigate(deleteAccountPath)}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-medium text-red-600 transition-colors hover:bg-red-50"
-            >
-              <TrashIcon className="h-4 w-4 shrink-0 text-red-400" aria-hidden />
-              Delete account
-            </button>
+          <div className="border-t border-[#eef2f6] bg-white p-2">
             <button
               type="button"
               role="menuitem"
               onClick={() => void handleLogout()}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-medium text-[#65758b] transition-colors hover:bg-[#f8fafc] hover:text-[#344256]"
+              className="flex w-full items-center gap-2 rounded-lg bg-[#f8fafc] px-2.5 py-2 text-left text-[13px] font-semibold text-[#344256] transition-colors hover:bg-[#eef2f6]"
             >
-              <ArrowRightOnRectangleIcon className="h-4 w-4 shrink-0" aria-hidden />
+              <ArrowRightOnRectangleIcon className="h-4 w-4 shrink-0 text-[#427160]" aria-hidden />
               Sign out
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleNavigate(deleteAccountPath)}
+              className="mt-0.5 w-full rounded-lg px-2.5 py-1.5 text-left text-[11px] font-normal text-[#94a3b8] transition-colors hover:bg-[#f8fafc] hover:text-[#65758b]"
+            >
+              Delete account
             </button>
           </div>
         </div>

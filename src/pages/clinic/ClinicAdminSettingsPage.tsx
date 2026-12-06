@@ -81,6 +81,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
   });
 
   const practice = practiceSession?.practice;
+  const telemedicineOn = (practice?.enabledModules ?? []).includes('telehealth');
   const locations = practice?.locations ?? [];
   const canEditProfile = can('manageMembers') || can('editBookingPolicies');
   const canEditBooking = can('editBookingPolicies');
@@ -595,7 +596,7 @@ export const ClinicAdminSettingsPage: React.FC = () => {
                       >
                         <option value="clinic">Clinic</option>
                         <option value="hospital">Hospital</option>
-                        <option value="virtual">Virtual</option>
+                        {telemedicineOn ? <option value="virtual">Video consultation</option> : null}
                       </select>
                       <input
                         value={newLocAddress}

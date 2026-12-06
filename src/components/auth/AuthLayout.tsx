@@ -27,7 +27,7 @@ const HERO_SLIDES = [
   {
     heading: 'Chronic care, made continuous',
     description:
-      'Support your Warriors between visits. Track medication adherence, mood, and vitals in one clinical dashboard.',
+      'Support your Patients between visits. Track medication adherence, mood, and vitals in one clinical dashboard.',
     caption: 'Continuous monitoring',
     image: '/hero-care.png',
   },
@@ -143,9 +143,6 @@ const AuthHero: React.FC<{ slides?: AuthHeroSlide[] }> = ({ slides = HERO_SLIDES
             <h2 className="max-w-xl font-heading text-3xl font-semibold leading-[1.08] tracking-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.55)] xl:text-[2.35rem]">
               {slide.heading}
             </h2>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/90 [text-shadow:0_1px_10px_rgba(0,0,0,0.5)] xl:text-base">
-              {slide.description}
-            </p>
           </div>
         ))}
       </div>
@@ -234,15 +231,6 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
             >
               {title}
             </h1>
-            {subtitle && (
-              <p
-                className={`max-w-md font-sans leading-relaxed text-gray-600 ${
-                  compact ? 'mt-1.5 text-xs sm:text-sm' : 'mt-2 text-xs sm:text-sm'
-                }`}
-              >
-                {subtitle}
-              </p>
-            )}
           </div>
           {children}
           <p className="text-center text-sm text-gray-500">

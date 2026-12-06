@@ -137,7 +137,6 @@ function PanelShell({
         <span className={clsx('mt-1.5 h-2 w-2 shrink-0 rounded-full', accentBar(accent))} aria-hidden />
         <div className="min-w-0 flex-1">
           <h3 className="text-[13px] font-semibold leading-snug text-[#344256]">{title ?? 'Details'}</h3>
-          {subtitle ? <p className="mt-0.5 text-xs leading-snug text-[#65758b]">{subtitle}</p> : null}
         </div>
         {count != null && count > 0 ? (
           <span className="shrink-0 rounded-full bg-[#f1f5f9] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#475569]">

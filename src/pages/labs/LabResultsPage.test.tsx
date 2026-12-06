@@ -32,8 +32,8 @@ const report: api.LabReport = {
   provider: { code: 'lancet', name: 'Lancet Laboratories' },
   patientId: null,
   patientName: null,
-  patientDetails: { family: 'Warrior', given: 'Test', birthDate: '1980-01-01' },
-  matchNote: 'No Warrior at this practice matches these details.',
+  patientDetails: { family: 'Patient', given: 'Test', birthDate: '1980-01-01' },
+  matchNote: 'No Patient at this practice matches these details.',
   accession: 'ACC-1',
   collectedAt: '2026-11-12T08:30:00+02:00',
   reportedAt: null,
@@ -56,19 +56,19 @@ describe('LabResultsPage', () => {
     mocked.djangoListLabReports.mockResolvedValue({ pending: 1, reports: [report] });
     mocked.djangoGetLabReport.mockResolvedValue(report);
     mocked.djangoSearchPatientPanel.mockResolvedValue([
-      { patientId: 'p1', displayName: 'Test Warrior', email: '', idNumber: '', fileNumber: 'F1', mrn: '' },
+      { patientId: 'p1', displayName: 'Test Patient', email: '', idNumber: '', fileNumber: 'F1', mrn: '' },
     ]);
     mocked.djangoConfirmLabReport.mockResolvedValue({ ...report, status: 'confirmed' });
   });
 
-  it('needs the Warrior chosen before confirming, and sends edits', async () => {
+  it('needs the Patient chosen before confirming, and sends edits', async () => {
     render(<LabResultsPage />);
     const confirm = await screen.findByText('Confirm results');
     expect(confirm).toBeDisabled();
-    expect(screen.getByText(/The lab sent: Test Warrior, 1980-01-01/)).toBeInTheDocument();
+    expect(screen.getByText(/The lab sent: Test Patient, 1980-01-01/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Search for the Warrior'), { target: { value: 'Test' } });
-    fireEvent.click(await screen.findByText('Test Warrior', { selector: 'button' }));
+    fireEvent.change(screen.getByLabelText('Search for the Patient'), { target: { value: 'Test' } });
+    fireEvent.click(await screen.findByText('Test Patient', { selector: 'button' }));
     fireEvent.change(screen.getByLabelText('HbA1c value'), { target: { value: '8.1' } });
     fireEvent.click(screen.getByText('Confirm results'));
 

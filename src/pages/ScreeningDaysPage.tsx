@@ -65,7 +65,7 @@ const ScreeningDaysPage: React.FC<Props> = ({ embedded = false }) => {
       {!embedded ? (
         <PageHeader
           title="Screening days"
-          description="Corporate screening days booked with your clinic. Manage rosters and record results for Warriors who accepted their invitation."
+          description="Corporate screening days booked with your clinic. Manage rosters and record results for Patients who accepted their invitation."
         />
       ) : null}
 

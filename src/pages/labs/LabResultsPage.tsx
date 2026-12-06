@@ -151,7 +151,7 @@ function ReportReview({ report, onDone }: { report: LabReport; onDone: (message:
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search by name, file number or ID number"
-                aria-label="Search for the Warrior"
+                aria-label="Search for the Patient"
                 className="w-full rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-amber-200 focus:outline-none focus:ring-[#427160]/50"
               />
               {matches.length ? (
@@ -255,7 +255,7 @@ function ReportReview({ report, onDone }: { report: LabReport; onDone: (message:
         <div className="space-y-3">
           <p className="text-xs text-[#65758b]">
             Check each value against the lab report{report.source === 'pdf' ? ' PDF' : ''}. Untick a row that was read
-            wrongly. Results reach the chart, the Warrior and Ayah only after you confirm.
+            wrongly. Results reach the chart, the Patient and Ayah only after you confirm.
           </p>
           <input
             value={note}
@@ -338,10 +338,10 @@ function Connections({ practiceId }: { practiceId: string }) {
   return (
     <section className="clinic-panel space-y-4 px-5 py-5 sm:px-6">
       <div>
-        <h2 className="text-sm font-semibold text-[#1c2731]">Lab connections</h2>
-        <p className="mt-0.5 text-xs text-[#65758b]">
-          PDF works today. A lab feed (HL7 v2 or FHIR) needs the lab's agreement; give them the address and secret
-          below once they are ready to send.
+        <h2 className="text-sm font-semibold text-[#1c2731]">Connect a laboratory</h2>
+        <p className="mt-1 text-xs leading-relaxed text-[#65758b]">
+          PDF works today. A live feed needs the lab’s agreement. After you add it, give them the address and the
+          secret shown once.
         </p>
       </div>
       {rows.length ? (
@@ -379,13 +379,13 @@ function Connections({ practiceId }: { practiceId: string }) {
           ))}
         </ul>
       ) : null}
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs text-[#475569]">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+        <label className="text-xs font-medium text-[#475569]">
           Lab
           <select
             value={provider}
             onChange={(event) => setProvider(event.target.value)}
-            className="mt-1 block rounded-lg bg-white px-2.5 py-2 text-sm ring-1 ring-[#e1e7ef]"
+            className="mt-1 block w-full rounded-lg bg-white px-2.5 py-2 text-sm ring-1 ring-[#e1e7ef]"
           >
             {providers.map((item) => (
               <option key={item.code} value={item.code}>
@@ -394,24 +394,25 @@ function Connections({ practiceId }: { practiceId: string }) {
             ))}
           </select>
         </label>
-        <label className="text-xs text-[#475569]">
+        <label className="text-xs font-medium text-[#475569]">
           Results arrive as
           <select
             value={channel}
             onChange={(event) => setChannel(event.target.value as LabConnection['channel'])}
-            className="mt-1 block rounded-lg bg-white px-2.5 py-2 text-sm ring-1 ring-[#e1e7ef]"
+            className="mt-1 block w-full rounded-lg bg-white px-2.5 py-2 text-sm ring-1 ring-[#e1e7ef]"
           >
             <option value="pdf">PDF</option>
             <option value="hl7v2">HL7 v2 feed</option>
             <option value="fhir">FHIR feed</option>
           </select>
         </label>
-        <label className="text-xs text-[#475569]">
+        <label className="text-xs font-medium text-[#475569]">
           Account or path code
           <input
             value={code}
             onChange={(event) => setCode(event.target.value)}
-            className="mt-1 block w-40 rounded-lg bg-white px-2.5 py-2 text-sm ring-1 ring-[#e1e7ef]"
+            placeholder="Optional"
+            className="mt-1 block w-full rounded-lg bg-white px-2.5 py-2 text-sm ring-1 ring-[#e1e7ef]"
           />
         </label>
         <button
@@ -476,7 +477,7 @@ export default function LabResultsPage() {
     <PageShell maxWidth="full" className="py-6 sm:py-8">
       <PageHeader
         title="Lab results"
-        description="Results from lab PDFs and lab feeds. Each report is checked by a clinician before it reaches the chart."
+        description="A clinician checks each report before it reaches the chart."
         actions={
           <AskAyahPageButton
             prompt={labsAskPrompt(selected)}
@@ -494,21 +495,25 @@ export default function LabResultsPage() {
           {message}
         </p>
       ) : null}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
         <section className="clinic-panel overflow-hidden">
-          <div className="flex gap-1 border-b border-[var(--glass-edge)] bg-white/35 px-3 py-2">
+          <div className="flex gap-1 border-b border-[var(--glass-edge)] bg-white/40 p-2">
             {TABS.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={clsx(
-                  'rounded-lg px-3 py-1.5 text-xs font-semibold',
-                  tab === item.id ? 'bg-white text-[#1c2731] ring-1 ring-[#e1e7ef]' : 'text-[#65758b] hover:text-[#1c2731]',
+                  'inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold',
+                  tab === item.id ? 'bg-white text-[#1c2731] shadow-sm ring-1 ring-[#e1e7ef]' : 'text-[#65758b] hover:text-[#1c2731]',
                 )}
               >
                 {item.label}
-                {item.id === 'pending_review' && counts.pending ? ` (${counts.pending})` : ''}
+                {item.id === 'pending_review' && counts.pending ? (
+                  <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                    {counts.pending}
+                  </span>
+                ) : null}
               </button>
             ))}
           </div>
@@ -517,11 +522,16 @@ export default function LabResultsPage() {
           ) : error ? (
             <p className="px-5 py-6 text-sm text-[#475569]">{error}</p>
           ) : reports.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-[#475569]">
-              {tab === 'pending_review'
-                ? 'Nothing to review. Read results from a lab PDF on a patient’s documents, or connect a lab below.'
-                : 'No reports here yet.'}
-            </p>
+            <div className="px-5 py-8 text-center">
+              <p className="text-sm font-semibold text-[#1c2731]">
+                {tab === 'pending_review' ? 'Nothing to review' : 'No reports here yet'}
+              </p>
+              <p className="mx-auto mt-1 max-w-[16rem] text-xs leading-relaxed text-[#65758b]">
+                {tab === 'pending_review'
+                  ? 'Read a lab PDF from a patient’s documents, or connect a laboratory.'
+                  : 'Confirmed and rejected reports stay here for the record.'}
+              </p>
+            </div>
           ) : (
             <ul className="divide-y divide-[var(--glass-edge)]">
               {reports.map((report) => (
@@ -530,8 +540,8 @@ export default function LabResultsPage() {
                     type="button"
                     onClick={() => open(report.id)}
                     className={clsx(
-                      'flex w-full items-start justify-between gap-3 px-5 py-3 text-left hover:bg-white/50',
-                      selectedId === report.id && 'bg-white/70',
+                      'flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left hover:bg-white/50',
+                      selectedId === report.id && 'bg-[#eef4f1]',
                     )}
                   >
                     <span className="min-w-0">
@@ -546,31 +556,54 @@ export default function LabResultsPage() {
                       <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
                         {report.abnormal} abnormal
                       </span>
-                    ) : null}
+                    ) : (
+                      <span className="shrink-0 text-xs text-[#94a3b8]">Open</span>
+                    )}
                   </button>
                 </li>
               ))}
             </ul>
           )}
         </section>
-        <section className="clinic-panel px-5 py-5 sm:px-6">
-          {selected ? (
-            <ReportReview
-              key={selected.id}
-              report={selected}
-              onDone={(text) => {
-                setMessage(text);
-                open(null);
-                load();
-              }}
-            />
-          ) : (
-            <p className="text-sm text-[#475569]">Choose a report to review it.</p>
-          )}
-        </section>
+        <div className="space-y-5">
+          <section className="clinic-panel px-5 py-5 sm:px-6">
+            {selected ? (
+              <ReportReview
+                key={selected.id}
+                report={selected}
+                onDone={(text) => {
+                  setMessage(text);
+                  open(null);
+                  load();
+                }}
+              />
+            ) : (
+              <div>
+                <h2 className="text-sm font-semibold text-[#1c2731]">How a result gets onto the chart</h2>
+                <ol className="mt-3 space-y-2.5 text-sm text-[#475569]">
+                  <li className="flex gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eef4f1] text-xs font-semibold text-[#427160]">1</span>
+                    <span>A lab PDF is read from the patient’s documents, or a connected lab sends the report.</span>
+                  </li>
+                  <li className="flex gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eef4f1] text-xs font-semibold text-[#427160]">2</span>
+                    <span>It appears under To review. Match the Patient if the name did not match on its own.</span>
+                  </li>
+                  <li className="flex gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eef4f1] text-xs font-semibold text-[#427160]">3</span>
+                    <span>Check the values, then confirm. Nothing reaches the chart until you do.</span>
+                  </li>
+                </ol>
+              </div>
+            )}
+          </section>
+          {!selected && practiceSession?.practice?.id ? (
+            <Connections practiceId={practiceSession.practice.id} />
+          ) : null}
+        </div>
       </div>
-      {practiceSession?.practice?.id ? (
-        <div className="mt-6">
+      {selected && practiceSession?.practice?.id ? (
+        <div className="mt-5">
           <Connections practiceId={practiceSession.practice.id} />
         </div>
       ) : null}

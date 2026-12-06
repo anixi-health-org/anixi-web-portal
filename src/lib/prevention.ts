@@ -376,7 +376,7 @@ export function validateScreeningForm(
   }
 
   if (Object.keys(errors).length === 0 && Object.keys(results).length === 0) {
-    errors.form = 'Record at least one result, or mark the Warrior as did not attend';
+    errors.form = 'Record at least one result, or mark the Patient as did not attend';
   }
   return { errors, results };
 }

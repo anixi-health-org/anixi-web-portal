@@ -2,6 +2,21 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { ModuleRoute } from './components/clinic/ModuleRoute';
+import {
+  BedsPage,
+  DebtorsPage,
+  DepartmentDashboardPage,
+  Dhis2Page,
+  DischargePage,
+  EmergencyPage,
+  ImmunisationPage,
+  NotifiablePage,
+  PharmacyQueuePage,
+  RegistriesPage,
+  TheatrePage,
+  WardPage,
+} from './pages/clinic/FacilityModulePages';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import ClinicalWorkPage from './pages/ClinicalWorkPage';
 import { Dashboard } from './pages/Dashboard';
@@ -220,7 +235,7 @@ function App() {
             }
           >
             <Route index element={<ClinicAdminDashboard />} />
-            <Route path="ayah" element={<ClinicAyahPage />} />
+            <Route path="ayah" element={<ModuleRoute moduleKey="ayah_clinician"><ClinicAyahPage /></ModuleRoute>} />
             <Route path="handoffs" element={<AyahHandoffsPage />} />
             <Route
               path="team"
@@ -290,11 +305,11 @@ function App() {
               path="queue"
               element={
                 <ClinicPermissionGate requires="manageAppointments">
-                  <ClinicAdminQueuePage />
+                  <ModuleRoute moduleKey="front_desk"><ClinicAdminQueuePage /></ModuleRoute>
                 </ClinicPermissionGate>
               }
             />
-            <Route path="programs" element={<ClinicProgramsHubPage />} />
+            <Route path="programs" element={<ModuleRoute moduleKey="screening"><ClinicProgramsHubPage /></ModuleRoute>} />
             <Route
               path="screenings"
               element={<Navigate to="/clinic/programs?tab=screenings" replace />}
@@ -303,7 +318,7 @@ function App() {
               path="screenings/:eventId"
               element={
                 <ClinicPermissionGate requires="manageAppointments">
-                  <ScreeningDayDetailPage />
+                  <ModuleRoute moduleKey="screening"><ScreeningDayDetailPage /></ModuleRoute>
                 </ClinicPermissionGate>
               }
             />
@@ -311,7 +326,7 @@ function App() {
               path="rooms"
               element={
                 <ClinicPermissionGate requires="manageAppointments">
-                  <ClinicAdminRoomsPage />
+                  <ModuleRoute moduleKey="front_desk"><ClinicAdminRoomsPage /></ModuleRoute>
                 </ClinicPermissionGate>
               }
             />
@@ -335,21 +350,21 @@ function App() {
               path="rooms/:roomId"
               element={
                 <ClinicPermissionGate requires="manageAppointments">
-                  <ClinicRoomDetailPage />
+                  <ModuleRoute moduleKey="front_desk"><ClinicRoomDetailPage /></ModuleRoute>
                 </ClinicPermissionGate>
               }
             />
             <Route path="outcomes" element={<PracticeOutcomesPage />} />
-            <Route path="labs" element={<LabResultsPage />} />
+            <Route path="labs" element={<ModuleRoute moduleKey="lab_orders"><LabResultsPage /></ModuleRoute>} />
             <Route
               path="reports"
               element={
                 <ClinicPermissionGate requires="viewBilling">
-                  <ClinicAdminReportsPage />
+                  <ModuleRoute moduleKey="reports"><ClinicAdminReportsPage /></ModuleRoute>
                 </ClinicPermissionGate>
               }
             />
-            <Route path="nursing" element={<NursingAgenciesPage />} />
+            <Route path="nursing" element={<ModuleRoute moduleKey="nursing_agency"><NursingAgenciesPage /></ModuleRoute>} />
             <Route
               path="audit"
               element={
@@ -363,6 +378,18 @@ function App() {
             <Route path="appointments" element={<Navigate to="/clinic/schedule" replace />} />
             <Route path="calendar" element={<Navigate to="/clinic/schedule" replace />} />
             <Route path="settings/modules" element={<ClinicModulesPage />} />
+            <Route path="debtors" element={<ModuleRoute moduleKey="debtors"><DebtorsPage /></ModuleRoute>} />
+            <Route path="beds" element={<ModuleRoute moduleKey="adt"><BedsPage /></ModuleRoute>} />
+            <Route path="wards" element={<ModuleRoute moduleKey="wards"><WardPage /></ModuleRoute>} />
+            <Route path="emergency" element={<ModuleRoute moduleKey="emergency"><EmergencyPage /></ModuleRoute>} />
+            <Route path="theatre" element={<ModuleRoute moduleKey="theatre"><TheatrePage /></ModuleRoute>} />
+            <Route path="inpatient-pharmacy" element={<ModuleRoute moduleKey="inpatient_pharmacy"><PharmacyQueuePage /></ModuleRoute>} />
+            <Route path="discharge" element={<ModuleRoute moduleKey="discharge"><DischargePage /></ModuleRoute>} />
+            <Route path="departments" element={<ModuleRoute moduleKey="department_dashboards"><DepartmentDashboardPage /></ModuleRoute>} />
+            <Route path="immunisation" element={<ModuleRoute moduleKey="immunisation"><ImmunisationPage /></ModuleRoute>} />
+            <Route path="notifiable" element={<ModuleRoute moduleKey="notifiable"><NotifiablePage /></ModuleRoute>} />
+            <Route path="registries" element={<ModuleRoute moduleKey="registries"><RegistriesPage /></ModuleRoute>} />
+            <Route path="dhis2" element={<ModuleRoute moduleKey="dhis2"><Dhis2Page /></ModuleRoute>} />
             <Route
               path="settings"
               element={
@@ -416,11 +443,11 @@ function App() {
                   <Routes>
                     <Route path="/onboarding" element={<DoctorOnboardingPage />} />
                     <Route path="/account-review" element={<AccountUnderReviewPage />} />
-                    <Route path="/ayah" element={<AyahPage />} />
-                    <Route path="/ayah-handoffs" element={<AyahHandoffsPage />} />
-                    <Route path="/scribe" element={<ScribePage />} />
-                    <Route path="/scribe/templates" element={<ScribeTemplatesPage />} />
-                    <Route path="/scribe/:sessionId" element={<ScribePage />} />
+                    <Route path="/ayah" element={<ModuleRoute moduleKey="ayah_clinician"><AyahPage /></ModuleRoute>} />
+                    <Route path="/ayah-handoffs" element={<Navigate to="/ayah" replace />} />
+                    <Route path="/scribe" element={<ModuleRoute moduleKey="scribe"><ScribePage /></ModuleRoute>} />
+                    <Route path="/scribe/templates" element={<ModuleRoute moduleKey="scribe"><ScribeTemplatesPage /></ModuleRoute>} />
+                    <Route path="/scribe/:sessionId" element={<ModuleRoute moduleKey="scribe"><ScribePage /></ModuleRoute>} />
                     <Route path="/evidence" element={<Navigate to="/dashboard" replace />} />
                     <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="/patient-list" element={<Navigate to="/patients" replace />} />
@@ -440,13 +467,13 @@ function App() {
                     <Route path="/appointments" element={<Navigate to="/patients?tab=appointments" replace />} />
                     <Route path="/appointments/:appointmentId" element={<AppointmentSummary />} />
                     <Route path="/appointments/:appointmentId/post-consult" element={<PostConsultPage />} />
-                    <Route path="/teleconsult/:appointmentId" element={<TeleconsultPage />} />
+                    <Route path="/teleconsult/:appointmentId" element={<ModuleRoute moduleKey="telehealth"><TeleconsultPage /></ModuleRoute>} />
                     <Route path="/medical-records" element={<MedicalRecordsPage />} />
                     <Route path="/analytics" element={<AnalyticsPage />} />
                     <Route path="/outcomes" element={<PracticeOutcomesPage />} />
-                    <Route path="/labs" element={<LabResultsPage />} />
-                    <Route path="/nursing" element={<NursingAgenciesPage />} />
-                    <Route path="/occupational-health" element={<OccupationalHealthPage />} />
+                    <Route path="/labs" element={<ModuleRoute moduleKey="lab_orders"><LabResultsPage /></ModuleRoute>} />
+                    <Route path="/nursing" element={<ModuleRoute moduleKey="nursing_agency"><NursingAgenciesPage /></ModuleRoute>} />
+                    <Route path="/occupational-health" element={<ModuleRoute moduleKey="occupational"><OccupationalHealthPage /></ModuleRoute>} />
                     <Route path="/messages" element={<MessagesPage />} />
                     <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/health-monitor" element={<HealthMonitorPage />} />
@@ -459,6 +486,9 @@ function App() {
                     <Route path="/appointments/:appointmentId/print-docs" element={<PrintDocumentsPage />} />
                     <Route path="/professional-profile" element={<ProfessionalProfile />} />
                     <Route path="/practice-settings" element={<PracticeSettingsPage />} />
+                    <Route path="/modules" element={<ClinicModulesPage />} />
+                    <Route path="/facilities" element={<ClinicFacilitiesPage />} />
+                    <Route path="/audit" element={<ClinicAdminAuditLogPage />} />
                     <Route path="/practice-calendar" element={<PracticeCalendarPage />} />
                     {/* Content was removed from the doctor portal (product decision, Oct 2026). */}
                     <Route path="/content" element={<Navigate to="/dashboard" replace />} />

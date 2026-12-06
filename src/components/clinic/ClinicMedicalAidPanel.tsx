@@ -138,7 +138,7 @@ export const ClinicMedicalAidPanel: React.FC<Props> = ({
           <div>
             <h2 className="text-lg font-semibold text-[#0E2340]">Medical aid at your clinic</h2>
             <p className="mt-1 text-[13px] leading-relaxed text-[#65758b]">
-              Warriors see these schemes when booking. Every doctor on your team uses the same
+              Patients see these schemes when booking. Every doctor on your team uses the same
               list, you set it once here.
             </p>
           </div>

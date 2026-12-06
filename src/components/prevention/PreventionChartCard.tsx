@@ -23,7 +23,7 @@ interface PreventionChartCardProps {
   canRefer: boolean;
 }
 
-/** Chart card: the Warrior's latest health check, screening results and referrals. */
+/** Chart card: the Patient's latest health check, screening results and referrals. */
 export const PreventionChartCard: React.FC<PreventionChartCardProps> = ({
   patientId,
   patientName,
@@ -112,7 +112,7 @@ export const PreventionChartCard: React.FC<PreventionChartCardProps> = ({
                   </div>
                   <p className="mt-1 text-xs text-[#65758b]">
                     10-year risk {healthCheck.findrisc.tenYearRisk}. Completed {formatDate(healthCheck.completedAt)} by
-                    the Warrior.
+                    the Patient.
                   </p>
                   {healthCheck.flags.length > 0 ? (
                     <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Health check flags">

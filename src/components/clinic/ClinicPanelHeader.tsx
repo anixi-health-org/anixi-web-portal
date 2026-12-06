@@ -17,12 +17,12 @@ export function ClinicPanelHeader({
   eyebrow,
   title,
   titleExtra,
-  description,
+  description: _description,
   actions,
   className,
   compact = false,
 }: Props) {
-  if (!eyebrow && !title && !description && !actions) return null;
+  if (!eyebrow && !title && !actions) return null;
 
   return (
     <div
@@ -52,9 +52,6 @@ export function ClinicPanelHeader({
             ) : null}
             {titleExtra}
           </div>
-        ) : null}
-        {description ? (
-          <div className="portal-section-description mt-1">{description}</div>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}

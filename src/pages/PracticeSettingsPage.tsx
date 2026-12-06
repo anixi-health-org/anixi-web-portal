@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Building2,
   CalendarClock,
   CalendarOff,
   ClipboardList,
   FileText,
+  Globe2,
   MapPin,
   Shield,
   Users,
@@ -21,6 +22,8 @@ import { SoftBlocksEditor } from '../components/practice/SoftBlocksEditor';
 import { BookingPoliciesForm } from '../components/practice/BookingPoliciesForm';
 import { PracticePermissionsPanel } from '../components/practice/PracticePermissionsPanel';
 import { PracticeMembersPanel } from '../components/practice/PracticeMembersPanel';
+import { ClinicPublicListingPanel } from '../components/clinic/ClinicPublicListingPanel';
+import { practiceModulesPath } from '../lib/doctorAccess';
 import { PracticeLogoUploader } from '../components/practice/PracticeLogoUploader';
 import { LetterheadSetupBanner } from '../components/invoices/LetterheadSetupBanner';
 import { Toast, SettingsPageSkeleton, CardSkeleton } from '../components/ui';
@@ -31,12 +34,12 @@ import { updatePractice, provisionPracticeForDoctor } from '../services/practice
 import {
   consultTypesFromVisitModes,
   practiceOffersClinicVisits,
-  practiceOffersVideoConsults,
 } from '../lib/consultTypeSettings';
 import type { ConsultType, Doctor, PracticeLocation } from '../types';
 
 type Tab =
   | 'overview'
+  | 'listing'
   | 'availability'
   | 'soft-blocks'
   | 'policies'
@@ -46,6 +49,7 @@ type Tab =
 
 const TAB_CONFIG: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'overview', label: 'Overview', icon: Building2 },
+  { id: 'listing', label: 'Marketplace', icon: Globe2 },
   { id: 'availability', label: 'Availability', icon: CalendarClock },
   { id: 'soft-blocks', label: 'Blocked Time', icon: CalendarOff },
   { id: 'policies', label: 'Booking Rules', icon: ClipboardList },
@@ -133,6 +137,7 @@ const PracticeSettingsPage: React.FC = () => {
 
   const practice = practiceSession?.practice;
   const member = practiceSession?.member;
+  const modulesHref = practiceModulesPath(practiceSession);
 
   useEffect(() => {
     if (!toast.visible) return;
@@ -301,18 +306,18 @@ const PracticeSettingsPage: React.FC = () => {
   };
 
   const offersClinic = practiceOffersClinicVisits(consultTypesDraft);
-  const offersVideo = practiceOffersVideoConsults(consultTypesDraft);
+  const telemedicineOn = (practice.enabledModules ?? []).includes('telehealth');
 
-  const handleSaveVisitModes = async (clinic: boolean, video: boolean) => {
-    if (!clinic && !video) {
+  const handleSaveVisitModes = async (clinic: boolean) => {
+    if (!clinic && !telemedicineOn) {
       setToast({
         visible: true,
-        message: 'Keep at least one visit type so patients can book.',
+        message: 'Keep clinic visits on, or turn on Telemedicine under Modules.',
         type: 'error',
       });
       return;
     }
-    const next = consultTypesFromVisitModes(clinic, video);
+    const next = consultTypesFromVisitModes(clinic, telemedicineOn);
     setSavingVisitModes(true);
     setConsultTypesDraft(next);
     try {
@@ -351,7 +356,7 @@ const PracticeSettingsPage: React.FC = () => {
       <div className="mb-5">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-[22px] font-bold tracking-tight text-[#0E2340]">
-            {isClinicEmployedClinician ? 'My schedule' : 'Practice settings'}
+            {isClinicEmployedClinician ? 'My schedule' : 'Clinic settings'}
           </h1>
           <span
             className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -429,7 +434,7 @@ const PracticeSettingsPage: React.FC = () => {
                 <div className="mb-4">
                   <h2 className="text-base font-semibold text-[#0E2340]">How patients see you</h2>
                   <p className="mt-1 text-[13px] text-[#65758b]">
-                    Offer clinic visits, video consults, or both. Patients pick one when they book.
+                    Clinic visits are booked in person. Video consultations are turned on under Modules.
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -439,16 +444,37 @@ const PracticeSettingsPage: React.FC = () => {
                     description="In-person appointments at your practice."
                     enabled={offersClinic}
                     disabled={!isOwner || savingVisitModes}
-                    onToggle={() => void handleSaveVisitModes(!offersClinic, offersVideo)}
+                    onToggle={() => void handleSaveVisitModes(!offersClinic)}
                   />
-                  <VisitModeCard
-                    icon={Video}
-                    title="Video consultation"
-                    description="Remote video appointments with patients."
-                    enabled={offersVideo}
-                    disabled={!isOwner || savingVisitModes}
-                    onToggle={() => void handleSaveVisitModes(offersClinic, !offersVideo)}
-                  />
+                  <Link
+                    to={modulesHref}
+                    className={`rounded-2xl border p-4 text-left transition ${
+                      telemedicineOn
+                        ? 'border-anixi-green bg-[#eef6f2] shadow-sm'
+                        : 'border-[#e1e7ef] bg-[#f8fafc] hover:border-anixi-green/40'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <span
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
+                          telemedicineOn ? 'bg-anixi-green text-white' : 'bg-white text-[#65758b]'
+                        }`}
+                      >
+                        <Video className="h-5 w-5" />
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          telemedicineOn ? 'bg-anixi-green text-white' : 'bg-white text-[#8FA0B6]'
+                        }`}
+                      >
+                        {telemedicineOn ? 'On in Modules' : 'Off'}
+                      </span>
+                    </div>
+                    <p className="mt-3 text-sm font-semibold text-[#0E2340]">Video consultation</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-[#65758b]">
+                      Turn Telemedicine on or off under Modules. Appointment length stays on Doctor schedules.
+                    </p>
+                  </Link>
                 </div>
               </section>
 
@@ -610,7 +636,7 @@ const PracticeSettingsPage: React.FC = () => {
                         className="h-10 rounded-lg border border-[#e1e7ef] bg-white px-3 text-sm outline-none focus:border-anixi-green"
                       >
                         <option value="clinic">Clinic visit</option>
-                        <option value="virtual">Video consultation</option>
+                        {telemedicineOn ? <option value="virtual">Video consultation</option> : null}
                       </select>
                       <input
                         value={newLocAddress}
@@ -677,6 +703,16 @@ const PracticeSettingsPage: React.FC = () => {
               ) : null}
             </div>
           )}
+
+          {activeTab === 'listing' && practice ? (
+            <ClinicPublicListingPanel
+              practice={practice}
+              canEdit={isOwner}
+              onSaved={() => refreshPracticeSession()}
+              onToast={(message, type) => setToast({ visible: true, message, type })}
+              onOpenMedicalAid={() => selectTab('overview')}
+            />
+          ) : null}
 
           {activeTab === 'availability' &&
             (isClinicEmployedClinician || isOwner || can('manageAppointments') ? (

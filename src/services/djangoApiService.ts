@@ -574,10 +574,15 @@ export type PracticeOutcomeRecord = {
 };
 
 /** The practice's blood pressure outcome record, month by month (counted on the server). */
-export async function djangoGetPracticeOutcomes(months = 12): Promise<PracticeOutcomeRecord> {
+export async function djangoGetPracticeOutcomes(
+  months = 12,
+  practiceId?: string,
+): Promise<PracticeOutcomeRecord> {
   if (!enabled()) throw new Error('Django API not configured');
   const headers = await authHeaders();
-  const res = await fetch(`${API_BASE}/api/v1/clinical/outcomes/?months=${months}`, { headers });
+  const params = new URLSearchParams({ months: String(months) });
+  if (practiceId) params.set('practiceId', practiceId);
+  const res = await fetch(`${API_BASE}/api/v1/clinical/outcomes/?${params}`, { headers });
   return djangoJson<PracticeOutcomeRecord>(res);
 }
 
@@ -653,7 +658,7 @@ export const djangoConfirmLabReport = (
 export const djangoRejectLabReport = (id: string, note = '') =>
   labsRequest<LabReport>(`reports/${id}/reject/`, { method: 'POST', body: JSON.stringify({ note }) });
 
-/** Read results out of a lab PDF already in the Warrior's documents. */
+/** Read results out of a lab PDF already in the Patient's documents. */
 export const djangoLabReportFromDocument = (documentId: string) =>
   labsRequest<LabReport>('reports/from-document/', { method: 'POST', body: JSON.stringify({ documentId }) });
 
@@ -1992,7 +1997,7 @@ export async function djangoRotateClinicCode(practiceId: string): Promise<{ clin
 export type DjangoPracticePatient = {
   patientId: string;
   displayName: string;
-  /** Warrior app avatar (community profile), when set by the patient. */
+  /** Patient app avatar (community profile), when set by the patient. */
   profileImageUrl?: string | null;
   email: string;
   phoneNumber?: string;

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
 import { PageShell } from '../components/page-layout';
-import { useNavigateWithFallback } from '../hooks/useNavigateWithFallback';
 import { useAuth } from '../hooks/useAuth';
 import { usesClinicAdminPortal } from '../lib/doctorAccess';
 import { isDjangoAuthOnly } from '../lib/runtimeConfig';
@@ -15,7 +14,6 @@ const DeleteAccount: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const { user, practiceSession } = useAuth();
   const isClinicAdmin = usesClinicAdminPortal(practiceSession);
-  const { navigateBack } = useNavigateWithFallback();
   const navigate = useNavigate();
   const homePath = isClinicAdmin
     ? '/clinic'
@@ -84,7 +82,7 @@ const DeleteAccount: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigateBack(homePath)}
+              onClick={() => navigate(homePath)}
               className="inline-flex h-10 items-center justify-center rounded-xl border border-[#e1e7ef] bg-white px-5 text-sm font-semibold text-[#344256] transition hover:border-anixi-green/40 hover:text-anixi-green"
             >
               Cancel

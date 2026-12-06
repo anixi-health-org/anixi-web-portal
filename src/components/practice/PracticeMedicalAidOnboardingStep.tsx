@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import type { Practice } from '../../types';
 import { djangoPutPracticeAcceptedSchemes } from '../../services/djangoApiService';
 import { updatePractice } from '../../services/practiceSettingsService';
+import { OnboardingStepActions } from '../onboarding/OnboardingShell';
 import { AcceptedMedicalSchemesEditor } from './AcceptedMedicalSchemesEditor';
 
 type Props = {
@@ -93,7 +94,7 @@ export const PracticeMedicalAidOnboardingStep: React.FC<Props> = ({
         <div className="border-b border-[#eef2f6] bg-[#fafcfb] px-5 py-4 sm:px-6">
           <p className="text-sm font-semibold text-[#344256]">Medical aid schemes</p>
           <p className="mt-1 text-xs text-[#65758b]">
-            Warriors and doctors at your clinic use this list for booking and claims. Individual
+            Patients and doctors at your clinic use this list for booking and claims. Individual
             doctors inherit these schemes automatically.
           </p>
         </div>
@@ -134,7 +135,7 @@ export const PracticeMedicalAidOnboardingStep: React.FC<Props> = ({
         </p>
       ) : null}
 
-      <div className="flex justify-end">
+      <OnboardingStepActions>
         <button
           type="button"
           disabled={saving}
@@ -150,7 +151,7 @@ export const PracticeMedicalAidOnboardingStep: React.FC<Props> = ({
             'Save & invite doctors'
           )}
         </button>
-      </div>
+      </OnboardingStepActions>
     </div>
   );
 };

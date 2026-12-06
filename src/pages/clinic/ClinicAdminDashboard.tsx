@@ -22,7 +22,23 @@ import {
   type PracticeDashboardStats,
 } from '../../services/practiceDashboardService';
 import { PageLoadingState, StatCardsSkeleton, Skeleton } from '../../components/ui';
-import { glassPanelInteractive, portalStatGrid } from '../../lib/portalGlass';
+import { portalStatGrid } from '../../lib/portalGlass';
+
+const cardLift =
+  'border border-white/80 shadow-[0_10px_28px_rgba(28,39,49,0.07)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(28,39,49,0.11)]';
+
+const metricSurfaces = [
+  'bg-gradient-to-br from-white via-[#f4faf6] to-[#e3f2ea]',
+  'bg-gradient-to-br from-white via-[#fbf8f2] to-[#f3ead4]',
+  'bg-gradient-to-br from-white via-[#f4f8fb] to-[#e3eef6]',
+  'bg-gradient-to-br from-white via-[#f8f5f6] to-[#f3e4ea]',
+];
+
+const actionSurfaces = [
+  'bg-gradient-to-br from-white via-[#f3faf6] to-[#e7f3ec]',
+  'bg-gradient-to-br from-white via-[#f7f5fb] to-[#ebe6f4]',
+  'bg-gradient-to-br from-white via-[#f4f8fb] to-[#e5f0f6]',
+];
 
 type QuickLink = {
   to: string;
@@ -177,11 +193,13 @@ export const ClinicAdminDashboard: React.FC = () => {
     },
   ].filter(Boolean) as QuickLink[];
 
+  const modules = practiceSession?.practice?.enabledModules;
+  const moduleOn = (key: string) => !modules || modules.includes(key);
   const shortcuts: ShortcutLink[] = [
-    canSeeSchedule && { to: '/clinic/queue', icon: QueueListIcon, label: 'Front desk' },
-    canSeeBilling && { to: '/clinic/reports', icon: ChartBarIcon, label: 'Reports' },
+    canSeeSchedule && moduleOn('front_desk') && { to: '/clinic/queue', icon: QueueListIcon, label: 'Front desk' },
+    canSeeBilling && moduleOn('reports') && { to: '/clinic/reports', icon: ChartBarIcon, label: 'Reports' },
     canSeeBilling && { to: '/clinic/billing', icon: BanknotesIcon, label: 'Invoices & claims' },
-    { to: '/clinic/programs', icon: BeakerIcon, label: 'Screening & programs' },
+    moduleOn('screening') && { to: '/clinic/programs', icon: BeakerIcon, label: 'Screening & programs' },
   ].filter(Boolean) as ShortcutLink[];
 
   const panelShell = 'clinic-panel overflow-hidden';
@@ -209,8 +227,7 @@ export const ClinicAdminDashboard: React.FC = () => {
               Overview
             </p>
             <p className="mt-1 text-sm font-medium text-[#344256] sm:text-base">
-              Welcome back, <span className="font-medium text-[#344256]">{firstName}</span>. Here&apos;s
-              what&apos;s happening at your clinic today.
+              Welcome back, <span className="font-medium text-[#344256]">{firstName}</span>.
             </p>
           </div>
 
@@ -224,13 +241,14 @@ export const ClinicAdminDashboard: React.FC = () => {
                 Clinic pulse & diary
               </p>
               <div className={portalStatGrid}>
-                {allMetricCards.map(({ label, value, hint, accent }) => (
+                {allMetricCards.map(({ label, value, hint, accent }, index) => (
                   <ReportMetricCard
                     key={label}
                     label={label}
                     value={value.toLocaleString()}
                     hint={hint}
                     accent={accent}
+                    className={clsx(cardLift, metricSurfaces[index % metricSurfaces.length])}
                   />
                 ))}
               </div>
@@ -242,13 +260,14 @@ export const ClinicAdminDashboard: React.FC = () => {
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
                 Quick actions
               </p>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {quickLinks.map(({ to, icon: Icon, title, description, cta }) => (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {quickLinks.map(({ to, icon: Icon, title, description, cta }, index) => (
                   <Link
                     key={to}
                     to={to}
                     className={clsx(
-                      glassPanelInteractive,
+                      cardLift,
+                      actionSurfaces[index % actionSurfaces.length],
                       'group flex items-center gap-2.5 rounded-xl p-3',
                     )}
                   >
@@ -257,7 +276,6 @@ export const ClinicAdminDashboard: React.FC = () => {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-[#344256]">{title}</p>
-                      <p className="truncate text-xs text-[#65758b]">{description}</p>
                       <span className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-semibold text-anixi-green">
                         {cta}
                         <ArrowRightIcon className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
@@ -274,13 +292,14 @@ export const ClinicAdminDashboard: React.FC = () => {
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#65758b]">
                 Shortcuts
               </p>
-              <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                {shortcuts.map(({ to, icon: Icon, label }) => (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {shortcuts.map(({ to, icon: Icon, label }, index) => (
                   <Link
                     key={to + label}
                     to={to}
                     className={clsx(
-                      glassPanelInteractive,
+                      cardLift,
+                      metricSurfaces[index % metricSurfaces.length],
                       'flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-[#344256]',
                     )}
                   >
@@ -294,7 +313,7 @@ export const ClinicAdminDashboard: React.FC = () => {
           ) : null}
 
           {pendingInvites > 0 && canSeeTeam ? (
-            <div className="shrink-0 border-t border-[var(--glass-edge)] bg-amber-50/85 px-5 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-6">
+            <div className="shrink-0 border-t border-amber-100/80 bg-gradient-to-r from-amber-50 via-[#fff8ee] to-white px-5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-6">
               <p className="text-sm text-amber-950">
                 <span className="font-semibold">
                   {pendingInvites} pending invite{pendingInvites === 1 ? '' : 's'}

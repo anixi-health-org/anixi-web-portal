@@ -11,7 +11,7 @@ interface PageHeaderProps {
 
 export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
-  description,
+  description: _description,
   actions,
   badge,
   className,
@@ -27,7 +27,6 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         <h2 className="portal-page-title">{title}</h2>
         {badge}
       </div>
-      {description && <p className="portal-page-description">{description}</p>}
     </div>
     {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
   </div>

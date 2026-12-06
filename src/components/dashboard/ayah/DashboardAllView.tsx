@@ -108,9 +108,6 @@ function BoardOverviewCard({
               </span>
             ) : null}
           </div>
-          {board.subtitle ? (
-            <p className="mt-0.5 text-xs leading-snug text-[#65758b]">{board.subtitle}</p>
-          ) : null}
         </div>
 
         {stats.length > 0 ? (

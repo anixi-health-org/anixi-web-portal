@@ -129,7 +129,8 @@ export const BookableBlocksEditor: React.FC<Props> = ({
   doctorId: doctorIdProp,
   readOnly = false,
 }) => {
-  const { user } = useAuth();
+  const { user, practiceSession } = useAuth();
+  const telemedicineOn = (practiceSession?.practice?.enabledModules ?? []).includes('telehealth');
   const doctorId = doctorIdProp || user?.id || '';
   // Admins edit other doctors' hours from the team page; don't call those "your" hours.
   const editingOwnSchedule = !doctorIdProp || doctorIdProp === user?.id;
@@ -682,12 +683,11 @@ export const BookableBlocksEditor: React.FC<Props> = ({
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {PREVIEW_MODES.map((mode) => {
-                  const setting = typeSettings.find(
-                    (s) =>
-                      s.enabled &&
-                      (mode.id === 'video'
-                        ? s.type === VIDEO_CONSULT_TYPE
-                        : s.type === 'follow-up' || s.type === 'initial'),
+                  if (mode.id === 'video' && !telemedicineOn) return null;
+                  const setting = typeSettings.find((s) =>
+                    mode.id === 'video'
+                      ? s.type === VIDEO_CONSULT_TYPE
+                      : s.enabled && (s.type === 'follow-up' || s.type === 'initial'),
                   );
                   if (!setting) return null;
                   const previewType =

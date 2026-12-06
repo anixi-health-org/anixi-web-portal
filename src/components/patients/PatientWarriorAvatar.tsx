@@ -65,7 +65,7 @@ export const PatientWarriorAvatar: React.FC<Props> = ({
       {showWarriorBadge && resolvedSrc ? (
         <span
           className={`absolute inline-flex items-center justify-center rounded-full border-2 border-white bg-[#0E2340] text-white ${dims.badge}`}
-          title="Photo from Warrior app"
+          title="Photo from Patient app"
         >
           <DevicePhoneMobileIcon className="h-3 w-3" />
         </span>

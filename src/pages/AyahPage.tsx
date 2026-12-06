@@ -1,9 +1,10 @@
 import type { AyahResponse } from '../lib/ayahResponse';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AyahCommandBoard } from '../components/ayah/AyahCommandBoard';
 import { AyahWorkspace, type AyahFileUpload } from '../components/ayah/AyahWorkspace';
+import { pinAyahThread } from '../components/ayah/pinAyahThread';
 import { useAyahChat } from '../context/AyahChatContext';
 import { useAskAnixi } from '../context/AskAnixiContext';
 import { useAuth } from '../hooks/useAuth';
@@ -187,14 +188,15 @@ export const AyahPage: React.FC = () => {
   const greetingName = practiceMemberGreetingLabel(memberDisplayName, roles);
   const greeting = getTimeGreeting(new Date(), practiceTimezone);
 
-  const scrollToBottom = () => {
-    requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({
-        top: scrollRef.current.scrollHeight,
-        behavior: 'smooth',
-      });
-    });
-  };
+  useLayoutEffect(() => {
+    const node = scrollRef.current;
+    if (!node || !hydrated) return;
+    const lastUser = [...messages].reverse().find((message) => message.role === 'user');
+    const pin = () => pinAyahThread(node, streaming ? undefined : lastUser?.id);
+    pin();
+    const frame = requestAnimationFrame(pin);
+    return () => cancelAnimationFrame(frame);
+  }, [messages, streaming, hydrated]);
 
   const loadDrafts = useCallback(async () => {
     try {
@@ -213,8 +215,6 @@ export const AyahPage: React.FC = () => {
     setAIDisclaimerAccepted(true);
     setShowAIDisclaimer(false);
   };
-
-  useEffect(scrollToBottom, [messages, streaming]);
 
   const sendMessage = useCallback(
     async (

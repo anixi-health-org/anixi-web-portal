@@ -81,7 +81,6 @@ export const DashboardStatsCard: React.FC<DashboardStatsCardProps> = ({
           {icon}
         </div>
         <div className="min-w-0">
-          {description && <p className="mb-0.5 font-sans text-xs text-gray-500">{description}</p>}
           <p className={clsx('font-sans text-2xl font-semibold tabular-nums leading-none', styles.value)}>
             {value}
           </p>

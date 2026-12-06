@@ -4,6 +4,8 @@ import { ClaimsPageSkeleton } from '../../components/ui';
 import { AskAyahPageButton } from '../../components/ayah/AskAyahPageButton';
 import { claimAskPrompt } from '../../lib/ayahPagePrompts';
 import { useAuth } from '../../hooks/AuthContext';
+import { djangoAccessToken } from '../../services/djangoApiService';
+import { switchStatusLabel } from '../../lib/claimSwitch';
 import { usePermissions } from '../../hooks/usePermissions';
 import { COMMON_ICD10_CODES } from '../../lib/southAfrica';
 import {
@@ -54,6 +56,9 @@ export const ClinicAdminClaimsPage: React.FC<Props> = ({ embedded = false }) => 
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<ClaimForm>(emptyForm);
   const [editingClaimId, setEditingClaimId] = useState<string | null>(null);
+  const [switchState, setSwitchState] = useState<{ connected?: boolean; status?: string; lastError?: string } | null>(null);
+
+  const API_BASE = (process.env.REACT_APP_ANIXI_API_URL || '').replace(/\/$/, '');
 
   const canManage = can('viewBilling');
 
@@ -80,6 +85,48 @@ export const ClinicAdminClaimsPage: React.FC<Props> = ({ embedded = false }) => 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!practice?.id || !API_BASE) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const token = await djangoAccessToken();
+        const res = await fetch(`${API_BASE}/api/v1/facility/${practice.id}/modules/`, {
+          headers: { Authorization: `Bearer ${token}`, 'X-Client': 'doctor-web' },
+        });
+        const json = await res.json();
+        const claimsModule = (json.data?.modules || []).find((item: { key: string }) => item.key === 'claims');
+        if (!cancelled) setSwitchState(claimsModule?.settings || { status: 'not_connected', connected: false });
+      } catch {
+        if (!cancelled) setSwitchState(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [API_BASE, practice?.id]);
+
+  const sendElectronically = async (claim: MedicalAidClaim) => {
+    if (!practice?.id || !switchState?.connected) return;
+    setError(null);
+    try {
+      const token = await djangoAccessToken();
+      const res = await fetch(`${API_BASE}/api/v1/facility/${practice.id}/claims/switch/`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'X-Client': 'doctor-web' },
+        body: JSON.stringify({ claimId: claim.id }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        setError(json.error || 'The switch did not accept this claim.');
+        return;
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The switch did not accept this claim.');
+    }
+  };
 
   const claimByInvoice = useMemo(() => {
     const map = new Map<string, MedicalAidClaim>();
@@ -183,6 +230,13 @@ export const ClinicAdminClaimsPage: React.FC<Props> = ({ embedded = false }) => 
         <ClaimsPageSkeleton />
       ) : (
         <div className={embedded ? 'space-y-8' : 'mt-8 space-y-8'}>
+          {switchState ? (
+            <p className="rounded-xl border border-[#e1e7ef] bg-white px-4 py-3 text-sm text-[#344256]">
+              Electronic switch: {switchStatusLabel(switchState.status || 'not_connected')}
+              {switchState.lastError ? `. ${switchState.lastError}` : '. Export a CSV pack until a switch is connected.'}
+            </p>
+          ) : null}
+
           {error ? (
             <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
@@ -327,7 +381,12 @@ export const ClinicAdminClaimsPage: React.FC<Props> = ({ embedded = false }) => 
                         <td className="px-4 py-3 text-xs">
                           {(claim.diagnosisCodes || []).join(', ') || '-'}
                         </td>
-                        <td className="px-4 py-3 capitalize">{claim.status.replace('_', ' ')}</td>
+                        <td className="px-4 py-3 capitalize">
+                          {claim.status.replace('_', ' ')}
+                          {(claim.switchMessages || [])[0]?.detail ? (
+                            <span className="mt-1 block text-xs normal-case text-[#65758b]">{claim.switchMessages?.[0]?.detail}</span>
+                          ) : null}
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -353,6 +412,15 @@ export const ClinicAdminClaimsPage: React.FC<Props> = ({ embedded = false }) => 
                                 >
                                   Mark submitted
                                 </button>
+                                {switchState?.connected ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => void sendElectronically(claim)}
+                                    className="rounded-lg bg-[#1a4d4d] px-3 py-1 text-xs font-semibold text-white"
+                                  >
+                                    Send electronically
+                                  </button>
+                                ) : null}
                               </>
                             ) : null}
                           </div>

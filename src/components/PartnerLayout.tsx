@@ -313,7 +313,7 @@ export const PartnerLayout: React.FC = () => {
           {sidebarNav()}
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col md:pl-64">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:pl-64">
           <header className="sticky top-0 z-30 border-b border-[#dfe6e1] bg-white shadow-sm shadow-[#1a4d4d]/5">
             <div className="flex h-[4.25rem] items-center gap-4 px-4 sm:px-6 lg:px-8">
               <button
@@ -375,7 +375,7 @@ export const PartnerLayout: React.FC = () => {
             </div>
           )}
 
-          <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+          <main className="relative z-10 min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain pb-8">
             <Outlet />
           </main>
         </div>

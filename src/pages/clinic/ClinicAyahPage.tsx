@@ -1,7 +1,8 @@
 import type { AyahResponse } from '../../lib/ayahResponse';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { AyahWorkspace, type AyahFileUpload } from '../../components/ayah/AyahWorkspace';
+import { pinAyahThread } from '../../components/ayah/pinAyahThread';
 import { ClinicAyahCommandBoard } from '../../components/clinic/ClinicAyahCommandBoard';
 import { useAskAnixi } from '../../context/AskAnixiContext';
 import { useAuth } from '../../hooks/AuthContext';
@@ -223,16 +224,15 @@ export default function ClinicAyahPage() {
     contextRef.current = next;
   }, [practiceSession?.practice?.id, setContext]);
 
-  const scrollToBottom = () => {
-    requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({
-        top: scrollRef.current.scrollHeight,
-        behavior: 'smooth',
-      });
-    });
-  };
-
-  useEffect(scrollToBottom, [messages, streaming]);
+  useLayoutEffect(() => {
+    const node = scrollRef.current;
+    if (!node || !hydrated) return;
+    const lastUser = [...messages].reverse().find((message) => message.role === 'user');
+    const pin = () => pinAyahThread(node, streaming ? undefined : lastUser?.id);
+    pin();
+    const frame = requestAnimationFrame(pin);
+    return () => cancelAnimationFrame(frame);
+  }, [messages, streaming, hydrated]);
 
   const handleAcceptAIDisclaimer = () => {
     localStorage.setItem('ayah_clinic_ai_disclaimer_accepted', 'true');

@@ -56,7 +56,6 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({ selectedRole, onSele
               <Icon className="h-7 w-7" strokeWidth={1.75} />
             </div>
             <span className="text-base font-semibold text-gray-900">{label}</span>
-            <span className="mt-1.5 text-sm leading-snug text-gray-500">{description}</span>
           </button>
         );
       })}

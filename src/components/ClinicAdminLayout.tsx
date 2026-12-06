@@ -5,6 +5,7 @@ import {
   BanknotesIcon,
   ArrowTrendingUpIcon,
   ChartBarIcon,
+  ChevronDownIcon,
   Cog6ToothIcon,
   DocumentTextIcon,
   HomeIcon,
@@ -16,7 +17,6 @@ import {
   XMarkIcon,
   BuildingOffice2Icon,
   MapPinIcon,
-  DocumentDuplicateIcon,
 } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 import React from 'react';
@@ -50,6 +50,7 @@ type NavItem = {
     | 'viewBilling'
     | 'manageContent';
   module?: string;
+  comingSoon?: boolean;
 };
 
 const NAV_SECTION_LABELS: Record<NavSectionId, string> = {
@@ -64,8 +65,7 @@ const NAV_SECTION_ORDER: NavSectionId[] = ['today', 'care', 'business', 'admin']
 /** Daily workflow first, then roster/AI, billing/analytics, compliance last. */
 const mainNav: NavItem[] = [
   { section: 'today', name: 'Overview', href: '/clinic', icon: HomeIcon },
-  { section: 'today', name: 'Ayah', href: '/clinic/ayah', icon: SparklesIcon },
-  { section: 'today', name: 'Handoffs', href: '/clinic/handoffs', icon: LifebuoyIcon },
+  { section: 'today', name: 'Ayah', href: '/clinic/ayah', icon: SparklesIcon, module: 'ayah_clinician' },
   {
     section: 'today',
     name: 'Schedule & Appointments',
@@ -79,6 +79,7 @@ const mainNav: NavItem[] = [
     href: '/clinic/queue',
     icon: QueueListIcon,
     requires: 'manageAppointments',
+    module: 'front_desk',
   },
   {
     section: 'today',
@@ -86,6 +87,7 @@ const mainNav: NavItem[] = [
     href: '/clinic/rooms',
     icon: BuildingOffice2Icon,
     requires: 'manageAppointments',
+    module: 'front_desk',
   },
   {
     section: 'care',
@@ -96,17 +98,10 @@ const mainNav: NavItem[] = [
   },
   {
     section: 'care',
-    name: 'Duplicates',
-    href: '/clinic/duplicates',
-    icon: DocumentDuplicateIcon,
-    requires: 'managePatients',
-  },
-  {
-    section: 'care',
-    name: 'Nursing',
-    href: '/clinic/nursing',
+    name: 'Team & doctors',
+    href: '/clinic/team',
     icon: UserGroupIcon,
-    module: 'nursing_agency',
+    requires: 'manageMembers',
   },
   {
     section: 'care',
@@ -114,6 +109,7 @@ const mainNav: NavItem[] = [
     href: '/clinic/labs',
     icon: BeakerIcon,
     module: 'lab_orders',
+    comingSoon: true,
   },
   {
     section: 'care',
@@ -127,13 +123,6 @@ const mainNav: NavItem[] = [
     href: '/clinic/programs',
     icon: BeakerIcon,
     module: 'screening',
-  },
-  {
-    section: 'care',
-    name: 'Team & doctors',
-    href: '/clinic/team',
-    icon: UserGroupIcon,
-    requires: 'manageMembers',
   },
   {
     section: 'business',
@@ -150,6 +139,25 @@ const mainNav: NavItem[] = [
     requires: 'viewBilling',
     module: 'reports',
   },
+  {
+    section: 'business',
+    name: 'Debtors',
+    href: '/clinic/debtors',
+    icon: BanknotesIcon,
+    requires: 'viewBilling',
+    module: 'debtors',
+  },
+  { section: 'care', name: 'Beds', href: '/clinic/beds', icon: BuildingOffice2Icon, module: 'adt' },
+  { section: 'care', name: 'Wards', href: '/clinic/wards', icon: QueueListIcon, module: 'wards' },
+  { section: 'care', name: 'Emergency', href: '/clinic/emergency', icon: QueueListIcon, module: 'emergency' },
+  { section: 'care', name: 'Theatre', href: '/clinic/theatre', icon: DocumentTextIcon, module: 'theatre' },
+  { section: 'care', name: 'Ward pharmacy', href: '/clinic/inpatient-pharmacy', icon: BeakerIcon, module: 'inpatient_pharmacy' },
+  { section: 'care', name: 'Discharge', href: '/clinic/discharge', icon: DocumentTextIcon, module: 'discharge' },
+  { section: 'business', name: 'Departments', href: '/clinic/departments', icon: ChartBarIcon, module: 'department_dashboards' },
+  { section: 'care', name: 'Immunisation', href: '/clinic/immunisation', icon: BeakerIcon, module: 'immunisation' },
+  { section: 'care', name: 'Notifiable', href: '/clinic/notifiable', icon: DocumentTextIcon, module: 'notifiable' },
+  { section: 'care', name: 'Registries', href: '/clinic/registries', icon: UsersIcon, module: 'registries' },
+  { section: 'business', name: 'DHIS2', href: '/clinic/dhis2', icon: ChartBarIcon, module: 'dhis2' },
   {
     section: 'admin',
     name: 'Facilities',
@@ -191,10 +199,12 @@ function NavLink({
   item,
   isActive,
   onNavigate,
+  nested,
 }: {
   item: NavItem;
   isActive: (path: string) => boolean;
   onNavigate?: () => void;
+  nested?: boolean;
 }) {
   const Icon = item.icon;
   const active = isActive(item.href);
@@ -204,7 +214,8 @@ function NavLink({
       to={item.href}
       onClick={onNavigate}
       className={clsx(
-        'group flex w-full items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-[14px] font-medium leading-snug transition-all duration-200',
+        'group flex w-full items-center gap-3 rounded-[10px] text-[14px] font-medium leading-snug transition-all duration-200',
+        nested ? 'px-3 py-2' : 'px-3.5 py-2.5',
         active
           ? 'portal-nav-active text-white'
           : 'text-white/90 hover:bg-white/15 hover:text-white hover:shadow-sm'
@@ -216,10 +227,64 @@ function NavLink({
           active ? 'text-white' : 'text-white/80 group-hover:text-white'
         )}
       />
-      <span className="line-clamp-2 min-w-0 leading-snug" title={item.name}>
+      <span className="min-w-0 flex-1 truncate leading-snug" title={item.name}>
         {item.name}
       </span>
+      {item.comingSoon ? (
+        <span
+          className={clsx(
+            'shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold leading-none tracking-wide',
+            active ? 'bg-white/25 text-white' : 'bg-white/15 text-white/80'
+          )}
+        >
+          Coming soon
+        </span>
+      ) : null}
     </Link>
+  );
+}
+
+function NavMenu({
+  label,
+  items,
+  open,
+  onToggle,
+  isActive,
+  onNavigate,
+}: {
+  label: string;
+  items: NavItem[];
+  open: boolean;
+  onToggle: () => void;
+  isActive: (path: string) => boolean;
+  onNavigate?: () => void;
+}) {
+  const childActive = items.some((item) => isActive(item.href));
+
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className={clsx(
+          'flex w-full items-center gap-2 rounded-[10px] px-3.5 py-2 text-left transition-colors',
+          childActive ? 'text-white' : 'text-white/55 hover:bg-white/10 hover:text-white/80',
+        )}
+      >
+        <span className="min-w-0 flex-1 text-[10px] font-semibold uppercase tracking-wider">{label}</span>
+        <ChevronDownIcon
+          className={clsx('h-3.5 w-3.5 shrink-0 transition-transform duration-200', open && 'rotate-180')}
+        />
+      </button>
+      {open ? (
+        <div className="mt-0.5 space-y-0.5 border-l border-white/15 ml-[1.15rem] pl-1.5">
+          {items.map((item) => (
+            <NavLink key={item.href} item={item} isActive={isActive} onNavigate={onNavigate} nested />
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -234,6 +299,7 @@ const ClinicAdminShell: React.FC = () => {
   const { can, isOwner, isPracticeManager, roles } = usePermissions();
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+  const [openMenus, setOpenMenus] = React.useState<Partial<Record<NavSectionId, boolean>>>({});
 
   const enabledModules = practiceSession?.practice?.enabledModules;
   const visibleNav = React.useMemo(
@@ -274,23 +340,28 @@ const ClinicAdminShell: React.FC = () => {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
-  const isActive = (path: string) => {
-    if (path === '/clinic') {
-      return location.pathname === '/clinic';
-    }
-    if (path === '/clinic/programs') {
+  const pathMatches = (href: string) => {
+    if (href === '/clinic') return location.pathname === '/clinic';
+    if (href === '/clinic/programs') {
       return (
         location.pathname === '/clinic/programs' ||
         location.pathname.startsWith('/clinic/screenings/')
       );
     }
-    if (path === '/clinic/billing') {
+    if (href === '/clinic/billing') {
       return (
         location.pathname === '/clinic/billing' ||
         location.pathname.startsWith('/clinic/invoices/')
       );
     }
-    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+    return location.pathname === href || location.pathname.startsWith(`${href}/`);
+  };
+
+  const isActive = (path: string) => {
+    if (!pathMatches(path)) return false;
+    const hrefs = [...visibleNav.map((item) => item.href), supportNav.href];
+    const winner = hrefs.filter(pathMatches).sort((a, b) => b.length - a.length)[0];
+    return winner === path;
   };
 
   const closeMobile = () => setMobileNavOpen(false);
@@ -329,23 +400,30 @@ const ClinicAdminShell: React.FC = () => {
 
   const sidebarNav = (onNavigate?: () => void) => (
     <nav className="flex flex-1 flex-col overflow-hidden px-3 pb-5 pt-2">
-      <div className="portal-sidebar-scroll flex-1 space-y-4">
-        {navBySection.map((block) => (
-          <div key={block.section}>
-            {block.label ? (
-              <p className="mb-1.5 px-3.5 text-[10px] font-semibold uppercase tracking-wider text-white/50">
-                {block.label}
-              </p>
-            ) : null}
-            <div className="space-y-1">
+      <div className="portal-sidebar-scroll min-h-0 flex-1 space-y-1">
+        {navBySection.map((block) =>
+          block.label ? (
+            <NavMenu
+              key={block.section}
+              label={block.label}
+              items={block.items}
+              open={Boolean(openMenus[block.section])}
+              onToggle={() =>
+                setOpenMenus((prev) => ({ ...prev, [block.section]: !prev[block.section] }))
+              }
+              isActive={isActive}
+              onNavigate={onNavigate}
+            />
+          ) : (
+            <div key={block.section} className="space-y-1 pb-2">
               {block.items.map((item) => (
                 <NavLink key={item.href} item={item} isActive={isActive} onNavigate={onNavigate} />
               ))}
             </div>
-          </div>
-        ))}
+          ),
+        )}
       </div>
-      <div className="mt-4 border-t border-white/15 pt-4">
+      <div className="mt-3 border-t border-white/15 pt-3">
         <NavLink item={supportNav} isActive={isActive} onNavigate={onNavigate} />
       </div>
     </nav>
@@ -415,10 +493,10 @@ const ClinicAdminShell: React.FC = () => {
 
         <main
           className={clsx(
-            'portal-canvas relative z-10 min-w-0 flex-1',
+            'portal-canvas relative z-10 min-h-0 min-w-0 flex-1',
             isAyahRoute
-              ? 'flex min-h-0 flex-col overflow-hidden'
-              : 'overflow-x-hidden overflow-y-auto',
+              ? 'flex flex-col overflow-hidden'
+              : 'portal-scrollbar-hidden overflow-x-hidden overflow-y-auto overscroll-y-contain pb-8',
           )}
         >
           <ClinicErrorBoundary key={location.pathname}>

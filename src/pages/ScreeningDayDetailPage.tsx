@@ -43,7 +43,7 @@ function rosterTone(entry: ScreeningRosterEntry): Tone {
   return 'info';
 }
 
-/** One screening day: the roster of Warriors who accepted, with result capture and follow-up referrals. */
+/** One screening day: the roster of Patients who accepted, with result capture and follow-up referrals. */
 const ScreeningDayDetailPage: React.FC = () => {
   const { eventId } = useParams<{ eventId: string }>();
   const { user, practiceSession } = useAuth();
@@ -175,7 +175,7 @@ const ScreeningDayDetailPage: React.FC = () => {
 
           {event.roster.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#c5ced9] bg-white px-6 py-10 text-center text-sm text-[#65758b]">
-              No Warriors have accepted yet. People who accept the invitation in the Anixi app appear here.
+              No Patients have accepted yet. People who accept the invitation in the Anixi app appear here.
             </div>
           ) : (
             <ul className="space-y-3">

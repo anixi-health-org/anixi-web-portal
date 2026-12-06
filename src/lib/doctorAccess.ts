@@ -149,6 +149,11 @@ export function canManageOperationalSettings(session: PracticeSession | null): b
   );
 }
 
+/** Modules catalogue lives in clinic admin for clinics, and in the doctor portal for solo. */
+export function practiceModulesPath(session: PracticeSession | null): string {
+  return usesClinicAdminPortal(session) ? '/clinic/settings/modules' : '/modules';
+}
+
 export function clinicAdminHomePath(session?: PracticeSession | null): string {
   if (session?.member) {
     const roles = normalizeMemberRoles(session.member.role, session.member.roles);

@@ -13,9 +13,11 @@ import { PageShell } from '../../components/page-layout';
 import { useAuth } from '../../hooks/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { userFacingLoadError } from '../../services/djangoApiService';
+import { readRosterCache, rosterCacheKey, writeRosterCache } from '../../lib/clinicPageCache';
 import {
   bulkAssignPracticePatients,
   bulkSendPatientAppInvites,
+  invalidateRosterCache,
   listPracticePatientsPage,
   updatePracticePatientAssignedDoctor,
 } from '../../services/practicePatientService';
@@ -33,11 +35,16 @@ export const ClinicAdminPatientsPage: React.FC = () => {
   const { user, practiceSession } = useAuth();
   const { can } = usePermissions();
   const practice = practiceSession?.practice;
-  const [patients, setPatients] = useState<Patient[]>([]);
-  const [total, setTotal] = useState(0);
+  const seededRoster = practice?.id
+    ? readRosterCache(rosterCacheKey(practice.id, { page: 1, facilityId: '' }))
+    : null;
+  const [patients, setPatients] = useState<Patient[]>(
+    () => (seededRoster?.patients as Patient[]) ?? [],
+  );
+  const [total, setTotal] = useState(seededRoster?.total ?? 0);
   const [page, setPage] = useState(1);
   const [clinicians, setClinicians] = useState<PracticeMember[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!seededRoster);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -80,6 +87,19 @@ export const ClinicAdminPatientsPage: React.FC = () => {
 
   const loadPatients = useCallback(async () => {
     if (!practice?.id) return;
+    const cacheKey = rosterCacheKey(practice.id, {
+      q: debouncedSearch,
+      page,
+      facilityId,
+    });
+    const cached = readRosterCache(cacheKey);
+    if (cached) {
+      setPatients(cached.patients as Patient[]);
+      setTotal(cached.total);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     setRefreshing(true);
     try {
@@ -91,10 +111,13 @@ export const ClinicAdminPatientsPage: React.FC = () => {
       });
       setPatients(result.patients);
       setTotal(result.total);
+      writeRosterCache(cacheKey, { patients: result.patients, total: result.total });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the patient roster.');
-      setPatients([]);
-      setTotal(0);
+      if (!cached) {
+        setPatients([]);
+        setTotal(0);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -327,6 +350,7 @@ export const ClinicAdminPatientsPage: React.FC = () => {
     if (result.inviteQueued) {
       parts.push('Activation instructions were emailed.');
     }
+    if (practice?.id) invalidateRosterCache(practice.id);
     setSuccess(result.inviteWarning ? `${parts.join(' ')} ${result.inviteWarning}` : parts.join(' '));
     setError(null);
     setAddOpen(false);

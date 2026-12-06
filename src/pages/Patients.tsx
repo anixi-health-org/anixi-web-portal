@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PlusIcon, UserGroupIcon, InboxIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, UserGroupIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 import { useAuth } from '../hooks/useAuth';
 import { usePermissions } from '../hooks/usePermissions';
@@ -8,9 +8,7 @@ import { SharingRequestsList } from '../components/patients/SharingRequestsList'
 import { AddPatientModal } from '../components/patients/AddPatientModal';
 import { DoctorPatientRecordsTable } from '../components/patients/DoctorPatientRecordsTable';
 import { DataTablePageSkeleton, PatientsPageSkeleton } from '../components/ui';
-import { ReportMetricCard } from '../components/reports/ReportMetricCard';
-import { TabBar, TabPill } from '../components/ui/TabPill';
-import { portalStatGrid } from '../lib/portalGlass';
+import { TabBar, TabCount, TabPill } from '../components/ui/TabPill';
 import { Patient } from '../types';
 import { getDoctorPatients, listenToDoctorPatients } from '../services/patientManagementService';
 import { listPracticePatientsPage } from '../services/practicePatientService';
@@ -278,63 +276,64 @@ export const PatientsTab: React.FC = () => {
     return clinicianNameById.get(patient.assignedDoctorId) || 'Assigned';
   };
 
+  const accountFilters: ReadonlyArray<{ value: StatusFilter; label: string; count: number }> = [
+    { value: 'all', label: 'All', count: statusCounts.total },
+    { value: 'active', label: 'In the app', count: statusCounts.active },
+    { value: 'pending', label: 'Invited', count: statusCounts.pending },
+    { value: 'unknown', label: 'No app account', count: statusCounts.unknown },
+  ];
+  const statusesInUse = accountFilters.filter((option) => option.value !== 'all' && option.count > 0).length;
+  const showAccountFilters = statusesInUse > 1 || statusFilter !== 'all';
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {!isClinicEmployedClinician && activeTab !== 'assigned' ? (
-        <div className="mb-3 flex justify-end">
-          <button type="button" onClick={() => setShowAddPatient(true)} className="btn-primary h-8 px-3 text-xs">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <TabBar variant="subnav" className="min-w-0 flex-1">
+          <TabPill active={activeTab === 'assigned'} onClick={() => setActiveTab('assigned')}>
+            Your patients
+            <TabCount active={activeTab === 'assigned'}>{patients.length}</TabCount>
+          </TabPill>
+          {showClinicRoster ? (
+            <TabPill active={activeTab === 'roster'} onClick={() => setActiveTab('roster')}>
+              Clinic roster
+              {rosterTotal ? <TabCount active={activeTab === 'roster'}>{rosterTotal}</TabCount> : null}
+            </TabPill>
+          ) : null}
+          <TabPill active={activeTab === 'requests'} onClick={() => setActiveTab('requests')}>
+            Share requests
+            {pendingCount > 0 ? (
+              <TabCount active={activeTab === 'requests'}>{pendingCount}</TabCount>
+            ) : null}
+          </TabPill>
+        </TabBar>
+        {!isClinicEmployedClinician && activeTab !== 'requests' ? (
+          <button type="button" onClick={() => setShowAddPatient(true)} className="btn-primary h-8 shrink-0 px-3 text-xs">
             <PlusIcon className="h-3.5 w-3.5" />
             Add patient
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       {successMessage && (
-        <div className="mb-4 rounded-[12px] border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+        <div className="rounded-[12px] border border-green-200 bg-green-50 p-3 text-sm text-green-700">
           {successMessage}
         </div>
       )}
 
-      {activeTab === 'assigned' ? (
-        <div className={clsx('mb-3', portalStatGrid)}>
-          <ReportMetricCard label="Assigned to you" value={statusCounts.total} compact />
-          <ReportMetricCard label="Pending activation" value={statusCounts.pending} compact accent="amber" />
-          <ReportMetricCard label="Activated" value={statusCounts.active} compact />
-          <ReportMetricCard label="Not recorded" value={statusCounts.unknown} compact />
-        </div>
-      ) : null}
-
-      {activeTab === 'roster' ? (
-        <div className={clsx('mb-3', portalStatGrid)}>
-          <ReportMetricCard label="Clinic roster" value={rosterTotal} compact />
-        </div>
-      ) : null}
-
-      <TabBar className="mb-3 max-w-lg gap-1 p-1">
-        <TabPill
-          active={activeTab === 'assigned'}
-          onClick={() => setActiveTab('assigned')}
-          className="!min-h-8 !min-w-0 !px-3 !py-1 !text-xs"
-        >
-          Assigned ({patients.length})
-        </TabPill>
-        {showClinicRoster ? (
-          <TabPill
-            active={activeTab === 'roster'}
-            onClick={() => setActiveTab('roster')}
-            className="!min-h-8 !min-w-0 !px-3 !py-1 !text-xs"
-          >
-            Roster{rosterTotal ? ` (${rosterTotal})` : ''}
-          </TabPill>
-        ) : null}
-        <TabPill
-          active={activeTab === 'requests'}
+      {pendingCount > 0 && activeTab !== 'requests' ? (
+        <button
+          type="button"
           onClick={() => setActiveTab('requests')}
-          className="!min-h-8 !min-w-0 !px-3 !py-1 !text-xs"
+          className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-sm text-amber-950"
         >
-          Requests ({pendingCount})
-        </TabPill>
-      </TabBar>
+          <span>
+            {pendingCount === 1
+              ? '1 person asked to share their record with you.'
+              : `${pendingCount} people asked to share their records with you.`}
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-amber-800">Review</span>
+        </button>
+      ) : null}
 
       {patientsError && activeTab === 'assigned'
         ? renderErrorBanner(patientsError, () => {
@@ -355,30 +354,33 @@ export const PatientsTab: React.FC = () => {
       {activeTab === 'assigned' ? (
         <div className="clinic-table-shell flex min-h-0 flex-1 flex-col">
           <div className="clinic-table-head flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <h3 className="text-sm font-semibold text-[#344256]">Assigned to you</h3>
             <div className="flex flex-wrap items-center gap-2">
+              {showAccountFilters
+                ? accountFilters
+                    .filter((option) => option.value === 'all' || option.count > 0 || option.value === statusFilter)
+                    .map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={statusFilter === option.value}
+                        onClick={() => setStatusFilter(option.value)}
+                        className={
+                          statusFilter === option.value
+                            ? 'h-8 rounded-full bg-[#425950] px-3 text-xs font-semibold text-white'
+                            : 'h-8 rounded-full border border-[#e1e7ef] bg-white px-3 text-xs font-semibold text-[#344256]'
+                        }
+                      >
+                        {option.label} ({option.count})
+                      </button>
+                    ))
+                : null}
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search assigned patient"
-                className="h-8 rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-2.5 text-xs text-[#344256] outline-none focus:border-[#427160]"
+                placeholder="Search by name, phone or email"
+                aria-label="Search your patients"
+                className="h-8 w-full rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-2.5 text-xs text-[#344256] outline-none focus:border-[#427160] sm:w-56"
               />
-              <select
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-                className="h-8 rounded-lg border border-[#e1e7ef] bg-[#f8fafc] px-2.5 text-xs text-[#344256]"
-              >
-                <option value="all">All accounts</option>
-                <option value="pending">Pending activation</option>
-                <option value="active">Activated</option>
-                <option value="unknown">Not recorded</option>
-              </select>
-              {!isClinicEmployedClinician ? (
-                <button type="button" onClick={() => setShowAddPatient(true)} className="btn-primary h-8 px-3 text-xs">
-                  <PlusIcon className="h-3.5 w-3.5" />
-                  Add patient
-                </button>
-              ) : null}
             </div>
           </div>
           {filteredPatients.length === 0 && !query && statusFilter === 'all' ? (
@@ -425,7 +427,9 @@ export const PatientsTab: React.FC = () => {
       {activeTab === 'roster' ? (
         <div className="clinic-table-shell flex min-h-0 flex-1 flex-col">
           <div className="clinic-table-head flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <h3 className="text-sm font-semibold text-[#344256]">Clinic roster</h3>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-[#344256]">Everyone at this clinic</h3>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <FacilityScopeSelect
                 value={rosterFacilityId}
@@ -485,28 +489,26 @@ export const PatientsTab: React.FC = () => {
 
       {activeTab === 'requests' ? (
         <div className="clinic-table-shell">
-          <div className="clinic-table-head flex items-center justify-between px-4 py-4 sm:px-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef4f0] text-[#427160]">
-                <InboxIcon className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-semibold text-[#344256]">Pending Requests</h3>
-                <p className="text-sm text-[#65758b]">Approve or decline patient access requests</p>
-              </div>
+          <div className="clinic-table-head flex items-start justify-between gap-3 px-4 py-3 sm:px-5">
+            <div>
+              <h3 className="text-sm font-semibold text-[#344256]">Waiting for your answer</h3>
             </div>
+            <button
+              type="button"
+              onClick={() => void refetchSharingRequests()}
+              disabled={approveMutation.isPending || rejectMutation.isPending}
+              className="h-8 shrink-0 rounded-lg border border-[#e1e7ef] bg-white px-3 text-xs font-semibold text-[#344256] disabled:opacity-60"
+            >
+              Refresh
+            </button>
           </div>
-          <div className="p-4 sm:p-6">
+          <div className="p-3 sm:p-4">
           <SharingRequestsList
             requests={sharingRequests}
             loading={sharingRequestsLoading}
             doctorId={doctorId || ''}
             onAccept={handleAcceptSharingRequest}
             onReject={handleRejectSharingRequest}
-            onRefresh={async () => {
-              await refetchSharingRequests();
-            }}
-            refreshing={approveMutation.isPending || rejectMutation.isPending}
           />
           </div>
         </div>
@@ -545,6 +547,8 @@ function ListFooter({
   onPrevious: () => void;
   onNext: () => void;
 }) {
+  if (total === 0 || pageCount <= 1) return null;
+
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-2 border-t border-[#eef2f6] px-3 py-2 text-xs text-[#65758b] sm:flex-row sm:items-center sm:justify-between sm:px-4">
       <p>

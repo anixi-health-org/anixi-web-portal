@@ -9,7 +9,7 @@ const draft: DoctorAgentDraft = {
   type: 'bp_review',
   status: 'pending',
   preview: 'Please book a visit next week.',
-  payload: { copy: { title: 'Blood pressure above target: Test Warrior', action: 'Approve & send' } },
+  payload: { copy: { title: 'Blood pressure above target: Test Patient', action: 'Approve & send' } },
   editable: true,
 };
 

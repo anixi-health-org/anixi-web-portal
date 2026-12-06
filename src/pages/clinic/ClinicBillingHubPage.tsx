@@ -5,6 +5,7 @@ import { AskAyahPageButton } from '../../components/ayah/AskAyahPageButton';
 import { BILLING_CODES_PROMPT } from '../../lib/ayahPagePrompts';
 import { TabBar, TabPill } from '../../components/ui/TabPill';
 import { ClinicAdminInvoicesPage } from './ClinicAdminInvoicesPage';
+import { useAuth } from '../../hooks/AuthContext';
 import { ClinicAdminClaimsPage } from './ClinicAdminClaimsPage';
 
 export type BillingTab = 'invoices' | 'claims';
@@ -20,9 +21,12 @@ function parseTab(value: string | null): BillingTab | null {
 }
 
 export const ClinicBillingHubPage: React.FC = () => {
+  const { practiceSession } = useAuth();
+  const claimsOn = practiceSession?.practice?.enabledModules?.includes('claims') ?? true;
+  const tabs = claimsOn ? TABS : TABS.filter((tab) => tab.id !== 'claims');
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = parseTab(searchParams.get('tab'));
-  const activeTab = requested ?? 'invoices';
+  const activeTab = requested === 'claims' && !claimsOn ? 'invoices' : requested ?? 'invoices';
 
   useEffect(() => {
     if (requested === activeTab) return;
@@ -44,7 +48,7 @@ export const ClinicBillingHubPage: React.FC = () => {
       />
 
       <TabBar className="mb-6">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <TabPill
             key={tab.id}
             active={activeTab === tab.id}

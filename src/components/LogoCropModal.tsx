@@ -54,7 +54,6 @@ export const LogoCropModal: React.FC<LogoCropModalProps> = ({
       <div className="bg-white rounded-lg w-full max-w-lg overflow-hidden shadow-xl">
         <div className="px-4 py-3 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-          <p className="text-sm text-gray-500 mt-0.5">{description}</p>
         </div>
 
         <div className="relative w-full h-72 bg-gray-900">

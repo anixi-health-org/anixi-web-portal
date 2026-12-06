@@ -1,13 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { DoctorAgentDraft } from '../services/askAnixiService';
 import { useNavigate } from 'react-router-dom';
-import { Building2, CheckCircle2, Loader2, MapPin, Rocket } from 'lucide-react';
+import {
+  Building2,
+  Check,
+  CheckCircle2,
+  Hospital,
+  Loader2,
+  MapPin,
+  Rocket,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
 import { PracticeMedicalAidOnboardingStep } from '../components/practice/PracticeMedicalAidOnboardingStep';
 import { BulkDoctorInvitePanel } from '../components/onboarding/BulkDoctorInvitePanel';
 import type { BulkDoctorRow } from '../services/bulkInviteService';
 import { BulkPatientImportPanel } from '../components/onboarding/BulkPatientImportPanel';
 import { clinicDetailsFromDraft } from '../components/onboarding/clinicOnboardingDraftPreview';
-import { OnboardingShell } from '../components/onboarding/OnboardingShell';
+import {
+  OnboardingShell,
+  OnboardingStepActions,
+} from '../components/onboarding/OnboardingShell';
 import { getOnboardingStepMeta } from '../components/onboarding/OnboardingProgress';
 import { useAyahPracticeDrafts } from '../hooks/useAyahPracticeDrafts';
 import { AppShellSkeleton } from '../components/ui/Skeleton';
@@ -15,6 +28,7 @@ import { useAuth } from '../hooks/AuthContext';
 import { defaultPracticeTimezone, PRACTICE_TIMEZONES } from '../lib/timezones';
 import { notifyPendingInvitesClinicLive } from '../services/practiceInviteService';
 import {
+  djangoAccessToken,
   djangoPatchDoctorProfile,
   markClinicOnboardingComplete,
 } from '../services/djangoApiService';
@@ -31,6 +45,81 @@ const fieldClass =
 const labelClass = 'mb-1.5 block text-sm font-medium text-[#344256]';
 
 type ClinicStep = 1 | 2 | 3 | 4 | 5;
+type OrgKind = 'solo' | 'clinic' | 'hospital';
+
+const SUGGESTED: Record<OrgKind, { key: string; label: string }[]> = {
+  solo: [
+    { key: 'front_desk', label: 'Front desk' },
+    { key: 'lab_orders', label: 'Laboratory' },
+    { key: 'reports', label: 'Reports' },
+    { key: 'e_prescribing', label: 'E-prescribing' },
+    { key: 'telehealth', label: 'Telemedicine' },
+  ],
+  clinic: [
+    { key: 'front_desk', label: 'Front desk' },
+    { key: 'lab_orders', label: 'Laboratory' },
+    { key: 'reports', label: 'Reports' },
+    { key: 'e_prescribing', label: 'E-prescribing' },
+    { key: 'telehealth', label: 'Telemedicine' },
+    { key: 'ayah_clinician', label: 'Ayah for clinicians' },
+    { key: 'chronic_care', label: 'Chronic care programmes' },
+    { key: 'claims', label: 'Medical aid claims' },
+  ],
+  hospital: [
+    { key: 'front_desk', label: 'Front desk' },
+    { key: 'lab_orders', label: 'Laboratory' },
+    { key: 'reports', label: 'Reports' },
+    { key: 'e_prescribing', label: 'E-prescribing' },
+    { key: 'telehealth', label: 'Telemedicine' },
+    { key: 'ayah_clinician', label: 'Ayah for clinicians' },
+    { key: 'chronic_care', label: 'Chronic care programmes' },
+    { key: 'claims', label: 'Medical aid claims' },
+  ],
+};
+
+const ORG_OPTIONS: Record<
+  OrgKind,
+  { title: string; description: string; icon: LucideIcon }
+> = {
+  solo: {
+    title: 'Solo practice',
+    description: 'Front desk, labs, reports, e-prescribing, and video.',
+    icon: UserRound,
+  },
+  clinic: {
+    title: 'Clinic',
+    description: 'The solo set, plus claims, chronic care, and Ayah for clinicians.',
+    icon: Building2,
+  },
+  hospital: {
+    title: 'Hospital',
+    description: 'The clinic set. Ward and theatre screens are still coming.',
+    icon: Hospital,
+  },
+};
+
+async function syncChosenModules(practiceId: string, kind: OrgKind, picked: string[]) {
+  const token = await djangoAccessToken();
+  const base = (process.env.REACT_APP_ANIXI_API_URL || '').replace(/\/$/, '');
+  const baseline = SUGGESTED[kind].map((item) => item.key);
+  const send = async (action: string, key: string) => {
+    await fetch(`${base}/api/v1/facility/${practiceId}/modules/`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'X-Client': 'doctor-web',
+      },
+      body: JSON.stringify({ action, key }),
+    });
+  };
+  for (const key of baseline) {
+    if (key !== 'telehealth' && !picked.includes(key)) await send('disable', key);
+  }
+  for (const key of picked) {
+    if (!baseline.includes(key)) await send('enable', key);
+  }
+}
 
 const STEP_FROM_ID: Record<string, ClinicStep> = {
   clinic: 1,
@@ -61,6 +150,8 @@ export const ClinicSetupPage: React.FC = () => {
   const [locationName, setLocationName] = useState('Main Clinic');
   const [locationAddress, setLocationAddress] = useState('');
   const [bhfPracticeNumber, setBhfPracticeNumber] = useState('');
+  const [orgType, setOrgType] = useState<OrgKind>('clinic');
+  const [pickedModules, setPickedModules] = useState<string[]>(SUGGESTED.clinic.map((item) => item.key));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [step, setStep] = useState<ClinicStep>(1);
@@ -231,7 +322,7 @@ export const ClinicSetupPage: React.FC = () => {
       const newPracticeId = await createPractice(doctor.id, {
         name: name.trim(),
         timezone,
-        orgType: 'clinic',
+        orgType,
         tradingName: tradingName.trim() || undefined,
         bhfPracticeNumber: bhfPracticeNumber.trim() || undefined,
         locations: [location],
@@ -246,6 +337,7 @@ export const ClinicSetupPage: React.FC = () => {
 
       await refreshPracticeSession();
       await refreshUser();
+      await syncChosenModules(newPracticeId, orgType, pickedModules);
       await dismissDraft(clinicDetailsDraft);
       setStep(2);
     } catch (err: unknown) {
@@ -282,6 +374,7 @@ export const ClinicSetupPage: React.FC = () => {
       title={isEditing ? 'Edit clinic details' : stepMeta.title}
       subtitle={isEditing ? 'Update your clinic information.' : stepMeta.subtitle}
       maxWidth="full"
+      backPlacement="footer"
       onBack={
         step > 1
           ? () => goToStep((step - 1) as ClinicStep)
@@ -329,6 +422,86 @@ export const ClinicSetupPage: React.FC = () => {
           </div>
 
           <div className="space-y-6 p-5 sm:p-6">
+            <fieldset>
+              <legend className={labelClass}>What kind of practice is this?</legend>
+              <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Practice type">
+                {(Object.keys(ORG_OPTIONS) as OrgKind[]).map((kind) => {
+                  const selected = orgType === kind;
+                  const { title, description, icon: Icon } = ORG_OPTIONS[kind];
+                  return (
+                    <label
+                      key={kind}
+                      className={`group relative flex cursor-pointer flex-col gap-2.5 overflow-hidden rounded-2xl border-2 p-4 text-left transition duration-200 ease-out focus-within:outline-none focus-within:ring-2 focus-within:ring-anixi-green/25 ${
+                        selected
+                          ? 'border-anixi-green bg-gradient-to-b from-[#eef5ec] to-white shadow-sm'
+                          : 'border-[#e1e7ef] bg-white hover:-translate-y-1 hover:border-anixi-green hover:shadow-lg hover:shadow-[#425950]/10'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="orgType"
+                        className="sr-only"
+                        checked={selected}
+                        onChange={() => {
+                          setOrgType(kind);
+                          setPickedModules(SUGGESTED[kind].map((item) => item.key));
+                        }}
+                      />
+                      {selected ? (
+                        <span
+                          className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-anixi-green text-white"
+                          aria-hidden
+                        >
+                          <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                        </span>
+                      ) : (
+                        <span
+                          className="absolute right-3 top-3 h-6 w-6 rounded-full border-2 border-[#d4dde8] bg-white"
+                          aria-hidden
+                        />
+                      )}
+                      <span
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition duration-200 ${
+                          selected
+                            ? 'bg-anixi-green/15 text-anixi-green'
+                            : 'bg-[#f1f5f3] text-[#65758b] group-hover:scale-110 group-hover:bg-anixi-green/15 group-hover:text-anixi-green'
+                        }`}
+                      >
+                        <Icon className="h-5 w-5" strokeWidth={1.75} />
+                      </span>
+                      <span className="pr-6">
+                        <span className="block text-sm font-semibold text-[#1a4d4d]">{title}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="mt-4 text-xs font-medium text-[#344256]">
+                Suggested modules for {ORG_OPTIONS[orgType].title.toLowerCase()}
+              </p>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {SUGGESTED[orgType].map((item) => (
+                  <li key={item.key}>
+                    <label className="flex items-center gap-2 text-sm text-[#344256]">
+                      <input
+                        type="checkbox"
+                        checked={pickedModules.includes(item.key)}
+                        disabled={item.key === 'telehealth'}
+                        onChange={() =>
+                          setPickedModules((current) =>
+                            current.includes(item.key)
+                              ? current.filter((key) => key !== item.key)
+                              : [...current, item.key],
+                          )
+                        }
+                      />
+                      {item.label}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className={labelClass}>
@@ -419,22 +592,24 @@ export const ClinicSetupPage: React.FC = () => {
           </div>
 
           <div className="border-t border-[#eef2f6] bg-[#fafcfb] px-5 py-4 sm:px-6">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-anixi-green py-3.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-10"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                  Saving…
-                </>
-              ) : isEditing ? (
-                'Save & continue'
-              ) : (
-                'Create clinic & continue'
-              )}
-            </button>
+            <OnboardingStepActions>
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex items-center justify-center gap-2 rounded-full bg-anixi-green px-10 py-3.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    Saving…
+                  </>
+                ) : isEditing ? (
+                  'Save & continue'
+                ) : (
+                  'Create clinic & continue'
+                )}
+              </button>
+            </OnboardingStepActions>
           </div>
         </form>
       )}
@@ -461,7 +636,7 @@ export const ClinicSetupPage: React.FC = () => {
             suggestedRows={suggestedInviteRows}
             onComplete={() => void dismissDraft(inviteDraft)}
           />
-          <div className="flex justify-end">
+          <OnboardingStepActions>
             <button
               type="button"
               onClick={() => setStep(4)}
@@ -469,19 +644,19 @@ export const ClinicSetupPage: React.FC = () => {
             >
               Continue to patients
             </button>
-          </div>
+          </OnboardingStepActions>
         </div>
       )}
 
       {step === 4 && practiceId && (
-        <div className="max-w-3xl space-y-4">
+        <div className="max-w-3xl space-y-3">
           <BulkPatientImportPanel
             doctorId={doctor.id}
             practiceId={practiceId}
             practiceName={name || existingPractice?.name}
             clinicCode={existingPractice?.clinicCode}
           />
-          <div className="flex justify-end gap-3">
+          <OnboardingStepActions>
             <button
               type="button"
               onClick={() => setStep(5)}
@@ -496,7 +671,7 @@ export const ClinicSetupPage: React.FC = () => {
             >
               Continue
             </button>
-          </div>
+          </OnboardingStepActions>
         </div>
       )}
 
@@ -528,21 +703,25 @@ export const ClinicSetupPage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleLaunch()}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-anixi-green py-3.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60 sm:w-auto sm:px-10"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                  Opening…
-                </>
-              ) : (
-                'Open clinic admin portal'
-              )}
-            </button>
+            <div className="mt-5">
+              <OnboardingStepActions>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleLaunch()}
+                  className="flex items-center justify-center gap-2 rounded-full bg-anixi-green px-10 py-3.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                      Opening…
+                    </>
+                  ) : (
+                    'Open clinic admin portal'
+                  )}
+                </button>
+              </OnboardingStepActions>
+            </div>
           </div>
         </div>
       )}

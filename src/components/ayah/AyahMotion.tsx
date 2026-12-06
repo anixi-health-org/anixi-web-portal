@@ -33,9 +33,9 @@ export function AyahFadeIn({
   );
 }
 
-export function ayahMessageClass(className?: string) {
+export function ayahMessageClass(className?: string, options?: { animate?: boolean }) {
   return clsx(
-    'animate-ayah-message-in motion-reduce:animate-none',
+    options?.animate === false ? null : 'animate-ayah-message-in motion-reduce:animate-none',
     className,
   );
 }

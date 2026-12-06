@@ -54,7 +54,6 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
     <section className="rounded-xl border border-[#e1e7ef] bg-[#fafbfc]">
       <div className="border-b border-[#eef2f6] px-4 py-3">
         <p className="text-sm font-semibold text-[#0E2340]">{title}</p>
-        {hint ? <p className="mt-0.5 text-xs leading-relaxed text-[#65758b]">{hint}</p> : null}
       </div>
       <div className="space-y-4 px-4 py-4">{children}</div>
     </section>
@@ -196,7 +195,7 @@ export function CreateClinicInvoiceModal({
           </div>
         ) : null}
 
-        <Section title="Who to bill" hint="Warrior on your roster or assigned to you.">
+        <Section title="Who to bill" hint="Patient on your roster or assigned to you.">
           {assignedPatientOptions ? (
             <div>
               <label htmlFor="invoice-patient-assigned" className={labelClass}>

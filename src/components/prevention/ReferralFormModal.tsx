@@ -24,7 +24,7 @@ interface ReferralFormModalProps {
   onCreated: (referral: PreventionReferral) => void;
 }
 
-/** Creates a tracked referral. The Warrior gets a push and can mark it booked or done in the app. */
+/** Creates a tracked referral. The Patient gets a push and can mark it booked or done in the app. */
 export const ReferralFormModal: React.FC<ReferralFormModalProps> = ({
   practiceId,
   patientId,
@@ -74,7 +74,7 @@ export const ReferralFormModal: React.FC<ReferralFormModalProps> = ({
       title="Refer"
       description={
         <>
-          A tracked referral for {patientName || 'this Warrior'}. They are notified in the Anixi app and can mark it
+          A tracked referral for {patientName || 'this Patient'}. They are notified in the Anixi app and can mark it
           booked or done.
         </>
       }
@@ -157,7 +157,7 @@ export const ReferralFormModal: React.FC<ReferralFormModalProps> = ({
             aria-invalid={Boolean(errors.reason)}
             aria-describedby={describedBy('reason')}
             required
-            placeholder="What you need done and why. The Warrior sees this."
+            placeholder="What you need done and why. The Patient sees this."
             className={fieldClass}
           />
           <FieldError id="referral-reason-error" message={errors.reason} />

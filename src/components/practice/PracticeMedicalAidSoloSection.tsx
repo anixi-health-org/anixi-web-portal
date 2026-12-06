@@ -111,7 +111,7 @@ export const PracticeMedicalAidSoloSection: React.FC<Props> = ({
       <div>
         <p className="text-sm font-semibold text-[#344256]">Medical aid schemes you accept</p>
         <p className="mt-1 text-xs text-[#65758b]">
-          Warriors use this to see if their plan matches your practice. You can change this later in
+          Patients use this to see if their plan matches your practice. You can change this later in
           Settings.
         </p>
       </div>
