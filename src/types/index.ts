@@ -918,6 +918,7 @@ export interface MedicalAidClaim {
     notes?: string;
     switchMessages?: { id: string; status: string; detail?: string }[];
     submittedAt?: Date;
+    switchMessages?: { id: string; status: string; detail?: string }[];
     createdAt: Date;
     updatedAt: Date;
 }

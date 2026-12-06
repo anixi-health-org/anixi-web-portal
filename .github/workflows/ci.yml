@@ -27,6 +27,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify Sentry SDK
+        run: node scripts/verify-node-deps.cjs @sentry/react
+
       - name: Typecheck
         run: npx tsc --noEmit
 
