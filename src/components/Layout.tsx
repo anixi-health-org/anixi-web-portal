@@ -43,7 +43,7 @@ import {
 import { NotificationBell } from './notifications/NotificationBell';
 import { GlobalPatientSearch } from './ui/GlobalPatientSearch';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
-import { moduleIsOn } from '../lib/enabledModules';
+import { moduleScreenVisible } from '../lib/enabledModules';
 import { AnixiLogo } from './brand/AnixiLogo';
 import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { AskAnixiProvider } from '../context/AskAnixiContext';
@@ -325,8 +325,10 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
         icon: DocumentTextIcon,
       });
     }
+    // Same rule as ModuleRoute: a doctor with no practice session keeps every screen; inside a
+    // practice, a module item shows only when that clinic has the module on (fail closed).
     const modules = practiceSession?.practice?.enabledModules;
-    const visible = items.filter((item) => !item.module || moduleIsOn(modules, item.module));
+    const visible = items.filter((item) => moduleScreenVisible(Boolean(practiceSession), modules, item.module));
     return {
       pinned: visible.filter((item) => item.placement === 'pinned'),
       menus: NAV_MENUS.map((menu) => ({
@@ -344,7 +346,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
     isOwner,
     canManageMembers,
     canEditBookingPolicies,
-    practiceSession?.practice?.enabledModules,
+    practiceSession,
   ]);
 
   const profileLabel = practiceMemberHeaderLabel(
