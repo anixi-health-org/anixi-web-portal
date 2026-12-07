@@ -8,6 +8,7 @@ import {
 import {
   SessionUnavailableError,
   djangoGetMe,
+  onSessionEnded,
   readClinicOnboardingComplete,
   storedSessionUserId,
 } from '../services/djangoApiService';
@@ -112,6 +113,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // A refused refresh cookie ends the session here. ProtectedRoute then opens /login.
+  // Logout is not called: the access token is already cleared, and logout would hit the API again.
+  useEffect(() => {
+    return onSessionEnded(() => {
+      setUser(null);
+      setPracticeSession(null);
+      setJoinIntent(null);
+      setClinicOnboardingComplete(false);
+      setIsLoading(false);
+    });
   }, []);
 
   // Every tab shares the stored tokens. When another tab signs in as someone else or signs
