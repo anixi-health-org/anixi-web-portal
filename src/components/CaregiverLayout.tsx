@@ -108,7 +108,7 @@ export const CaregiverLayout: React.FC = () => {
         {sidebarNav()}
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col md:pl-[272px]">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:pl-[272px]">
         <header className="sticky top-0 z-30 border-b border-gray-200/70 bg-white/90 backdrop-blur-md">
           <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
@@ -166,7 +166,7 @@ export const CaregiverLayout: React.FC = () => {
           </div>
         )}
 
-        <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <main className="relative z-10 min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain pb-8">
           <Outlet />
         </main>
       </div>

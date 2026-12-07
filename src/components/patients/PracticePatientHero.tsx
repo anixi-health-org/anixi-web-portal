@@ -63,7 +63,7 @@ export const PracticePatientHero: React.FC<Props> = ({ patient, isEditing, class
             </span>
             {hasPhoto ? (
               <span className="rounded-full bg-[#0E2340]/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                Warrior photo
+                Patient photo
               </span>
             ) : null}
           </div>
@@ -73,7 +73,7 @@ export const PracticePatientHero: React.FC<Props> = ({ patient, isEditing, class
             <p className="mt-1 text-sm text-[#65758b]">
               {hasPhoto
                 ? 'Profile photo syncs from the patient’s Anixi app.'
-                : 'No app photo yet. Initials show until the Warrior adds one.'}
+                : 'No app photo yet. Initials show until the Patient adds one.'}
             </p>
           )}
           <div className="mt-3 flex flex-wrap gap-2">

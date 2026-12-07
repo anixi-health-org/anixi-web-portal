@@ -8,6 +8,7 @@ import {
   isOnboardingFormComplete,
   mergeDoctorWithClinicPractice,
   professionalHomePath,
+  practiceModulesPath,
   usesClinicAdminPortal,
 } from './doctorAccess';
 import type { Doctor } from '../types';
@@ -133,5 +134,12 @@ describe('clinic vs clinical membership', () => {
   it('treats front desk as non-clinical and a private practice owner as the doctor', () => {
     expect(isPracticeClinician(session({ role: 'receptionist', roles: ['receptionist'] }))).toBe(false);
     expect(isPracticeClinician(session({ role: 'owner', roles: ['owner'] }, 'solo'))).toBe(true);
+  });
+
+  it('opens modules in the doctor portal for a solo practice', () => {
+    expect(practiceModulesPath(session({ role: 'owner', roles: ['owner'] }, 'solo'))).toBe('/modules');
+    expect(practiceModulesPath(session({ role: 'owner', roles: ['owner'] }))).toBe(
+      '/clinic/settings/modules',
+    );
   });
 });

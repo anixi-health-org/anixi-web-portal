@@ -3,6 +3,7 @@ import { normalizeMemberRoles, normalizePermissions } from '../lib/practiceRoles
 import type { PracticeRole } from '../types';
 import { djangoGetPracticeSession, djangoResolveMediaUrl } from './djangoApiService';
 import { parsePracticeOrgType } from '../lib/doctorAccess';
+import { readEnabledModules } from '../lib/enabledModules';
 
 function parsePractice(raw: Record<string, unknown>): Practice {
   return {
@@ -30,6 +31,7 @@ function parsePractice(raw: Record<string, unknown>): Practice {
     clinicCode: raw.clinicCode ? String(raw.clinicCode) : undefined,
     logoUrl: raw.logoUrl ? String(raw.logoUrl) : undefined,
     billingProfile: (raw.billingProfile as Practice['billingProfile']) ?? undefined,
+    enabledModules: readEnabledModules(raw.enabledModules),
     createdAt: raw.createdAt ? new Date(String(raw.createdAt)) : new Date(),
     updatedAt: raw.updatedAt ? new Date(String(raw.updatedAt)) : new Date(),
   };

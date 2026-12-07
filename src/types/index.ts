@@ -165,7 +165,7 @@ export interface Practice {
     acceptedPlans?: MedicalSchemePlanCatalogItem[];
     configureAcceptedSchemes?: boolean;
     billingProfile?: PracticeBillingProfile;
-    /** Module keys this practice has switched on. Missing means the catalogue has not been applied yet. */
+    /** Module keys this practice has switched on. Empty means the optional modules are off. */
     enabledModules?: string[];
     /** Optional vital alert rules (client may also store overrides locally). */
     vitalMetricRules?: import('../lib/vitalMetricRules').VitalMetricRulesConfig;
@@ -917,6 +917,7 @@ export interface MedicalAidClaim {
     currency?: string;
     notes?: string;
     submittedAt?: Date;
+    switchMessages?: { id: string; status: string; detail?: string }[];
     createdAt: Date;
     updatedAt: Date;
 }

@@ -1,5 +1,6 @@
 import {
   Bars3Icon,
+  ChevronDownIcon,
   CalendarDaysIcon,
   ArrowTrendingUpIcon,
   BeakerIcon,
@@ -10,10 +11,13 @@ import {
   CurrencyDollarIcon,
   HeartIcon,
   HomeIcon,
+  LifebuoyIcon,
   SparklesIcon,
   MicrophoneIcon,
-  LifebuoyIcon,
   WrenchScrewdriverIcon,
+  QueueListIcon,
+  MapPinIcon,
+  DocumentTextIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
@@ -37,47 +41,56 @@ import {
   listenToDoctorConversations,
 } from '../services/conversationService';
 import { NotificationBell } from './notifications/NotificationBell';
-import { useAyahHandoffsCount } from '../hooks/useAyahHandoffs';
 import { GlobalPatientSearch } from './ui/GlobalPatientSearch';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
+import { moduleScreenVisible } from '../lib/enabledModules';
 import { AnixiLogo } from './brand/AnixiLogo';
 import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { AskAnixiProvider } from '../context/AskAnixiContext';
 import { AyahChatProvider } from '../context/AyahChatContext';
 
-type NavSectionId = 'copilot' | 'clinical' | 'communication' | 'practice';
+/** Pinned rows stay visible. The other two fold into menus so the sidebar stays short. */
+type NavPlacement = 'pinned' | 'clinical' | 'practice';
 
 type NavItem = {
   name: string;
   href: string;
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-  section: NavSectionId;
+  placement: NavPlacement;
   badge?: number;
   badgeTone?: 'teal' | 'red';
+  module?: string;
 };
 
-const DOCTOR_NAV_SECTION_LABELS: Record<NavSectionId, string> = {
-  copilot: '',
-  clinical: 'Clinical work',
-  communication: 'Communication',
-  practice: 'Practice admin',
-};
-
-const DOCTOR_NAV_SECTION_ORDER: NavSectionId[] = [
-  'copilot',
-  'clinical',
-  'communication',
-  'practice',
+const NAV_MENUS: ReadonlyArray<{ id: Exclude<NavPlacement, 'pinned'>; label: string }> = [
+  { id: 'clinical', label: 'Clinical work' },
+  { id: 'practice', label: 'Practice admin' },
 ];
+
+function NavBadge({ count, tone }: { count: number; tone?: 'teal' | 'red' }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      className={clsx(
+        'inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold',
+        tone === 'red' ? 'bg-[#ef4343] text-white' : 'bg-[#2a9d8f] text-white',
+      )}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
 
 function NavLink({
   item,
   isActive,
   onNavigate,
+  nested,
 }: {
   item: NavItem;
   isActive: (path: string) => boolean;
   onNavigate?: () => void;
+  nested?: boolean;
 }) {
   const Icon = item.icon;
   const active = isActive(item.href);
@@ -87,7 +100,8 @@ function NavLink({
       to={item.href}
       onClick={onNavigate}
       className={clsx(
-        'group flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-[14px] font-medium leading-snug transition-all duration-200',
+        'group flex items-center gap-3 rounded-[10px] text-[14px] font-medium leading-snug transition-all duration-200',
+        nested ? 'px-3 py-2' : 'px-3.5 py-2.5',
         active
           ? 'portal-nav-active text-white'
           : 'text-white/90 hover:bg-white/15 hover:text-white hover:shadow-sm'
@@ -102,31 +116,71 @@ function NavLink({
       <span className="line-clamp-2 min-w-0 flex-1 leading-snug" title={item.name}>
         {item.name}
       </span>
-      {typeof item.badge === 'number' && item.badge > 0 && (
-        <span
-          className={clsx(
-            'inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold',
-            item.badgeTone === 'red'
-              ? 'bg-[#ef4343] text-white'
-              : 'bg-[#2a9d8f] text-white'
-          )}
-        >
-          {item.badge > 99 ? '99+' : item.badge}
-        </span>
-      )}
+      <NavBadge count={item.badge ?? 0} tone={item.badgeTone} />
     </Link>
+  );
+}
+
+function NavMenu({
+  label,
+  items,
+  open,
+  onToggle,
+  isActive,
+  onNavigate,
+}: {
+  label: string;
+  items: NavItem[];
+  open: boolean;
+  onToggle: () => void;
+  isActive: (path: string) => boolean;
+  onNavigate?: () => void;
+}) {
+  const childActive = items.some((item) => isActive(item.href));
+  const badge = items.reduce((sum, item) => sum + (item.badge ?? 0), 0);
+  const tone = items.some((item) => item.badge && item.badgeTone === 'red') ? 'red' : 'teal';
+
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className={clsx(
+          'flex w-full items-center gap-2 rounded-[10px] px-3.5 py-2 text-left transition-colors',
+          childActive ? 'text-white' : 'text-white/55 hover:bg-white/10 hover:text-white/80',
+        )}
+      >
+        <span className="min-w-0 flex-1 text-[10px] font-semibold uppercase tracking-wider">{label}</span>
+        {!open ? <NavBadge count={badge} tone={tone} /> : null}
+        <ChevronDownIcon
+          className={clsx('h-3.5 w-3.5 shrink-0 transition-transform duration-200', open && 'rotate-180')}
+        />
+      </button>
+      {open ? (
+        <div className="mt-0.5 space-y-0.5 border-l border-white/15 ml-[1.15rem] pl-1.5">
+          {items.map((item) => (
+            <NavLink key={item.href} item={item} isActive={isActive} onNavigate={onNavigate} nested />
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
 const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const { user, practiceSession } = useAuth();
-  const { isClinicEmployedClinician, roles } = usePermissions();
+  const { isClinicEmployedClinician, isClinic, isOwner, canManageMembers, can, roles } =
+    usePermissions();
+  const canEditBookingPolicies = can('editBookingPolicies');
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+  const [openMenus, setOpenMenus] = React.useState<Partial<Record<Exclude<NavPlacement, 'pinned'>, boolean>>>({
+    clinical: true,
+  });
   const { requests: sharingRequests } = useIncomingSharingRequests(user?.id);
   const pendingRequests = sharingRequests.filter((r) => r.status === 'pending').length;
   const pendingAppointments = usePendingAppointmentsCount(user?.id);
-  const ayahHandoffs = useAyahHandoffsCount(Boolean(user?.id));
   const { requests: recordShareRequests } = useIncomingRecordShares(user?.id);
   const pendingRecordShares = recordShareRequests.length;
   const [unreadMessages, setUnreadMessages] = React.useState(0);
@@ -158,7 +212,6 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
   const isActive = (path: string) => {
     if (path === '/ayah') return location.pathname === '/ayah';
-    if (path === '/ayah-handoffs') return location.pathname === '/ayah-handoffs';
     if (path === '/dashboard') return location.pathname === '/dashboard';
     if (path === '/patients') {
       return location.pathname === '/patients';
@@ -184,21 +237,13 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
     (user && 'practiceName' in user ? String(user.practiceName || '').trim() : '') ||
     'Your practice';
 
-  const navBySection = React.useMemo(() => {
+  const nav = React.useMemo(() => {
     const items: NavItem[] = [
-      { section: 'copilot', name: 'Ayah', href: '/ayah', icon: SparklesIcon },
+      { placement: 'pinned', name: 'Ayah', href: '/ayah', icon: SparklesIcon, module: 'ayah_clinician' },
+      { placement: 'pinned', name: 'Scribe', href: '/scribe', icon: MicrophoneIcon, module: 'scribe' },
+      { placement: 'pinned', name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
       {
-        section: 'copilot',
-        name: 'Handoffs',
-        href: '/ayah-handoffs',
-        icon: LifebuoyIcon,
-        badge: ayahHandoffs || undefined,
-        badgeTone: 'red',
-      },
-      { section: 'copilot', name: 'Scribe', href: '/scribe', icon: MicrophoneIcon },
-      { section: 'copilot', name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
-      {
-        section: 'clinical',
+        placement: 'pinned',
         name: 'Patients & Appointments',
         href:
           pendingAppointments > 0 ? appointmentsPageHref(true) : '/patients',
@@ -210,19 +255,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
         badgeTone: 'teal',
       },
       {
-        section: 'clinical',
-        name: 'Medical Records',
-        href: '/medical-records',
-        icon: ClipboardDocumentListIcon,
-        badge: pendingRecordShares || undefined,
-        badgeTone: 'teal',
-      },
-      { section: 'clinical', name: 'Analytics', href: '/analytics', icon: ChartBarIcon },
-      { section: 'clinical', name: 'Outcomes', href: '/outcomes', icon: ArrowTrendingUpIcon },
-      { section: 'clinical', name: 'Lab results', href: '/labs', icon: BeakerIcon },
-      { section: 'clinical', name: 'Occupational health', href: '/occupational-health', icon: ShieldCheckIcon },
-      {
-        section: 'communication',
+        placement: 'pinned',
         name: 'Messages',
         href: '/messages',
         icon: ChatBubbleLeftRightIcon,
@@ -230,49 +263,90 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
         badgeTone: 'red',
       },
       {
-        section: 'communication',
-        name: 'Health Monitor',
-        href: '/health-monitor',
-        icon: HeartIcon,
+        placement: 'clinical',
+        name: 'Medical Records',
+        href: '/medical-records',
+        icon: ClipboardDocumentListIcon,
+        badge: pendingRecordShares || undefined,
+        badgeTone: 'teal',
       },
+      { placement: 'clinical', name: 'Lab results', href: '/labs', icon: BeakerIcon, module: 'lab_orders' },
+      { placement: 'clinical', name: 'Health Monitor', href: '/health-monitor', icon: HeartIcon },
+      { placement: 'clinical', name: 'Analytics', href: '/analytics', icon: ChartBarIcon },
+      { placement: 'clinical', name: 'Outcomes', href: '/outcomes', icon: ArrowTrendingUpIcon },
       {
-        section: 'practice',
+        placement: 'clinical',
         name: 'Invoices & Referrals',
         href: '/invoices',
         icon: CurrencyDollarIcon,
       },
       {
-        section: 'practice',
+        placement: 'practice',
+        name: 'Occupational health',
+        href: '/occupational-health',
+        icon: ShieldCheckIcon,
+        module: 'occupational',
+      },
+      {
+        placement: 'practice',
         name: isClinicEmployedClinician ? 'My calendar' : 'Practice Calendar',
         href: '/practice-calendar',
         icon: CalendarDaysIcon,
       },
       {
-        section: 'practice',
-        name: isClinicEmployedClinician ? 'My schedule' : 'Settings',
+        placement: 'practice',
+        name: isClinicEmployedClinician ? 'My schedule' : 'Clinic settings',
         href: '/practice-settings',
         icon: WrenchScrewdriverIcon,
       },
     ];
-    const grouped = new Map<NavSectionId, NavItem[]>();
-    for (const section of DOCTOR_NAV_SECTION_ORDER) {
-      grouped.set(section, []);
+    const soloOwnerAdmin = !isClinic && !isClinicEmployedClinician;
+    if (soloOwnerAdmin && (isOwner || canManageMembers)) {
+      items.push({
+        placement: 'practice',
+        name: 'Modules',
+        href: '/modules',
+        icon: QueueListIcon,
+      });
     }
-    for (const item of items) {
-      grouped.get(item.section)?.push(item);
+    if (soloOwnerAdmin && (isOwner || canEditBookingPolicies)) {
+      items.push({
+        placement: 'practice',
+        name: 'Facilities',
+        href: '/facilities',
+        icon: MapPinIcon,
+      });
     }
-    return DOCTOR_NAV_SECTION_ORDER.map((section) => ({
-      section,
-      label: DOCTOR_NAV_SECTION_LABELS[section],
-      items: grouped.get(section) ?? [],
-    })).filter((block) => block.items.length > 0);
+    if (soloOwnerAdmin && (isOwner || canManageMembers)) {
+      items.push({
+        placement: 'practice',
+        name: 'Audit log',
+        href: '/audit',
+        icon: DocumentTextIcon,
+      });
+    }
+    // Same rule as ModuleRoute: a doctor with no practice session keeps every screen; inside a
+    // practice, a module item shows only when that clinic has the module on (fail closed).
+    const modules = practiceSession?.practice?.enabledModules;
+    const visible = items.filter((item) => moduleScreenVisible(Boolean(practiceSession), modules, item.module));
+    return {
+      pinned: visible.filter((item) => item.placement === 'pinned'),
+      menus: NAV_MENUS.map((menu) => ({
+        ...menu,
+        items: visible.filter((item) => item.placement === menu.id),
+      })).filter((menu) => menu.items.length > 0),
+    };
   }, [
-    ayahHandoffs,
     pendingAppointments,
     pendingRecordShares,
     pendingRequests,
     unreadMessages,
     isClinicEmployedClinician,
+    isClinic,
+    isOwner,
+    canManageMembers,
+    canEditBookingPolicies,
+    practiceSession,
   ]);
 
   const profileLabel = practiceMemberHeaderLabel(
@@ -290,21 +364,32 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
   const sidebarNav = (onNavigate?: () => void) => (
     <nav className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-5 pt-2">
-      <div className="portal-sidebar-scroll flex-1 space-y-4">
-        {navBySection.map((block) => (
-          <div key={block.section}>
-            {block.label ? (
-              <p className="mb-1.5 px-3.5 text-[10px] font-semibold uppercase tracking-wider text-white/50">
-                {block.label}
-              </p>
-            ) : null}
-            <div className="space-y-1">
-              {block.items.map((item) => (
-                <NavLink key={item.href} item={item} isActive={isActive} onNavigate={onNavigate} />
-              ))}
-            </div>
-          </div>
+      <div className="portal-sidebar-scroll flex-1 space-y-1">
+        {nav.pinned.map((item) => (
+          <NavLink key={item.href} item={item} isActive={isActive} onNavigate={onNavigate} />
         ))}
+        <div className="space-y-1 pt-3">
+          {nav.menus.map((menu) => (
+            <NavMenu
+              key={menu.id}
+              label={menu.label}
+              items={menu.items}
+              open={Boolean(openMenus[menu.id])}
+              onToggle={() =>
+                setOpenMenus((prev) => ({ ...prev, [menu.id]: !prev[menu.id] }))
+              }
+              isActive={isActive}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="mt-3 border-t border-white/15 pt-3">
+        <NavLink
+          item={{ placement: 'pinned', name: 'Support', href: '/support', icon: LifebuoyIcon }}
+          isActive={isActive}
+          onNavigate={onNavigate}
+        />
       </div>
     </nav>
   );
@@ -390,10 +475,10 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
           <main
             ref={mainRef}
             className={clsx(
-              'portal-canvas relative z-10 min-w-0 flex-1 scroll-pt-[4.25rem]',
+              'portal-canvas relative z-10 min-h-0 min-w-0 flex-1 scroll-pt-[4.25rem]',
               fillsViewport
-                ? 'flex min-h-0 flex-col overflow-hidden'
-                : 'overflow-x-hidden overflow-y-auto overscroll-y-contain',
+                ? 'flex flex-col overflow-hidden'
+                : 'overflow-x-hidden overflow-y-auto overscroll-y-contain pb-8',
             )}
           >
             <div

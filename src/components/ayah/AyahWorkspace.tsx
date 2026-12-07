@@ -209,6 +209,10 @@ export function AyahWorkspace({
   const [showMore, setShowMore] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingFile, setPendingFile] = useState<AyahFileUpload | null>(null);
+  const historyIds = useRef<Set<string> | null>(null);
+  if (hydrated && historyIds.current === null) {
+    historyIds.current = new Set(messages.map((message) => message.id));
+  }
 
   const handleFileSelect = async (file: File) => {
     const lowerName = file.name.toLowerCase();
@@ -391,11 +395,6 @@ export function AyahWorkspace({
                 <h3 className="portal-page-title mt-2 text-[#344256]">
                   {heading}
                 </h3>
-                <p className="portal-page-description mx-auto mt-2 max-w-md">
-                  {commandScope === 'clinic'
-                    ? 'Ask about roster, setup, imports, and the front desk. Ayah proposes; you confirm.'
-                    : 'Ask about your panel, prepare for visits, or draft notes. Ayah proposes; you decide.'}
-                </p>
               </AyahFadeIn>
             </div>
             {pendingUnichart?.previewId && onConfirmUnichart ? (
@@ -449,12 +448,14 @@ export function AyahWorkspace({
             <div className="mx-auto max-w-2xl space-y-4">
               {messages.map((message) => {
                 const isUser = message.role === 'user';
+                const animate = historyIds.current != null && !historyIds.current.has(message.id);
                 if (!isUser && !message.content && !message.response && streaming) return null;
                 if (!isUser && message.response) {
                   return (
                     <article
                       key={message.id}
-                      className={ayahMessageClass('flex items-start gap-2.5 justify-start')}
+                      data-ayah-message={message.id}
+                      className={ayahMessageClass('flex items-start gap-2.5 justify-start', { animate })}
                     >
                       <AyahAvatar size="md" className="mt-1 shrink-0" />
                       <div className="min-w-0 flex-1">
@@ -471,8 +472,10 @@ export function AyahWorkspace({
                 return (
                   <article
                     key={message.id}
+                    data-ayah-message={message.id}
                     className={ayahMessageClass(
                       `flex items-end gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`,
+                      { animate },
                     )}
                   >
                     {!isUser ? <AyahAvatar size="md" className="mb-5 shrink-0" /> : null}

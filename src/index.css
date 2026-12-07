@@ -257,10 +257,26 @@
     }
   }
 
-  /* Scrollbar stays invisible until the pointer is over the sidebar nav. */
-  .portal-sidebar-scroll {
+  /* Scrollable areas with no visible scrollbar (sidebar nav + main canvas). */
+  .portal-sidebar-scroll,
+  .portal-scrollbar-hidden {
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  .portal-scrollbar-hidden {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .portal-scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /* Sidebar scrollbar stays invisible until the pointer is over the sidebar nav. */
+  .portal-sidebar-scroll {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
   }

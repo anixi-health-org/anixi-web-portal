@@ -52,7 +52,10 @@ const ROUTES: RouteEntry[] = [
   { path: '/clinic/labs', screen: 'Lab results' },
   { path: '/referrals', screen: 'Referrals' },
   { path: '/professional-profile', screen: 'Professional profile' },
-  { path: '/practice-settings', screen: 'Practice settings' },
+  { path: '/practice-settings', screen: 'Clinic settings' },
+  { path: '/modules', screen: 'Modules' },
+  { path: '/facilities', screen: 'Facilities' },
+  { path: '/audit', screen: 'Audit log' },
   { path: '/practice-calendar', screen: 'Practice calendar' },
   // Clinic portal
   { path: '/clinic', screen: 'Clinic dashboard' },

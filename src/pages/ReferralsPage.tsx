@@ -109,10 +109,17 @@ export const ReferralsTab: React.FC = () => {
 
   return (
     <>
-      <p className="mb-4 max-w-2xl text-[13px] leading-relaxed text-[#65758b]">
-        Tracked referrals from consultations and screening days. Warriors can mark a referral booked or done in the
-        Anixi app.
-      </p>
+      <div className="mb-4 grid gap-2 sm:grid-cols-3">
+        <div className="rounded-xl border border-[#e1e7ef] bg-[#f8fafc] px-3 py-2.5">
+          <p className="text-xs font-semibold text-[#1a4d4d]">1. You refer</p>
+        </div>
+        <div className="rounded-xl border border-[#e1e7ef] bg-[#f8fafc] px-3 py-2.5">
+          <p className="text-xs font-semibold text-[#1a4d4d]">2. The patient is told</p>
+        </div>
+        <div className="rounded-xl border border-[#e1e7ef] bg-[#f8fafc] px-3 py-2.5">
+          <p className="text-xs font-semibold text-[#1a4d4d]">3. You track it here</p>
+        </div>
+      </div>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div role="group" aria-label="Filter referrals" className="inline-flex rounded-xl border border-[#e1e7ef] bg-white p-1">
@@ -154,10 +161,18 @@ export const ReferralsTab: React.FC = () => {
       ) : loading ? (
         <ListRowsSkeleton />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#c5ced9] bg-white px-6 py-10 text-center text-sm text-[#65758b]">
-          {filter === 'open'
-            ? 'No open referrals. Refer from a consultation, a patient chart or a screening day.'
-            : `No ${filter} referrals.`}
+        <div className="rounded-xl border border-dashed border-[#c5ced9] bg-white px-6 py-8 text-center">
+          <p className="text-sm font-semibold text-[#344256]">
+            {filter === 'open' ? 'No open referrals' : `No ${filter} referrals`}
+          </p>
+          {filter === 'open' ? (
+            <Link
+              to="/patients"
+              className="mt-4 inline-flex rounded-full bg-[#425950] px-3 py-1.5 text-xs font-semibold text-white"
+            >
+              Open a patient
+            </Link>
+          ) : null}
         </div>
       ) : (
         <ul className="space-y-3">
@@ -179,7 +194,7 @@ export const ReferralsTab: React.FC = () => {
                         to={`/patient-profile/${referral.patientId}`}
                         className="text-[15px] font-semibold text-[#0E2340] hover:text-anixi-green hover:underline"
                       >
-                        {referral.patientName || 'Warrior'}
+                        {referral.patientName || 'Patient'}
                       </Link>
                       <TonePill tone={referralStatusTone(referral.status, false)}>
                         {referralStatusLabel(referral.status)}
@@ -324,7 +339,7 @@ const CancelReferralModal: React.FC<{
   return (
     <PreventionModal
       title="Cancel referral"
-      description={`${referral.destinationLabel} for ${referral.patientName || 'this Warrior'}.`}
+      description={`${referral.destinationLabel} for ${referral.patientName || 'this Patient'}.`}
       onClose={onClose}
       busy={saving}
       maxWidth="max-w-md"

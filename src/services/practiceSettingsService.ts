@@ -56,11 +56,15 @@ export const provisionPracticeForDoctor = djangoPractice.djangoProvisionPractice
 export const createPractice = async (
   ownerId: string,
   data: Pick<Practice, 'name' | 'timezone'> &
-    Partial<Pick<Practice, 'locations' | 'consultTypes' | 'orgType' | 'tradingName' | 'bhfPracticeNumber'>>,
+    Partial<Pick<Practice, 'locations' | 'consultTypes' | 'orgType' | 'tradingName' | 'bhfPracticeNumber'>> & {
+      modules?: string[];
+    },
 ): Promise<string> => {
   const bundle = await djangoPractice.djangoProvisionPracticeForDoctor(ownerId, {
     name: data.name,
     orgType: data.orgType,
+    timezone: data.timezone,
+    modules: data.modules,
   });
   if (data.locations?.length || data.consultTypes?.length || data.tradingName || data.bhfPracticeNumber) {
     await djangoPractice.djangoUpdatePractice(bundle.practice.id, {

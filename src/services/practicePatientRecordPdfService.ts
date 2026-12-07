@@ -413,7 +413,7 @@ async function drawLetterhead(
   doc.setFontSize(8.5);
   doc.setTextColor(...MUTED);
   const sublines = [
-    `Warrior profile · ${practiceName}`,
+    `Patient profile · ${practiceName}`,
     input.assignedDoctorName ? `Assigned clinician: ${input.assignedDoctorName}` : '',
     `Generated ${new Date().toLocaleString('en-ZA')}`,
   ].filter(Boolean);

@@ -85,7 +85,7 @@ export const ClinicPublicListingPanel: React.FC<Props> = ({
   };
 
   const statusLabel = draft.published
-    ? 'Visible on the Anixi marketplace'
+    ? 'Visible on the Anixi App Marketplace'
     : 'Not published, only your team sees this clinic';
 
   return (
@@ -161,7 +161,7 @@ export const ClinicPublicListingPanel: React.FC<Props> = ({
                 <label className={labelClass} htmlFor="clinic-listing-description">
                   About your clinic
                 </label>
-                <p className={hintClass}>Services, languages, and what Warriors should expect.</p>
+                <p className={hintClass}>Services, languages, and what Patients should expect.</p>
                 <textarea
                   id="clinic-listing-description"
                   value={draft.description}

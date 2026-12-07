@@ -81,7 +81,6 @@ function Section({
     <section className="rounded-2xl border border-[#e1e7ef] bg-white p-5 shadow-soft sm:p-6">
       <div className="mb-4 border-b border-[#eef2ef] pb-3">
         <h3 className="font-heading text-base font-bold text-[#1a4d4d]">{title}</h3>
-        {description ? <p className="mt-1 text-sm text-[#65758b]">{description}</p> : null}
       </div>
       {children}
     </section>

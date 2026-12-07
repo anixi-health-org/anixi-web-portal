@@ -116,7 +116,7 @@ export const ShareAnixi: React.FC = () => {
         <ClinicPanelHeader
           eyebrow="Grow"
           title="Share Anixi"
-          description="Invite colleagues and Warriors to join the platform with your referral link."
+          description="Invite colleagues and Patients to join the platform with your referral link."
         />
         <div className="space-y-5 p-4 sm:p-5">
           {error ? (

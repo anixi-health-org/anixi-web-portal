@@ -176,10 +176,10 @@ export const BulkPatientImportPanel: React.FC<BulkPatientImportPanelProps> = ({
 
   return (
     <div className="rounded-2xl border border-[#e1e7ef] bg-white shadow-sm">
-      <div className="border-b border-[#eef2f6] px-5 py-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-anixi-green/10 text-anixi-green">
-            <Users className="h-5 w-5" strokeWidth={1.75} />
+      <div className="border-b border-[#eef2f6] px-4 py-3 sm:px-5">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-anixi-green/10 text-anixi-green">
+            <Users className="h-4 w-4" strokeWidth={1.75} />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-[#344256]">Import your patients</p>
@@ -192,11 +192,11 @@ export const BulkPatientImportPanel: React.FC<BulkPatientImportPanelProps> = ({
         </div>
       </div>
 
-      <div className="space-y-5 p-5 sm:p-6">
-        <div className="rounded-xl border border-[#eef2f6] bg-[#fafcfb] p-4 sm:p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-anixi-green ring-1 ring-[#e1e7ef]">
+      <div className="space-y-3.5 p-4 sm:p-5">
+        <div className="rounded-xl border border-[#eef2f6] bg-[#fafcfb] p-3 sm:p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-anixi-green ring-1 ring-[#e1e7ef]">
                 <FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} />
               </span>
               <div>
@@ -210,7 +210,7 @@ export const BulkPatientImportPanel: React.FC<BulkPatientImportPanelProps> = ({
             <button
               type="button"
               onClick={downloadPatientImportTemplate}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-2 border-anixi-green bg-white px-5 py-2.5 text-sm font-semibold text-anixi-green transition hover:bg-anixi-green/5"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-2 border-anixi-green bg-white px-4 py-2 text-sm font-semibold text-anixi-green transition hover:bg-anixi-green/5"
             >
               <Download className="h-4 w-4" aria-hidden />
               Download template
@@ -219,8 +219,8 @@ export const BulkPatientImportPanel: React.FC<BulkPatientImportPanelProps> = ({
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-semibold text-[#344256]">2. Upload filled CSV</p>
-          <p className="mb-3 text-xs text-[#65758b]">
+          <p className="mb-1 text-sm font-semibold text-[#344256]">2. Upload filled CSV</p>
+          <p className="mb-2 text-xs text-[#65758b]">
             Supports Anixi template <em>and</em> practice management exports (columns like Patient Last Name,
             Patient First Name, Chart ID, Patient MRN are auto-detected).
           </p>
@@ -239,9 +239,9 @@ export const BulkPatientImportPanel: React.FC<BulkPatientImportPanelProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#cbd5e1] bg-[#fafcfb] px-6 py-10 text-center transition hover:border-anixi-green hover:bg-anixi-green/[0.03]"
+              className="flex w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-[#cbd5e1] bg-[#fafcfb] px-4 py-5 text-center transition hover:border-anixi-green hover:bg-anixi-green/[0.03]"
             >
-              <Upload className="h-8 w-8 text-[#94a3b8]" strokeWidth={1.5} />
+              <Upload className="h-6 w-6 text-[#94a3b8]" strokeWidth={1.5} />
               <span className="text-sm font-semibold text-[#344256]">Click to upload CSV</span>
               <span className="text-xs text-[#94a3b8]">or drag and drop your filled template here</span>
             </button>
@@ -434,14 +434,14 @@ export const BulkPatientImportPanel: React.FC<BulkPatientImportPanelProps> = ({
         )}
       </div>
 
-      <div className="border-t border-[#eef2f6] bg-[#fafcfb] px-5 py-4 sm:px-6">
+      <div className="border-t border-[#eef2f6] bg-[#fafcfb] px-4 py-3 sm:px-5">
         <button
           type="button"
           disabled={saving || rows.length === 0}
           onClick={() => void handleImport()}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-anixi-green py-3 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-8"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-anixi-green py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-8"
         >
-              {saving ? (
+          {saving ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               {useBatchMode

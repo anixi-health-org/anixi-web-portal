@@ -185,7 +185,6 @@ export const PatientCareQuickLinks: React.FC<PatientCareQuickLinksProps> = ({
               </span>
               <span className="min-w-0">
                 <span className="block font-semibold text-gray-900">{link.title}</span>
-                <span className="mt-0.5 block text-xs text-gray-500">{link.description}</span>
               </span>
             </button>
           );

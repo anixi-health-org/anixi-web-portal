@@ -36,11 +36,17 @@
     "web-vitals": "^2.1.4",
     "zustand": "^5.0.12"
   },
+  "devDependencies": {
+    "@craco/craco": "^7.1.0"
+  },
   "scripts": {
-    "dev": "react-scripts start",
-    "start": "react-scripts start",
-    "build": "GENERATE_SOURCEMAP=false react-scripts build",
-    "test": "react-scripts test",
+    "dev": "craco start",
+    "start": "craco start",
+    "predev": "node scripts/verify-node-deps.cjs @sentry/react",
+    "prestart": "node scripts/verify-node-deps.cjs @sentry/react",
+    "prebuild": "node scripts/verify-node-deps.cjs @sentry/react",
+    "build": "GENERATE_SOURCEMAP=false craco build",
+    "test": "craco test",
     "eject": "react-scripts eject",
     "seed:doctors": "node scripts/seedDoctorLogins.js"
   },

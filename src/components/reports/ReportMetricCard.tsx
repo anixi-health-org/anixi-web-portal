@@ -73,16 +73,6 @@ export function ReportMetricCard({
       >
         {value}
       </p>
-      {hint ? (
-        <p
-          className={clsx(
-            'text-[#65758b]',
-            compact ? 'mt-1.5 text-[11px] leading-snug' : 'mt-1.5 text-xs leading-relaxed',
-          )}
-        >
-          {hint}
-        </p>
-      ) : null}
     </Tag>
   );
 }

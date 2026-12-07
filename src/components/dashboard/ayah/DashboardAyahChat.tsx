@@ -279,9 +279,6 @@ export function DashboardAyahChat({
           <h2 className="portal-page-title text-[#344256]">
             How should your dashboard look?
           </h2>
-          <p className="portal-page-description mx-auto mt-2 max-w-md">
-            Tell Ayah what you want to see. She builds it live from your practice data.
-          </p>
         </div>
 
         <StarterPills onSelect={(prompt) => void runPrompt(prompt)} disabled={busy} centered />

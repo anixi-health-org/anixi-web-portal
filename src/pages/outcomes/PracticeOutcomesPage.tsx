@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { PageHeader, PageShell } from '../../components/page-layout';
+import { useAuth } from '../../hooks/AuthContext';
 import {
   djangoGetPracticeOutcomes,
   type PracticeOutcomeMonth,
   type PracticeOutcomeRecord,
 } from '../../services/djangoApiService';
+import { outcomesCacheKey, readOutcomesCache, writeOutcomesCache } from '../../lib/clinicPageCache';
 
 const BAR_HEIGHT = 160;
 
@@ -47,7 +49,7 @@ function ControlTrend({ months }: { months: PracticeOutcomeMonth[] }) {
           className="flex items-end gap-[2px] border-b border-[#cbd5e1]"
           style={{ height: BAR_HEIGHT }}
           role="img"
-          aria-label="Share of Warriors with a recent reading who are at target, by month"
+          aria-label="Share of Patients with a recent reading who are at target, by month"
         >
           {months.map((row, index) => {
             const height = row.controlRate == null ? 0 : Math.max(2, Math.round(row.controlRate * BAR_HEIGHT));
@@ -101,21 +103,36 @@ function ControlTrend({ months }: { months: PracticeOutcomeMonth[] }) {
   );
 }
 
+const OUTCOMES_MONTHS = 12;
+
 export default function PracticeOutcomesPage() {
-  const [record, setRecord] = useState<PracticeOutcomeRecord | null>(null);
+  const { practiceSession } = useAuth();
+  const practiceId = practiceSession?.practice?.id ?? '';
+  const cacheKey = outcomesCacheKey(practiceId, OUTCOMES_MONTHS);
+  const cached = practiceId ? readOutcomesCache<PracticeOutcomeRecord>(cacheKey) : null;
+  const [record, setRecord] = useState<PracticeOutcomeRecord | null>(cached);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cached);
 
   useEffect(() => {
+    if (!practiceId) return;
     let live = true;
-    djangoGetPracticeOutcomes(12)
-      .then((data) => live && setRecord(data))
-      .catch((err) => live && setError(err instanceof Error ? err.message : 'Could not load outcomes.'))
+    const hadCache = readOutcomesCache<PracticeOutcomeRecord>(cacheKey) != null;
+    if (hadCache) setLoading(false);
+    djangoGetPracticeOutcomes(OUTCOMES_MONTHS, practiceId)
+      .then((data) => {
+        if (!live) return;
+        setRecord(data);
+        writeOutcomesCache(cacheKey, data);
+      })
+      .catch((err) => {
+        if (live && !hadCache) setError(err instanceof Error ? err.message : 'Could not load outcomes.');
+      })
       .finally(() => live && setLoading(false));
     return () => {
       live = false;
     };
-  }, []);
+  }, [cacheKey, practiceId]);
 
   const latest = record?.months[record.months.length - 1];
   const thisMonthAyah = record?.ayah[record.ayah.length - 1];
@@ -178,7 +195,7 @@ export default function PracticeOutcomesPage() {
                   <table className="w-full text-sm">
                     <thead className="bg-white/40 text-left text-xs text-[#65758b]">
                       <tr>
-                        <th scope="col" className="px-5 py-2 font-semibold sm:px-6">Warrior</th>
+                        <th scope="col" className="px-5 py-2 font-semibold sm:px-6">Patient</th>
                         <th scope="col" className="px-3 py-2 font-semibold">Latest</th>
                         <th scope="col" className="px-3 py-2 font-semibold">Ayah</th>
                       </tr>
@@ -188,7 +205,7 @@ export default function PracticeOutcomesPage() {
                         <tr key={row.patientId} className="border-t border-[var(--glass-edge)]">
                           <td className="px-5 py-2.5 sm:px-6">
                             <Link to={`/patient-profile/${row.patientId}`} className="font-medium text-[#1c2731] hover:underline">
-                              {row.displayName || 'Warrior'}
+                              {row.displayName || 'Patient'}
                             </Link>
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-[#1c2731]">
@@ -210,7 +227,7 @@ export default function PracticeOutcomesPage() {
                 {thisMonthAyah ? (
                   <dl className="mt-3 space-y-2 text-sm">
                     {[
-                      ['Warriors who messaged on WhatsApp', thisMonthAyah.warriorsOnWhatsApp],
+                      ['Patients who messaged on WhatsApp', thisMonthAyah.warriorsOnWhatsApp],
                       ['Readings sent on WhatsApp', thisMonthAyah.readingsOnWhatsApp],
                       ['Reviews drafted for doctors', thisMonthAyah.reviewsDrafted],
                       ['Reviews approved', thisMonthAyah.reviewsApproved],

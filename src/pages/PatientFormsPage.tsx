@@ -84,7 +84,7 @@ export const PatientFormsPage: React.FC = () => {
       setResponses(rows);
       setTemplates(tpl?.templates ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to load forms for this Warrior.');
+      setError(e instanceof Error ? e.message : 'Unable to load forms for this Patient.');
     } finally {
       setLoading(false);
     }
@@ -185,7 +185,7 @@ export const PatientFormsPage: React.FC = () => {
             description={
               patientName
                 ? `Forms completed for ${patientName} by your practice.`
-                : 'Forms completed for this Warrior by your practice.'
+                : 'Forms completed for this Patient by your practice.'
             }
           />
 

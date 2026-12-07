@@ -137,7 +137,7 @@ export const SoftBlocksEditor: React.FC<Props> = ({
         <p className="mt-1 text-[13px] text-[#65758b]">
           {readOnly
             ? 'Time blocked by your clinic administrator.'
-            : 'Non-bookable time. Never visible to Warriors when booking.'}
+            : 'Non-bookable time. Never visible to Patients when booking.'}
         </p>
       </div>
 

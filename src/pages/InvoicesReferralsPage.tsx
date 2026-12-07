@@ -39,9 +39,14 @@ export default function InvoicesReferralsPage() {
         <ClinicPanelHeader
           eyebrow="Practice"
           title={tab === 'invoices' ? 'Invoices' : 'Referrals'}
+          description={
+            tab === 'referrals'
+              ? 'Follow-ups you sent a patient to. Bills stay on Invoices.'
+              : undefined
+          }
         />
-        <div className="flex shrink-0 justify-center border-b border-[var(--glass-edge)] px-4 py-3 sm:px-5">
-          <TabBar className="w-full max-w-xl gap-2.5 p-1.5">
+        <div className="flex shrink-0 justify-center border-b border-[var(--glass-edge)] px-4 py-2.5 sm:px-5">
+          <TabBar className="w-full max-w-md">
             <TabPill
               active={tab === 'invoices'}
               onClick={() => setTab('invoices')}

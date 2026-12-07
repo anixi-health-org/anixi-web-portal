@@ -31,6 +31,7 @@ export interface MedicalAidClaim {
   submittedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
+  switchMessages?: { id: string; status: string; detail?: string }[];
 }
 
 function toDate(value: unknown): Date | null {
@@ -66,6 +67,9 @@ function mapClaim(id: string, data: Record<string, unknown>): MedicalAidClaim {
     submittedAt: toDate(data.submittedAt) ?? undefined,
     createdAt: toDate(data.createdAt) || new Date(),
     updatedAt: toDate(data.updatedAt) || new Date(),
+    switchMessages: Array.isArray(data.switchMessages)
+      ? (data.switchMessages as { id: string; status: string; detail?: string }[])
+      : [],
   };
 }
 

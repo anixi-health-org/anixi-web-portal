@@ -95,7 +95,7 @@ const ActionTile: React.FC<{
   onClick: () => void;
   disabled?: boolean;
   tone?: 'default' | 'primary' | 'danger';
-}> = ({ title, description, onClick, disabled, tone = 'default' }) => (
+}> = ({ title, description: _description, onClick, disabled, tone = 'default' }) => (
   <button
     type="button"
     disabled={disabled}
@@ -111,14 +111,6 @@ const ActionTile: React.FC<{
     )}
   >
     <span className="text-base font-semibold">{title}</span>
-    <span
-      className={clsx(
-        'mt-1.5 flex-1 text-sm leading-relaxed',
-        tone === 'primary' ? 'text-white/80' : 'text-[#65758b]',
-      )}
-    >
-      {description}
-    </span>
     <ArrowRight
       className={clsx(
         'mt-5 h-4 w-4 transition group-hover:translate-x-0.5',
@@ -134,7 +126,7 @@ const MoreAction: React.FC<{
   description: string;
   onClick: () => void;
   disabled?: boolean;
-}> = ({ icon, title, description, onClick, disabled }) => (
+}> = ({ icon, title, description: _description, onClick, disabled }) => (
   <button
     type="button"
     disabled={disabled}
@@ -146,7 +138,6 @@ const MoreAction: React.FC<{
     </span>
     <span>
       <span className="block text-sm font-semibold text-[#344256]">{title}</span>
-      <span className="mt-0.5 block text-xs leading-relaxed text-[#65758b]">{description}</span>
     </span>
   </button>
 );

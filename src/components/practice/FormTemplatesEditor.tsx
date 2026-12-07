@@ -193,7 +193,7 @@ export const FormTemplatesEditor: React.FC<FormTemplatesEditorProps> = ({ practi
           <h2 className="text-base font-semibold text-[#0E2340]">Clinical forms</h2>
           <p className="mt-1 text-[13px] text-[#65758b]">
             Recreate your practice&apos;s paper forms here. Clinicians fill them in from a
-            Warrior&apos;s profile.
+            Patient&apos;s profile.
           </p>
         </div>
         {canManage && !editing ? (

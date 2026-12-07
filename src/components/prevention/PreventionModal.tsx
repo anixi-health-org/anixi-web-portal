@@ -41,7 +41,7 @@ interface PreventionModalProps {
 /** Shared dialog shell for the prevention forms (Escape and backdrop close unless saving). */
 export const PreventionModal: React.FC<PreventionModalProps> = ({
   title,
-  description,
+  description: _description,
   onClose,
   busy = false,
   children,
@@ -79,7 +79,6 @@ export const PreventionModal: React.FC<PreventionModalProps> = ({
             <h2 id={titleId} className="text-lg font-bold text-[#0E2340]">
               {title}
             </h2>
-            {description ? <div className="mt-0.5 text-sm text-[#65758b]">{description}</div> : null}
           </div>
           <button
             type="button"

@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ClinicPanelHeader } from '../components/clinic/ClinicPanelHeader';
 import { PageShell } from '../components/page-layout';
-import { TabBar, TabPill } from '../components/ui/TabPill';
+import { TabBar, TabCount, TabPill } from '../components/ui/TabPill';
 import { useIncomingSharingRequests } from '../hooks/useIncomingSharingRequests';
 import { usePendingAppointmentsCount } from '../hooks/usePendingAppointments';
 import { useAuth } from '../hooks/useAuth';
@@ -48,31 +48,22 @@ export default function ClinicalWorkPage() {
           compact
           eyebrow="Clinical work"
           title={tab === 'patients' ? 'Patients' : 'Appointments'}
+          description={
+            tab === 'patients'
+              ? 'People linked to you. Open a name for their chart.'
+              : 'Visits on your diary. Confirm any that are still waiting.'
+          }
         />
-        <div className="flex shrink-0 justify-center border-b border-[var(--glass-edge)] px-4 py-2 sm:px-5">
-          <TabBar className="w-full max-w-md gap-1 p-1">
-            <TabPill
-              active={tab === 'patients'}
-              onClick={() => setTab('patients')}
-              className="!min-h-8 !min-w-[6.5rem] !px-3 !py-1 !text-xs sm:!px-4"
-            >
+        <div className="flex shrink-0 justify-center border-b border-[var(--glass-edge)] px-4 py-2.5 sm:px-5">
+          <TabBar className="w-full max-w-sm">
+            <TabPill active={tab === 'patients'} onClick={() => setTab('patients')}>
               Patients
-              {pendingRequests > 0 ? (
-                <span className="ml-1.5 rounded-full bg-white/25 px-1.5 py-0.5 text-[11px] tabular-nums">
-                  {pendingRequests}
-                </span>
-              ) : null}
+              {pendingRequests > 0 ? <TabCount active={tab === 'patients'}>{pendingRequests}</TabCount> : null}
             </TabPill>
-            <TabPill
-              active={tab === 'appointments'}
-              onClick={() => setTab('appointments')}
-              className="!min-h-8 !min-w-[6.5rem] !px-3 !py-1 !text-xs sm:!px-4"
-            >
+            <TabPill active={tab === 'appointments'} onClick={() => setTab('appointments')}>
               Appointments
               {pendingAppointments > 0 ? (
-                <span className="ml-1.5 rounded-full bg-white/25 px-1.5 py-0.5 text-[11px] tabular-nums">
-                  {pendingAppointments}
-                </span>
+                <TabCount active={tab === 'appointments'}>{pendingAppointments}</TabCount>
               ) : null}
             </TabPill>
           </TabBar>

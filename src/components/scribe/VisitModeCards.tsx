@@ -146,7 +146,6 @@ export function VisitModeCards({ value, onChange, compact = false }: Props) {
                 <Icon className={clsx('h-5 w-5', selected ? 'text-anixi-green' : 'text-[#65758b]')} />
               </span>
               <span className="text-sm font-semibold text-[#344256]">{row.label}</span>
-              <span className="mt-0.5 text-xs leading-snug text-[#65758b]">{row.hint}</span>
             </button>
           );
         })}

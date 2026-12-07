@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Heart, Store, Stethoscope } from 'lucide-react';
+import { Building2, HandHeart, Stethoscope, Store } from 'lucide-react';
 import clsx from 'clsx';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { SignInPrompt } from '../components/auth/AuthLinks';
@@ -11,33 +11,12 @@ import type { JoinPath } from '../types/auth';
 const PATHS: {
   path: JoinPath;
   label: string;
-  description: string;
   Icon: typeof Stethoscope;
 }[] = [
-  {
-    path: 'clinic',
-    label: 'Clinic / group practice',
-    description: 'Set up your clinic, upload doctors & patients',
-    Icon: Building2,
-  },
-  {
-    path: 'solo_doctor',
-    label: 'Private practitioner',
-    description: 'I run my own practice and manage my own patients & diary',
-    Icon: Stethoscope,
-  },
-  {
-    path: 'market_partner',
-    label: 'Market Partner',
-    description: 'Wellness provider or pharmacy- list products & services for patients',
-    Icon: Store,
-  },
-  {
-    path: 'caregiver',
-    label: 'Caregiver',
-    description: 'I support a patient and need caregiver access',
-    Icon: Heart,
-  },
+  { path: 'clinic', label: 'Clinic / group practice', Icon: Building2 },
+  { path: 'solo_doctor', label: 'Private practitioner', Icon: Stethoscope },
+  { path: 'market_partner', label: 'Market Partner', Icon: Store },
+  { path: 'caregiver', label: 'Caregiver', Icon: HandHeart },
 ];
 
 export const Join: React.FC = () => {
@@ -64,50 +43,46 @@ export const Join: React.FC = () => {
   const heroSlides = selected ? getJoinPathConfig(selected).heroSlides : undefined;
 
   return (
-    <AuthLayout
-      title="Join Anixi Health"
-      maxWidth="2xl"
-      compact
-      heroSlides={heroSlides}
-    >
+    <AuthLayout title="Join Anixi Health" maxWidth="2xl" compact heroSlides={heroSlides}>
       <div className="glass-auth-panel animate-portal-rise px-5 py-5 sm:px-6 sm:py-6">
-        <div className="mb-4 text-center">
-          <p className="mt-1.5 text-sm text-gray-500">
-            We&apos;ll tailor onboarding to your setup. No extra steps you don&apos;t need.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
-          {PATHS.map(({ path, label, description, Icon }) => {
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {PATHS.map(({ path, label, Icon }) => {
             const isSelected = selected === path;
             return (
               <button
                 key={path}
                 type="button"
                 onClick={() => setSelected(path)}
+                aria-pressed={isSelected}
                 className={clsx(
-                  'group flex flex-row items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-all duration-200 sm:flex-col sm:gap-0 sm:p-4',
+                  'group relative flex flex-col items-start gap-3 overflow-hidden rounded-2xl border-2 p-4 text-left',
+                  'transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-anixi-green/40 focus-visible:ring-offset-2',
                   isSelected
-                    ? 'border-anixi-green bg-anixi-green/[0.04] shadow-md'
-                    : 'border-gray-200 bg-white hover:border-anixi-green/40 hover:shadow-sm'
+                    ? 'border-anixi-green bg-gradient-to-b from-anixi-green/[0.09] via-white to-white shadow-[0_0_0_1px_rgba(66,113,96,0.4),0_0_32px_rgba(66,113,96,0.28),0_12px_28px_rgba(15,35,64,0.08)]'
+                    : 'border-[#e1e7ef] bg-white hover:-translate-y-0.5 hover:border-anixi-green/45 hover:shadow-[0_0_0_1px_rgba(66,113,96,0.2),0_0_28px_rgba(66,113,96,0.22),0_10px_24px_rgba(15,35,64,0.06)]',
                 )}
               >
+                <span
+                  aria-hidden
+                  className={clsx(
+                    'pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300',
+                    'bg-[radial-gradient(ellipse_at_50%_0%,rgba(66,113,96,0.14),transparent_62%)]',
+                    isSelected ? 'opacity-100' : 'group-hover:opacity-100',
+                  )}
+                />
                 <div
                   className={clsx(
-                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:mb-2.5',
+                    'relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border transition-all duration-300',
                     isSelected
-                      ? 'bg-anixi-green text-white'
-                      : 'bg-gray-100 text-gray-600 group-hover:bg-anixi-green/10 group-hover:text-anixi-green'
+                      ? 'border-anixi-green/25 bg-gradient-to-br from-anixi-green to-[#2f5348] text-white shadow-[0_0_20px_rgba(66,113,96,0.45)]'
+                      : 'border-[#e8eeec] bg-gradient-to-br from-[#f6faf8] to-white text-anixi-green group-hover:border-anixi-green/30 group-hover:shadow-[0_0_18px_rgba(66,113,96,0.28)]',
                   )}
                 >
-                  <Icon className="h-5 w-5" strokeWidth={1.75} />
+                  <Icon className="h-[22px] w-[22px]" strokeWidth={1.65} aria-hidden />
                 </div>
-                <div className="min-w-0">
-                  <span className="block text-[15px] font-semibold text-gray-900">{label}</span>
-                  <span className="mt-1 block text-sm leading-snug text-gray-500">
-                    {description}
-                  </span>
-                </div>
+                <span className="relative text-[15px] font-semibold leading-snug text-[#1a4d4d]">
+                  {label}
+                </span>
               </button>
             );
           })}
@@ -119,7 +94,7 @@ export const Join: React.FC = () => {
           type="button"
           onClick={handleContinue}
           disabled={!selected}
-          className="mt-5 w-full rounded-full py-3 text-[15px] font-semibold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:bg-gray-300 enabled:bg-anixi-green enabled:hover:opacity-90 enabled:hover:shadow-md"
+          className="mt-5 w-full rounded-full py-3 text-[15px] font-semibold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:bg-gray-300 enabled:bg-anixi-green enabled:hover:opacity-90 enabled:hover:shadow-[0_0_24px_rgba(66,113,96,0.35)]"
         >
           Continue
         </button>

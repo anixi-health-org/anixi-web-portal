@@ -8,6 +8,7 @@ import {
   type DjangoPracticePatient,
 } from './djangoApiService';
 import { sanitizeContactEmail } from '../lib/contactEmail';
+import { invalidateRosterCache } from '../lib/clinicPageCache';
 import { invalidateDoctorPatientPanelCache } from './patientManagementService';
 import type { Patient } from '../types';
 
@@ -64,6 +65,8 @@ export const listPracticePatientsPage = async (
   };
 };
 
+export { invalidateRosterCache };
+
 export const listPracticePatients = async (
   practiceId: string,
   query: PracticePatientQuery = {},
@@ -78,6 +81,7 @@ export const updatePracticePatientAssignedDoctor = async (
   assignedDoctorId: string | null,
 ): Promise<void> => {
   await djangoAssignPracticePatient(practiceId, patientId, assignedDoctorId);
+  invalidateRosterCache(practiceId);
   invalidateDoctorPatientPanelCache();
 };
 
@@ -102,6 +106,7 @@ export const bulkAssignPracticePatients = async (
   },
 ) => {
   const result = await djangoBulkAssignPracticePatients(practiceId, payload);
+  invalidateRosterCache(practiceId);
   invalidateDoctorPatientPanelCache();
   return result;
 };

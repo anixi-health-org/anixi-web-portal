@@ -199,7 +199,7 @@ export const ClinicAdminReportsPage: React.FC = () => {
           <div className="flex flex-col gap-3 border-b border-[var(--glass-edge)] bg-white/35 px-5 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-anixi-green">
-                Warrior engagement
+                Patient engagement
               </p>
               <h2 className="mt-1 font-heading text-lg font-bold text-[#1a4d4d] sm:text-xl">
                 Last {clinical.daysBack} days · full roster

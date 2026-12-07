@@ -17,7 +17,7 @@ type ClinicFormModalProps = {
 export const ClinicFormModal: React.FC<ClinicFormModalProps> = ({
   open,
   title,
-  description,
+  description: _description,
   onClose,
   children,
   footer,
@@ -63,9 +63,6 @@ export const ClinicFormModal: React.FC<ClinicFormModalProps> = ({
             <h2 id="clinic-form-modal-title" className="text-lg font-semibold text-[#344256]">
               {title}
             </h2>
-            {description ? (
-              <p className="mt-1 text-sm text-[#65758b]">{description}</p>
-            ) : null}
           </div>
           <button
             type="button"

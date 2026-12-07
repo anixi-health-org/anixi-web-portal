@@ -42,6 +42,18 @@ export async function createDepartment(
   );
 }
 
+export async function updateDepartment(
+  practiceId: string,
+  facilityId: string,
+  departmentId: string,
+  payload: { name?: string; kind?: string; bedCount?: number; active?: boolean },
+) {
+  return djangoRequest<Record<string, unknown>>(
+    `${base(practiceId)}/facilities/${encodeURIComponent(facilityId)}/departments/${encodeURIComponent(departmentId)}/`,
+    { method: 'PATCH', body: payload },
+  );
+}
+
 export async function getMemberFacilities(practiceId: string, userId: string): Promise<string[]> {
   const row = await djangoRequest<{ facilityIds?: string[] }>(
     `${base(practiceId)}/members/${encodeURIComponent(userId)}/facilities/`,

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import { AnixiLogo } from '../brand/AnixiLogo';
 import {
@@ -21,6 +21,8 @@ type OnboardingShellProps = {
   onStepClick?: OnboardingStepSidebarProps['onStepClick'];
   onBack?: () => void;
   backLabel?: string;
+  /** When `footer`, render back beside primary actions via `OnboardingStepActions`. */
+  backPlacement?: 'header' | 'footer';
   maxWidth?: 'md' | 'lg' | 'xl' | '2xl' | '5xl' | 'full';
   practiceId?: string;
   onClinicSetupChanged?: () => void;
@@ -35,6 +37,44 @@ const contentWidthClass = {
   full: 'max-w-none',
 };
 
+type OnboardingNavContextValue = {
+  onBack?: () => void;
+  backLabel?: string;
+};
+
+const OnboardingNavContext = createContext<OnboardingNavContextValue>({});
+
+const backButtonClassName =
+  'inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#344256] bg-white px-5 py-2.5 text-sm font-semibold text-[#344256] shadow-sm transition hover:bg-[#f8fafc]';
+
+export function OnboardingBackButton({ className }: { className?: string }) {
+  const { onBack, backLabel } = useContext(OnboardingNavContext);
+  if (!onBack) return null;
+  return (
+    <button type="button" onClick={onBack} className={className ?? backButtonClassName}>
+      <ChevronLeftIcon className="h-4 w-4" aria-hidden />
+      {backLabel || 'Back'}
+    </button>
+  );
+}
+
+/** Primary step actions aligned on one row with the back control (clinic setup footers). */
+export function OnboardingStepActions({ children }: { children: React.ReactNode }) {
+  const { onBack } = useContext(OnboardingNavContext);
+  return (
+    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {onBack ? (
+        <OnboardingBackButton className={`${backButtonClassName} w-full sm:w-auto`} />
+      ) : (
+        <span className="hidden sm:block" aria-hidden />
+      )}
+      <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-end sm:[&>button]:w-auto [&>button]:w-full">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export const OnboardingShell: React.FC<OnboardingShellProps> = ({
   children,
   flow,
@@ -45,10 +85,15 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
   onStepClick,
   onBack,
   backLabel,
+  backPlacement = 'header',
   maxWidth = '2xl',
   practiceId,
   onClinicSetupChanged,
-}) => (
+}) => {
+  const showBackInHeader = Boolean(onBack) && backPlacement === 'header';
+
+  return (
+    <OnboardingNavContext.Provider value={{ onBack, backLabel }}>
   <div className="flex min-h-screen flex-col bg-[#f4f7f5]">
     {/* Navbar with progress bar */}
     <header className="sticky top-0 z-30 border-b border-[#e1e7ef] bg-white shadow-sm">
@@ -113,18 +158,10 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
               <h1 className="portal-page-title mt-1.5 text-[#344256]">
                 {title}
               </h1>
-              {subtitle && <p className="portal-page-description mt-2">{subtitle}</p>}
             </div>
-            {onBack && (
-              <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border-2 border-[#344256] bg-white px-5 py-2.5 text-sm font-semibold text-[#344256] shadow-sm transition hover:bg-[#f8fafc] sm:mt-1"
-              >
-                <ChevronLeftIcon className="h-4 w-4" aria-hidden />
-                {backLabel || 'Back'}
-              </button>
-            )}
+            {showBackInHeader ? (
+              <OnboardingBackButton className={`${backButtonClassName} shrink-0 self-start sm:mt-1`} />
+            ) : null}
           </div>
 
           {children}
@@ -146,7 +183,9 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
       </main>
     </div>
   </div>
-);
+    </OnboardingNavContext.Provider>
+  );
+};
 
 const MobileStepPills: React.FC<{ flow: OnboardingFlow; currentStep: number }> = ({
   flow,

@@ -11,7 +11,7 @@ function urgencyLabel(urgency: string): string {
 }
 
 function sourceLabel(source: string): string {
-  return source === 'crisis_detector' ? 'Ayah safety check' : 'Warrior asked';
+  return source === 'crisis_detector' ? 'Ayah safety check' : 'Patient asked';
 }
 
 function whenLabel(iso: string | null): string {
@@ -42,7 +42,7 @@ const AyahHandoffsPage: React.FC = () => {
     <PageShell>
       <PageHeader
         title="Ayah handoffs"
-        description="Warriors who asked Ayah for a person, or whose chat triggered a safety check. Contact them, then close the request."
+        description="Patients who asked Ayah for a person, or whose chat triggered a safety check. Contact them, then close the request."
         actions={
           <button type="button" className="text-sm font-medium text-[#0f766e] underline" onClick={() => void refresh()}>
             Refresh
@@ -54,7 +54,7 @@ const AyahHandoffsPage: React.FC = () => {
       {loading && handoffs.length === 0 ? (
         <p className="text-sm text-[#65758b]">Loading…</p>
       ) : handoffs.length === 0 ? (
-        <p className="text-sm text-[#65758b]">No open requests. Ayah will list them here when a Warrior needs a person.</p>
+        <p className="text-sm text-[#65758b]">No open requests. Ayah will list them here when a Patient needs a person.</p>
       ) : (
         <ul className="space-y-3">
           {sortHandoffs(handoffs).map((row) => (

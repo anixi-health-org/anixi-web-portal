@@ -182,7 +182,7 @@ export const InvoicesTab: React.FC = () => {
         setAssignedPatients(
           patients.map((patient) => ({
             id: patient.id,
-            label: patient.displayName || patient.email || 'Warrior',
+            label: patient.displayName || patient.email || 'Patient',
           })),
         ),
       )

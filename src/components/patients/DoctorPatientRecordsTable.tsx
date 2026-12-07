@@ -1,11 +1,10 @@
 import React from 'react';
-import { EllipsisVerticalIcon, EnvelopeIcon, PhoneIcon } from '@heroicons/react/24/outline';
+import { EnvelopeIcon, PhoneIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 import { Patient } from '../../types';
 import { patientContactLabel } from '../../utils/patientContact';
 import {
   patientAccountStatus,
-  patientAccountStatusLabel,
   type PatientAccountStatus,
 } from '../../utils/patientRosterStatus';
 
@@ -26,6 +25,13 @@ function statusClass(status: PatientAccountStatus) {
   return 'bg-slate-100 text-slate-600';
 }
 
+/** What the account pill means, in the words a clinician uses. */
+const ACCOUNT: Record<PatientAccountStatus, { label: string; hint: string }> = {
+  active: { label: 'In the app', hint: 'They have signed in to the Anixi app.' },
+  pending: { label: 'Invited', hint: 'They have been invited and have not signed in yet.' },
+  unknown: { label: 'No app account', hint: 'There is no app sign-in on file for them yet.' },
+};
+
 type Props = {
   patients: Patient[];
   emptyMessage: string;
@@ -40,7 +46,8 @@ export const DoctorPatientRecordsTable: React.FC<Props> = ({
   assignedDoctorName,
 }) => {
   const showAssigned = Boolean(assignedDoctorName);
-  const columns = showAssigned ? 6 : 5;
+  const showCondition = patients.some((patient) => Boolean(patient.chronicDiseases?.[0]));
+  const columns = 3 + (showCondition ? 1 : 0) + (showAssigned ? 1 : 0);
 
   return (
     <div className="overflow-x-auto">
@@ -49,9 +56,9 @@ export const DoctorPatientRecordsTable: React.FC<Props> = ({
           <tr className="border-b border-[#e1e7ef] text-[#65758b]">
             <th className="px-3 py-2 text-xs font-medium sm:px-4">Patient</th>
             <th className="px-3 py-2 text-xs font-medium">Contact</th>
-            <th className="px-3 py-2 text-xs font-medium">Condition</th>
+            {showCondition ? <th className="px-3 py-2 text-xs font-medium">Condition</th> : null}
             {showAssigned ? <th className="px-3 py-2 text-xs font-medium">Assigned doctor</th> : null}
-            <th className="px-3 py-2 text-xs font-medium">Status</th>
+            <th className="px-3 py-2 text-xs font-medium">App account</th>
             <th className="px-3 py-2 text-xs font-medium text-right sm:px-4">Actions</th>
           </tr>
         </thead>
@@ -105,26 +112,30 @@ export const DoctorPatientRecordsTable: React.FC<Props> = ({
                     {!patient.phoneNumber && !contact ? '—' : null}
                   </div>
                 </td>
-                <td className="px-3 py-2 text-sm text-[#344256]">{patient.chronicDiseases?.[0] || '—'}</td>
+                {showCondition ? (
+                  <td className="px-3 py-2 text-sm text-[#344256]">{patient.chronicDiseases?.[0] || '—'}</td>
+                ) : null}
                 {showAssigned ? (
                   <td className="px-3 py-2 text-sm text-[#344256]">{assignedDoctorName?.(patient) || 'Unassigned'}</td>
                 ) : null}
                 <td className="px-3 py-2">
-                  <span className={clsx('rounded-full px-2.5 py-0.5 text-xs font-semibold', statusClass(status))}>
-                    {patientAccountStatusLabel(status)}
+                  <span
+                    title={ACCOUNT[status].hint}
+                    className={clsx('rounded-full px-2.5 py-0.5 text-xs font-semibold', statusClass(status))}
+                  >
+                    {ACCOUNT[status].label}
                   </span>
                 </td>
                 <td className="px-3 py-2 text-right sm:px-4">
                   <button
                     type="button"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#65758b] hover:bg-[#f1f5f9]"
+                    className="text-xs font-semibold text-[#427160] hover:underline"
                     onClick={(event) => {
                       event.stopPropagation();
                       onOpen(patient.id);
                     }}
-                    aria-label="Open patient"
                   >
-                    <EllipsisVerticalIcon className="h-5 w-5" />
+                    Open chart
                   </button>
                 </td>
               </tr>
