@@ -27,6 +27,7 @@ import {
 } from './djangoApiService';
 import type { SoftBlock } from '../types';
 import { parsePracticeOrgType } from '../lib/doctorAccess';
+import { readEnabledModules } from '../lib/enabledModules';
 
 function mapPractice(row: Record<string, unknown>): Practice {
   return {
@@ -42,6 +43,7 @@ function mapPractice(row: Record<string, unknown>): Practice {
     consultTypes: (row.consultTypes as Practice['consultTypes']) ?? [],
     consultTypeSettings: row.consultTypeSettings as Practice['consultTypeSettings'],
     vitalMetricRules: row.vitalMetricRules as Practice['vitalMetricRules'],
+    enabledModules: readEnabledModules(row.enabledModules),
     createdAt: row.createdAt ? new Date(String(row.createdAt)) : new Date(),
     updatedAt: row.updatedAt ? new Date(String(row.updatedAt)) : new Date(),
   };
@@ -158,7 +160,7 @@ export async function djangoEnsureDefaultClinicalHoursForPractice(
 
 export async function djangoProvisionPracticeForDoctor(
   uid: string,
-  options?: { name?: string; orgType?: 'solo' | 'clinic' | 'hospital'; timezone?: string },
+  options?: { name?: string; orgType?: 'solo' | 'clinic' | 'hospital'; timezone?: string; modules?: string[] },
 ): Promise<{ practice: Practice; member: PracticeMember; bookingPolicy: BookingPolicy }> {
   const result = await djangoProvisionPractice(options as Record<string, unknown>);
   return {

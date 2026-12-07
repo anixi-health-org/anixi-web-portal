@@ -43,6 +43,7 @@ import {
 import { NotificationBell } from './notifications/NotificationBell';
 import { GlobalPatientSearch } from './ui/GlobalPatientSearch';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
+import { moduleIsOn } from '../lib/enabledModules';
 import { AnixiLogo } from './brand/AnixiLogo';
 import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { AskAnixiProvider } from '../context/AskAnixiContext';
@@ -174,7 +175,9 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   const canEditBookingPolicies = can('editBookingPolicies');
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
-  const [openMenus, setOpenMenus] = React.useState<Partial<Record<Exclude<NavPlacement, 'pinned'>, boolean>>>({});
+  const [openMenus, setOpenMenus] = React.useState<Partial<Record<Exclude<NavPlacement, 'pinned'>, boolean>>>({
+    clinical: true,
+  });
   const { requests: sharingRequests } = useIncomingSharingRequests(user?.id);
   const pendingRequests = sharingRequests.filter((r) => r.status === 'pending').length;
   const pendingAppointments = usePendingAppointmentsCount(user?.id);
@@ -323,7 +326,7 @@ const DoctorShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
       });
     }
     const modules = practiceSession?.practice?.enabledModules;
-    const visible = items.filter((item) => !item.module || !modules || modules.includes(item.module));
+    const visible = items.filter((item) => !item.module || moduleIsOn(modules, item.module));
     return {
       pinned: visible.filter((item) => item.placement === 'pinned'),
       menus: NAV_MENUS.map((menu) => ({

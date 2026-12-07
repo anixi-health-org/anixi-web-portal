@@ -33,6 +33,7 @@ import {
   resolvePracticeMemberDisplayName,
   workspaceRoleSubtitle,
 } from '../lib/practiceMemberDisplay';
+import { moduleIsOn } from '../lib/enabledModules';
 import { UserProfileMenu } from './page-layout/UserProfileMenu';
 
 type NavSectionId = 'today' | 'care' | 'business' | 'admin';
@@ -50,7 +51,6 @@ type NavItem = {
     | 'viewBilling'
     | 'manageContent';
   module?: string;
-  comingSoon?: boolean;
 };
 
 const NAV_SECTION_LABELS: Record<NavSectionId, string> = {
@@ -109,7 +109,6 @@ const mainNav: NavItem[] = [
     href: '/clinic/labs',
     icon: BeakerIcon,
     module: 'lab_orders',
-    comingSoon: true,
   },
   {
     section: 'care',
@@ -230,16 +229,6 @@ function NavLink({
       <span className="min-w-0 flex-1 truncate leading-snug" title={item.name}>
         {item.name}
       </span>
-      {item.comingSoon ? (
-        <span
-          className={clsx(
-            'shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold leading-none tracking-wide',
-            active ? 'bg-white/25 text-white' : 'bg-white/15 text-white/80'
-          )}
-        >
-          Coming soon
-        </span>
-      ) : null}
     </Link>
   );
 }
@@ -299,7 +288,9 @@ const ClinicAdminShell: React.FC = () => {
   const { can, isOwner, isPracticeManager, roles } = usePermissions();
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
-  const [openMenus, setOpenMenus] = React.useState<Partial<Record<NavSectionId, boolean>>>({});
+  const [openMenus, setOpenMenus] = React.useState<Partial<Record<NavSectionId, boolean>>>({
+    care: true,
+  });
 
   const enabledModules = practiceSession?.practice?.enabledModules;
   const visibleNav = React.useMemo(
@@ -315,7 +306,7 @@ const ClinicAdminShell: React.FC = () => {
             item.href === '/clinic/ayah'
           );
         }
-        if (item.module && enabledModules && !enabledModules.includes(item.module)) return false;
+        if (item.module && !moduleIsOn(enabledModules, item.module)) return false;
         if (!item.requires) return true;
         if (isOwner || isPracticeManager) return true;
         if (item.href === '/clinic/settings') {

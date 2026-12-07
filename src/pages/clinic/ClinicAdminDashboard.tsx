@@ -15,6 +15,7 @@ import { PageShell } from '../../components/page-layout';
 import { ClinicAdminSetupBanner } from '../../components/clinic/ClinicAdminSetupBanner';
 import { ReportMetricCard } from '../../components/reports/ReportMetricCard';
 import { useAuth } from '../../hooks/AuthContext';
+import { moduleIsOn } from '../../lib/enabledModules';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useClinicSetupStatus } from '../../hooks/useClinicSetupStatus';
 import {
@@ -194,7 +195,7 @@ export const ClinicAdminDashboard: React.FC = () => {
   ].filter(Boolean) as QuickLink[];
 
   const modules = practiceSession?.practice?.enabledModules;
-  const moduleOn = (key: string) => !modules || modules.includes(key);
+  const moduleOn = (key: string) => moduleIsOn(modules, key);
   const shortcuts: ShortcutLink[] = [
     canSeeSchedule && moduleOn('front_desk') && { to: '/clinic/queue', icon: QueueListIcon, label: 'Front desk' },
     canSeeBilling && moduleOn('reports') && { to: '/clinic/reports', icon: ChartBarIcon, label: 'Reports' },

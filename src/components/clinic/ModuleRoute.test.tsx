@@ -24,6 +24,17 @@ it('shows the screen when the module is on', () => {
   expect(screen.getByText('Lab results')).toBeInTheDocument();
 });
 
+it('hides the screen when the practice has no module list', () => {
+  useAuth.mockReturnValue({ practiceSession: { practice: {} } });
+  render(
+    <ModuleRoute moduleKey="wards">
+      <p>Wards</p>
+    </ModuleRoute>,
+  );
+  expect(screen.getByText('This module is off')).toBeInTheDocument();
+  expect(screen.queryByText('Wards')).not.toBeInTheDocument();
+});
+
 it('explains the module is off and links to Modules', () => {
   useAuth.mockReturnValue({ practiceSession: { practice: { enabledModules: [] } } });
   render(

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/AuthContext';
+import { moduleIsOn } from '../../lib/enabledModules';
 
 type Props = {
   moduleKey: string;
@@ -11,7 +12,7 @@ type Props = {
 export function ModuleRoute({ moduleKey, children }: Props) {
   const { practiceSession } = useAuth();
   const modules = practiceSession?.practice?.enabledModules;
-  if (!modules || modules.includes(moduleKey)) return <>{children}</>;
+  if (!practiceSession || moduleIsOn(modules, moduleKey)) return <>{children}</>;
 
   return (
     <div className="mx-auto max-w-lg px-6 py-16 text-center">

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { DoctorAgentDraft } from '../services/askAnixiService';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Building2,
   Check,
@@ -26,6 +26,7 @@ import { useAyahPracticeDrafts } from '../hooks/useAyahPracticeDrafts';
 import { AppShellSkeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../hooks/AuthContext';
 import { defaultPracticeTimezone, PRACTICE_TIMEZONES } from '../lib/timezones';
+import { suggestedModules, type ExplorerModule, type PracticeType } from '../lib/moduleExplorer';
 import { notifyPendingInvitesClinicLive } from '../services/practiceInviteService';
 import {
   djangoAccessToken,
@@ -45,37 +46,7 @@ const fieldClass =
 const labelClass = 'mb-1.5 block text-sm font-medium text-[#344256]';
 
 type ClinicStep = 1 | 2 | 3 | 4 | 5;
-type OrgKind = 'solo' | 'clinic' | 'hospital';
-
-const SUGGESTED: Record<OrgKind, { key: string; label: string }[]> = {
-  solo: [
-    { key: 'front_desk', label: 'Front desk' },
-    { key: 'lab_orders', label: 'Laboratory' },
-    { key: 'reports', label: 'Reports' },
-    { key: 'e_prescribing', label: 'E-prescribing' },
-    { key: 'telehealth', label: 'Telemedicine' },
-  ],
-  clinic: [
-    { key: 'front_desk', label: 'Front desk' },
-    { key: 'lab_orders', label: 'Laboratory' },
-    { key: 'reports', label: 'Reports' },
-    { key: 'e_prescribing', label: 'E-prescribing' },
-    { key: 'telehealth', label: 'Telemedicine' },
-    { key: 'ayah_clinician', label: 'Ayah for clinicians' },
-    { key: 'chronic_care', label: 'Chronic care programmes' },
-    { key: 'claims', label: 'Medical aid claims' },
-  ],
-  hospital: [
-    { key: 'front_desk', label: 'Front desk' },
-    { key: 'lab_orders', label: 'Laboratory' },
-    { key: 'reports', label: 'Reports' },
-    { key: 'e_prescribing', label: 'E-prescribing' },
-    { key: 'telehealth', label: 'Telemedicine' },
-    { key: 'ayah_clinician', label: 'Ayah for clinicians' },
-    { key: 'chronic_care', label: 'Chronic care programmes' },
-    { key: 'claims', label: 'Medical aid claims' },
-  ],
-};
+type OrgKind = PracticeType;
 
 const ORG_OPTIONS: Record<
   OrgKind,
@@ -93,33 +64,10 @@ const ORG_OPTIONS: Record<
   },
   hospital: {
     title: 'Hospital',
-    description: 'The clinic set. Ward and theatre screens are still coming.',
+    description: 'The clinic set, plus wards, theatre, emergency, and discharge.',
     icon: Hospital,
   },
 };
-
-async function syncChosenModules(practiceId: string, kind: OrgKind, picked: string[]) {
-  const token = await djangoAccessToken();
-  const base = (process.env.REACT_APP_ANIXI_API_URL || '').replace(/\/$/, '');
-  const baseline = SUGGESTED[kind].map((item) => item.key);
-  const send = async (action: string, key: string) => {
-    await fetch(`${base}/api/v1/facility/${practiceId}/modules/`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'X-Client': 'doctor-web',
-      },
-      body: JSON.stringify({ action, key }),
-    });
-  };
-  for (const key of baseline) {
-    if (key !== 'telehealth' && !picked.includes(key)) await send('disable', key);
-  }
-  for (const key of picked) {
-    if (!baseline.includes(key)) await send('enable', key);
-  }
-}
 
 const STEP_FROM_ID: Record<string, ClinicStep> = {
   clinic: 1,
@@ -151,7 +99,9 @@ export const ClinicSetupPage: React.FC = () => {
   const [locationAddress, setLocationAddress] = useState('');
   const [bhfPracticeNumber, setBhfPracticeNumber] = useState('');
   const [orgType, setOrgType] = useState<OrgKind>('clinic');
-  const [pickedModules, setPickedModules] = useState<string[]>(SUGGESTED.clinic.map((item) => item.key));
+  const [catalogue, setCatalogue] = useState<ExplorerModule[] | null>(null);
+  const [catalogueError, setCatalogueError] = useState(false);
+  const [picksByType, setPicksByType] = useState<Partial<Record<OrgKind, string[]>>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [step, setStep] = useState<ClinicStep>(1);
@@ -160,6 +110,38 @@ export const ClinicSetupPage: React.FC = () => {
   // Only dismissing used-up setup drafts goes through here; a failed dismissal changes nothing
   // for the owner (the saved form is what counts), so it is not surfaced.
   const { pendingDrafts, loadDrafts, resolveDraft } = useAyahPracticeDrafts(() => {});
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const base = (process.env.REACT_APP_ANIXI_API_URL || '').replace(/\/$/, '');
+      if (!base) {
+        if (!cancelled) setCatalogueError(true);
+        return;
+      }
+      try {
+        const token = await djangoAccessToken();
+        const res = await fetch(`${base}/api/v1/modules/catalogue/`, {
+          headers: { Authorization: `Bearer ${token}`, 'X-Client': 'doctor-web' },
+        });
+        const json = await res.json();
+        if (cancelled) return;
+        if (json.success && Array.isArray(json.data)) {
+          setCatalogue(json.data as ExplorerModule[]);
+          return;
+        }
+        setCatalogueError(true);
+      } catch {
+        if (!cancelled) setCatalogueError(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const suggested = catalogue ? suggestedModules(catalogue, orgType) : [];
+  const pickedModules = picksByType[orgType] ?? suggested.map((item) => item.key);
 
   const clinicOnboardingDrafts = useMemo(() => {
     const onboarding = pendingDrafts.filter((d) => d.type === 'clinic_onboarding');
@@ -327,6 +309,7 @@ export const ClinicSetupPage: React.FC = () => {
         bhfPracticeNumber: bhfPracticeNumber.trim() || undefined,
         locations: [location],
         consultTypes: ['initial', 'follow-up', 'urgent', 'teleconsult'],
+        modules: catalogue && !catalogueError ? pickedModules : undefined,
       });
 
       await ensureOwnerMembership(newPracticeId, doctor.id, {
@@ -337,7 +320,6 @@ export const ClinicSetupPage: React.FC = () => {
 
       await refreshPracticeSession();
       await refreshUser();
-      await syncChosenModules(newPracticeId, orgType, pickedModules);
       await dismissDraft(clinicDetailsDraft);
       setStep(2);
     } catch (err: unknown) {
@@ -427,7 +409,7 @@ export const ClinicSetupPage: React.FC = () => {
               <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Practice type">
                 {(Object.keys(ORG_OPTIONS) as OrgKind[]).map((kind) => {
                   const selected = orgType === kind;
-                  const { title, icon: Icon } = ORG_OPTIONS[kind];
+                  const { title, description, icon: Icon } = ORG_OPTIONS[kind];
                   return (
                     <label
                       key={kind}
@@ -442,10 +424,7 @@ export const ClinicSetupPage: React.FC = () => {
                         name="orgType"
                         className="sr-only"
                         checked={selected}
-                        onChange={() => {
-                          setOrgType(kind);
-                          setPickedModules(SUGGESTED[kind].map((item) => item.key));
-                        }}
+                        onChange={() => setOrgType(kind)}
                       />
                       {selected ? (
                         <span
@@ -471,35 +450,59 @@ export const ClinicSetupPage: React.FC = () => {
                       </span>
                       <span className="pr-6">
                         <span className="block text-sm font-semibold text-[#1a4d4d]">{title}</span>
+                        <span className="mt-1 block text-xs leading-snug text-[#65758b]">{description}</span>
                       </span>
                     </label>
                   );
                 })}
               </div>
-              <p className="mt-4 text-xs font-medium text-[#344256]">
-                Suggested modules for {ORG_OPTIONS[orgType].title.toLowerCase()}
-              </p>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {SUGGESTED[orgType].map((item) => (
-                  <li key={item.key}>
-                    <label className="flex items-center gap-2 text-sm text-[#344256]">
-                      <input
-                        type="checkbox"
-                        checked={pickedModules.includes(item.key)}
-                        disabled={item.key === 'telehealth'}
-                        onChange={() =>
-                          setPickedModules((current) =>
-                            current.includes(item.key)
-                              ? current.filter((key) => key !== item.key)
-                              : [...current, item.key],
-                          )
-                        }
-                      />
-                      {item.label}
-                    </label>
-                  </li>
-                ))}
-              </ul>
+              {existingPractice ? (
+                <p className="mt-4 text-sm text-[#65758b]">
+                  To add or remove modules, open the{' '}
+                  <Link
+                    to="/clinic/settings/modules"
+                    className="font-semibold text-[#425950] underline-offset-2 hover:underline"
+                  >
+                    Modules page
+                  </Link>
+                  .
+                </p>
+              ) : catalogueError ? (
+                <p className="mt-4 text-sm text-[#65758b]">
+                  Suggested modules could not be loaded. Creating the clinic adds the usual modules for this practice type.
+                </p>
+              ) : catalogue === null ? (
+                <p className="mt-4 text-sm text-[#65758b]">Loading suggested modules…</p>
+              ) : (
+                <>
+                  <p className="mt-4 text-xs font-medium text-[#344256]">
+                    Suggested modules for {ORG_OPTIONS[orgType].title.toLowerCase()}
+                  </p>
+                  <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {suggestedModules(catalogue, orgType).map((item) => (
+                      <li key={item.key}>
+                        <label className="flex items-center gap-2 text-sm text-[#344256]">
+                          <input
+                            type="checkbox"
+                            checked={pickedModules.includes(item.key)}
+                            disabled={item.key === 'telehealth'}
+                            onChange={() =>
+                              setPicksByType((current) => {
+                                const base = current[orgType] ?? suggested.map((row) => row.key);
+                                const next = base.includes(item.key)
+                                  ? base.filter((key) => key !== item.key)
+                                  : [...base, item.key];
+                                return { ...current, [orgType]: next };
+                              })
+                            }
+                          />
+                          {item.name}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </fieldset>
 
             <div className="grid gap-5 sm:grid-cols-2">
