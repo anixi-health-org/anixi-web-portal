@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Download, DoorOpen, FileSpreadsheet, Loader2, Upload, X } from 'lucide-react';
+import { Download, FileSpreadsheet, Loader2, Upload, X } from 'lucide-react';
 import {
   downloadRoomImportTemplate,
   importPracticeRoomsBulk,
@@ -77,23 +77,12 @@ export const BulkRoomImportPanel: React.FC<BulkRoomImportPanelProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-[#e1e7ef] bg-white shadow-sm">
-      <div className="border-b border-[#eef2f6] px-5 py-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1a4d4d]/10 text-[#1a4d4d]">
-            <DoorOpen className="h-5 w-5" strokeWidth={1.75} />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-[#344256]">Bulk import rooms</p>
-            <p className="text-xs text-[#65758b]">
-              Download the template, add your consult and procedure rooms, then upload to configure
-              them all at once for front-desk scheduling.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-5 p-5 sm:p-6">
+    <div>
+      <p className="text-sm text-[#65758b]">
+        Download the template, add your consult and procedure rooms, then upload to configure them
+        all at once for front-desk scheduling.
+      </p>
+      <div className="mt-5 space-y-5">
         <div className="rounded-xl border border-[#eef2f6] bg-[#fafcfb] p-4 sm:p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -228,7 +217,7 @@ export const BulkRoomImportPanel: React.FC<BulkRoomImportPanelProps> = ({
         )}
       </div>
 
-      <div className="border-t border-[#eef2f6] bg-[#fafcfb] px-5 py-4 sm:px-6">
+      <div className="mt-5 border-t border-[#eef2f6] pt-4">
         <button
           type="button"
           disabled={saving || rows.length === 0}

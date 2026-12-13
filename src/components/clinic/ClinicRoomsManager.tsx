@@ -9,7 +9,7 @@ import {
   UsersIcon,
 } from '@heroicons/react/24/outline';
 import { BulkRoomImportPanel } from './BulkRoomImportPanel';
-import { ClinicSecondaryAction } from './ClinicSecondaryAction';
+import { ClinicFormModal } from './ClinicFormModal';
 import { RoomLiveBoard } from './RoomLiveBoard';
 import { PageHeader } from '../page-layout';
 import { ReportMetricCard } from '../reports/ReportMetricCard';
@@ -85,7 +85,8 @@ export const ClinicRoomsManager: React.FC<Props> = ({
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [saving, setSaving] = useState(false);
-  const [csvOpen, setCsvOpen] = useState(false);
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<RoomDraft>(EMPTY_DRAFT);
@@ -221,9 +222,20 @@ export const ClinicRoomsManager: React.FC<Props> = ({
   };
 
   const openCreate = () => {
+    setChooserOpen(true);
+  };
+
+  const chooseSingleRoom = () => {
+    setChooserOpen(false);
     setEditingId(null);
     setDraft(EMPTY_DRAFT);
+    setError(null);
     setFormOpen(true);
+  };
+
+  const chooseBulkImport = () => {
+    setChooserOpen(false);
+    setBulkOpen(true);
   };
 
   const openEdit = (room: PracticeRoom) => {
@@ -307,7 +319,6 @@ export const ClinicRoomsManager: React.FC<Props> = ({
   };
 
   const hasRooms = allRooms.length > 0;
-  const showCsv = canManage && (csvOpen || !hasRooms);
 
   return (
     <div className="space-y-6">
@@ -330,14 +341,6 @@ export const ClinicRoomsManager: React.FC<Props> = ({
               Utilization reports
               <ChartBarIcon className="h-4 w-4 text-[#65758b]" />
             </Link>
-            {canManage && hasRooms ? (
-              <ClinicSecondaryAction
-                open={csvOpen}
-                onToggle={() => setCsvOpen((o) => !o)}
-                revealLabel="Import CSV"
-                hideLabel="Hide CSV import"
-              />
-            ) : null}
             {canManage ? (
               <button
                 type="button"
@@ -378,32 +381,76 @@ export const ClinicRoomsManager: React.FC<Props> = ({
         </div>
       </section>
 
-      {error ? (
+      {error && !formOpen ? (
         <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       ) : null}
 
-      {canManage && formOpen ? (
-        <section className="clinic-panel overflow-hidden">
-          <ClinicPanelHeader
-            eyebrow={editingId ? 'Edit' : 'New'}
-            title={editingId ? 'Edit room' : 'New room'}
-            description={
-              ROOM_TYPE_OPTIONS.find((o) => o.value === draft.type)?.description
-            }
-            actions={
-              <button
-                type="button"
-                onClick={resetForm}
-                className="text-sm font-semibold text-[#65758b] hover:text-[#344256]"
-              >
-                Cancel
-              </button>
-            }
-          />
-          <div className="p-4 sm:p-6">
-          <div className="grid gap-4 md:grid-cols-2">
+      <ClinicFormModal
+        open={chooserOpen}
+        title="Add a room"
+        onClose={() => setChooserOpen(false)}
+      >
+        <p className="text-sm text-[#65758b]">Choose how you want to add rooms.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={chooseSingleRoom}
+            className="rounded-2xl border border-[#e1e7ef] bg-white p-4 text-left transition hover:border-[#1a4d4d] hover:bg-[#f7faf6]"
+          >
+            <span className="block text-sm font-semibold text-[#1a4d4d]">Add a single room</span>
+            <span className="mt-1 block text-xs leading-relaxed text-[#65758b]">
+              Name, type, location, and equipment for one room.
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={chooseBulkImport}
+            className="rounded-2xl border border-[#e1e7ef] bg-white p-4 text-left transition hover:border-[#1a4d4d] hover:bg-[#f7faf6]"
+          >
+            <span className="block text-sm font-semibold text-[#1a4d4d]">Bulk import</span>
+            <span className="mt-1 block text-xs leading-relaxed text-[#65758b]">
+              Download a template and upload a CSV to add many rooms at once.
+            </span>
+          </button>
+        </div>
+      </ClinicFormModal>
+
+      <ClinicFormModal
+        open={canManage && formOpen}
+        size="xl"
+        title={editingId ? 'Edit room' : 'New room'}
+        onClose={resetForm}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={resetForm}
+              className="rounded-full border border-[#e1e7ef] px-5 py-2.5 text-sm font-semibold text-[#344256] hover:bg-[#f8fafc]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void persistDraft()}
+              className="rounded-full bg-[#1a4d4d] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create room'}
+            </button>
+          </>
+        }
+      >
+        <p className="mb-4 text-sm text-[#65758b]">
+          {ROOM_TYPE_OPTIONS.find((option) => option.value === draft.type)?.description}
+        </p>
+        {error ? (
+          <p className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </p>
+        ) : null}
+        <div className="grid gap-4 md:grid-cols-2">
             <label className="block md:col-span-2">
               <span className="text-xs font-medium text-[#65758b]">Room name *</span>
               <input
@@ -500,23 +547,19 @@ export const ClinicRoomsManager: React.FC<Props> = ({
               </label>
             ) : null}
           </div>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void persistDraft()}
-              className="rounded-full bg-[#1a4d4d] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-            >
-              {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create room'}
-            </button>
-          </div>
-          </div>
-        </section>
-      ) : null}
+      </ClinicFormModal>
 
-      {showCsv && canManage ? (
-        <BulkRoomImportPanel practice={practice} onComplete={() => void onPracticeUpdated()} />
-      ) : null}
+      <ClinicFormModal
+        open={canManage && bulkOpen}
+        size="xl"
+        title="Bulk import rooms"
+        onClose={() => setBulkOpen(false)}
+      >
+        <BulkRoomImportPanel
+          practice={practice}
+          onComplete={() => void onPracticeUpdated()}
+        />
+      </ClinicFormModal>
 
       <section className="clinic-panel overflow-hidden">
         {hasRooms ? (

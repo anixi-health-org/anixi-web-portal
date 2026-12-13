@@ -87,6 +87,23 @@ export class SessionUnavailableError extends Error {
   }
 }
 
+type SessionEndedListener = () => void;
+const sessionEndedListeners = new Set<SessionEndedListener>();
+
+/** Fires when the refresh cookie is missing or refused. The access token is already cleared. */
+export function onSessionEnded(listener: SessionEndedListener): () => void {
+  sessionEndedListeners.add(listener);
+  return () => {
+    sessionEndedListeners.delete(listener);
+  };
+}
+
+function notifySessionEnded(): void {
+  sessionEndedListeners.forEach((listener) => {
+    listener();
+  });
+}
+
 function readCookie(name: string): string {
   const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
   return match ? decodeURIComponent(match[1]) : '';
@@ -170,8 +187,8 @@ async function resolveAccessToken(forceRefresh = false): Promise<string> {
   }
 
   if (!refreshInFlight) {
+    // The refresh token lives in the HttpOnly cookie. localStorage is empty after login.
     const storedRefresh = localStorage.getItem('anixi_jwt_refresh');
-    if (!storedRefresh) throw new Error('Not signed in');
     refreshInFlight = refreshAccessToken(storedRefresh).finally(() => {
       refreshInFlight = null;
     });
@@ -182,9 +199,8 @@ async function resolveAccessToken(forceRefresh = false): Promise<string> {
     lastRefreshAt = Date.now();
     return refreshed;
   }
-  sessionStorage.removeItem('anixi_jwt_access');
-  localStorage.removeItem('anixi_jwt_access');
-  localStorage.removeItem('anixi_jwt_refresh');
+  clearDjangoTokens();
+  notifySessionEnded();
   throw new Error('Not signed in');
 }
 

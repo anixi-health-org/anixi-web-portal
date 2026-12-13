@@ -261,7 +261,15 @@ export const ContentLibraryPage: React.FC<Props> = ({ embedded = false }) => {
             >
               <button type="button" onClick={() => openEdit(item)} className="flex min-w-0 flex-1 gap-3 text-left">
                 {item.contentType === 'image' && item.mediaUrl ? (
-                  <img src={item.mediaUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                  <img
+                    src={item.mediaUrl}
+                    alt=""
+                    width={56}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                  />
                 ) : (
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[#f4faf7]">
                     {item.contentType === 'image' ? (

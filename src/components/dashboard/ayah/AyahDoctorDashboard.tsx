@@ -8,6 +8,7 @@ import { useDoctorDashboardData } from '../../../hooks/useDoctorDashboardData';
 import type { DoctorDashboardWorkspace } from '../../../types/doctorDashboard';
 import { widgetBindings } from '../../../lib/dashboardCatalog';
 import type { DashboardReply } from '../../../lib/dashboardCompiler';
+import { PracticeUsageLine } from '../PracticeUsageLine';
 import { DashboardCanvas } from './DashboardCanvas';
 import { DashboardAyahChat } from './DashboardAyahChat';
 import { DashboardCreatingState } from './DashboardCreatingState';
@@ -89,6 +90,7 @@ export function AyahDoctorDashboard() {
         style={hasLayout ? { animationFillMode: 'both' } : undefined}
       >
         <div className="mx-auto max-w-6xl pb-2">
+          <PracticeUsageLine />
           {hasLayout && displayBoard ? (
             <DashboardCanvas
               boards={boards}

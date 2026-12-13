@@ -46,17 +46,32 @@ export const AnixiLogo: React.FC<AnixiLogoProps> = ({
   const content = (
     <div className={clsx('flex items-center gap-3.5', className)}>
       {/* White mark on black: screen blend drops the black so only the emblem shows on green */}
-      <img
-        src={isSidebar ? '/anixi-logo-white.png' : '/anixi.png'}
-        alt=""
+      <picture
         className={clsx(
-          'shrink-0 object-contain',
-          isSidebar && 'h-14 w-14 mix-blend-screen',
+          'shrink-0',
+          isSidebar && 'h-14 w-14',
           isAuth && 'h-16 w-16',
           variant === 'header' && 'h-8 w-8'
         )}
-        aria-hidden
-      />
+      >
+        <source
+          srcSet={isSidebar ? '/anixi-logo-white.webp' : '/anixi-mark.webp'}
+          type="image/webp"
+        />
+        <img
+          src={isSidebar ? '/anixi-logo-white.png' : '/anixi.png'}
+          alt=""
+          width={isSidebar ? 56 : variant === 'header' ? 32 : 64}
+          height={isSidebar ? 56 : variant === 'header' ? 32 : 64}
+          decoding="async"
+          loading="lazy"
+          className={clsx(
+            'h-full w-full object-contain',
+            isSidebar && 'mix-blend-screen'
+          )}
+          aria-hidden
+        />
+      </picture>
       <div className="min-w-0">
         <p
           className={clsx(

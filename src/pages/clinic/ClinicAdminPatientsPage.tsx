@@ -81,8 +81,15 @@ export const ClinicAdminPatientsPage: React.FC = () => {
 
   const loadClinicians = useCallback(async () => {
     if (!practice?.id) return;
-    const clinicianRows = await listPracticeClinicians(practice.id);
-    setClinicians(clinicianRows);
+    try {
+      const clinicianRows = await listPracticeClinicians(practice.id);
+      setClinicians(clinicianRows);
+    } catch {
+      // A missing session rejects with "Not signed in". The roster request
+      // already reports that. Leave the assign list empty instead of an
+      // unhandled rejection.
+      setClinicians([]);
+    }
   }, [practice?.id]);
 
   const loadPatients = useCallback(async () => {

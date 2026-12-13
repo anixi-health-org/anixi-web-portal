@@ -10,8 +10,8 @@ type ClinicFormModalProps = {
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  /** Wider dialog for multi-section forms (e.g. invoices). */
-  size?: 'md' | 'lg';
+  /** Wider dialog for multi-section forms (e.g. invoices, room import). */
+  size?: 'md' | 'lg' | 'xl';
 };
 
 export const ClinicFormModal: React.FC<ClinicFormModalProps> = ({
@@ -55,7 +55,9 @@ export const ClinicFormModal: React.FC<ClinicFormModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="clinic-form-modal-title"
-        className={`flex max-h-[min(92vh,820px)] w-full flex-col overflow-hidden rounded-t-2xl border border-[#e1e7ef] bg-white shadow-xl sm:rounded-2xl ${size === 'lg' ? 'max-w-2xl' : 'max-w-lg'}`}
+        className={`flex max-h-[min(92vh,820px)] w-full flex-col overflow-hidden rounded-t-2xl border border-[#e1e7ef] bg-white shadow-xl sm:rounded-2xl ${
+          size === 'xl' ? 'max-w-4xl' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg'
+        }`}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#eef2f6] px-5 py-4">

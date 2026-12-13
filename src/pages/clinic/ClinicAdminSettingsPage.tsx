@@ -122,10 +122,12 @@ export const ClinicAdminSettingsPage: React.FC = () => {
 
   useEffect(() => {
     if (!practice?.id) return;
-    void listPracticeClinicians(practice.id).then((list) => {
-      setClinicians(list);
-      setSelectedDoctorId((prev) => prev || list[0]?.uid || '');
-    });
+    void listPracticeClinicians(practice.id)
+      .then((list) => {
+        setClinicians(list);
+        setSelectedDoctorId((prev) => prev || list[0]?.uid || '');
+      })
+      .catch(() => setClinicians([]));
   }, [practice?.id]);
 
   useEffect(() => {

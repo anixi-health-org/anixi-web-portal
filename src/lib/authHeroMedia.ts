@@ -1,7 +1,13 @@
-/** Auth marketing hero images: WebP with PNG fallback (files in /public). */
+/** Auth marketing hero images (WebP in /public). */
 
-export function authHeroWebp(pngPath: string): string {
-  return pngPath.replace(/\.png$/i, '.webp');
+export function authHeroImagePath(path: string): string {
+  if (/\.webp$/i.test(path)) return path;
+  return path.replace(/\.png$/i, '.webp');
+}
+
+/** @deprecated use authHeroImagePath */
+export function authHeroWebp(path: string): string {
+  return authHeroImagePath(path);
 }
 
 export const AUTH_LOGO_WEBP = '/anixi-auth-mark.webp';
