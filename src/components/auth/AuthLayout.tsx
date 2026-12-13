@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UsersIcon, SparklesIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
-import { authHeroWebp, preloadAuthHero } from '../../lib/authHeroMedia';
+import { authHeroImagePath, preloadAuthHero } from '../../lib/authHeroMedia';
 import { AnixiLogo } from '../brand/AnixiLogo';
 
 export type AuthHeroSlide = {
@@ -29,21 +29,21 @@ const HERO_SLIDES = [
     description:
       'Support your Patients between visits. Track medication adherence, mood, and vitals in one clinical dashboard.',
     caption: 'Continuous monitoring',
-    image: '/hero-care.png',
+    image: '/hero-care.webp',
   },
   {
     heading: 'Every patient, truly connected',
     description:
       'Telemedicine, shared records, and real-time insights link you to patients and their caregivers across Africa.',
     caption: 'Telemedicine ready',
-    image: '/hero-insight.png',
+    image: '/hero-insight.webp',
   },
   {
     heading: 'Care beyond the clinic',
     description:
       'Coordinate with caregivers and Ayah, our AI companion, to guide and support patients around the clock.',
     caption: 'Connected support',
-    image: '/hero-connect.png',
+    image: '/hero-connect.webp',
   },
 ];
 
@@ -66,7 +66,7 @@ const AuthHero: React.FC<{ slides?: AuthHeroSlide[] }> = ({ slides = HERO_SLIDES
   const activeIndex = active < slides.length ? active : 0;
 
   useEffect(() => {
-    return preloadAuthHero(authHeroWebp(slides[0]?.image ?? HERO_SLIDES[0].image));
+    return preloadAuthHero(authHeroImagePath(slides[0]?.image ?? HERO_SLIDES[0].image));
   }, [slides]);
 
   useEffect(() => {
@@ -96,27 +96,22 @@ const AuthHero: React.FC<{ slides?: AuthHeroSlide[] }> = ({ slides = HERO_SLIDES
     <div className="relative hidden h-full min-h-0 overflow-hidden bg-[#0d1310] lg:flex lg:flex-col lg:p-7 xl:p-9">
       {slides.map((slide, index) => {
         if (!warmSlides.has(index)) return null;
-        const webp = authHeroWebp(slide.image);
+        const src = authHeroImagePath(slide.image);
         return (
-          <picture
-            key={slide.image}
-            className={`absolute inset-0 transition-opacity duration-[1200ms] ease-out ${
+          <img
+            key={src}
+            src={src}
+            alt=""
+            width={1024}
+            height={1536}
+            decoding="async"
+            loading={index === 0 ? 'eager' : 'lazy'}
+            fetchPriority={index === 0 ? 'high' : 'low'}
+            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[1200ms] ease-out ${
               index === activeIndex ? 'scale-100 opacity-100' : 'scale-105 opacity-0'
             }`}
             style={{ transitionProperty: 'opacity, transform' }}
-          >
-            <source srcSet={webp} type="image/webp" />
-            <img
-              src={slide.image}
-              alt=""
-              width={1024}
-              height={1536}
-              decoding="async"
-              loading={index === 0 ? 'eager' : 'lazy'}
-              fetchPriority={index === 0 ? 'high' : 'low'}
-              className="h-full w-full object-cover object-center"
-            />
-          </picture>
+          />
         );
       })}
 

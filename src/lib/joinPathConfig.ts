@@ -29,14 +29,14 @@ const CLINIC_HERO: JoinPathHeroSlide[] = [
     description:
       'Invite doctors, import patients, and manage bookings, billing, and queue from a single admin portal.',
     caption: 'Multi-provider ready',
-    image: '/hero-connect.png',
+    image: '/hero-connect.webp',
   },
   {
     heading: 'Every patient, truly connected',
     description:
       'Telemedicine, shared records, and real-time insights link your team to patients across Africa.',
     caption: 'Telemedicine ready',
-    image: '/hero-insight.png',
+    image: '/hero-insight.webp',
   },
 ];
 
@@ -46,14 +46,14 @@ const SOLO_HERO: JoinPathHeroSlide[] = [
     description:
       'Set up bookings, clinical notes, and patient messaging for your private practice in minutes.',
     caption: 'Solo practitioner',
-    image: '/hero-care.png',
+    image: '/hero-care.webp',
   },
   {
     heading: 'Chronic care, made continuous',
     description:
       'Track adherence, mood, and vitals between visits with a dashboard built for independent clinicians.',
     caption: 'Continuous monitoring',
-    image: '/hero-insight.png',
+    image: '/hero-insight.webp',
   },
 ];
 
@@ -63,14 +63,14 @@ const CAREGIVER_HERO: JoinPathHeroSlide[] = [
     description:
       'See adherence, appointments, and updates when a patient links you as their caregiver on Anixi.',
     caption: 'Family & caregiver access',
-    image: '/hero-connect.png',
+    image: '/hero-connect.webp',
   },
   {
     heading: 'Care beyond the clinic',
     description:
       'Coordinate with clinicians and Ayah, our AI companion, to support patients between visits.',
     caption: 'Connected support',
-    image: '/hero-care.png',
+    image: '/hero-care.webp',
   },
 ];
 
@@ -80,14 +80,14 @@ const INVITE_HERO: JoinPathHeroSlide[] = [
     description:
       'Accept your invitation to access the practice calendar, patient panel, and tools for your role.',
     caption: 'Team onboarding',
-    image: '/hero-insight.png',
+    image: '/hero-insight.webp',
   },
   {
     heading: 'Care beyond the clinic',
     description:
       'Work alongside doctors, nurses, and admin staff on one secure, POPIA-compliant platform.',
     caption: 'Connected support',
-    image: '/hero-connect.png',
+    image: '/hero-connect.webp',
   },
 ];
 
@@ -97,14 +97,14 @@ const MARKET_PARTNER_HERO: JoinPathHeroSlide[] = [
     description:
       'Wellness providers and pharmacies can offer products and services to patients across Africa.',
     caption: 'Marketplace partners',
-    image: '/hero-care.png',
+    image: '/hero-care.webp',
   },
   {
     heading: 'Go live after admin review',
     description:
       'Submit your business profile and offerings. Once approved, patients see you in the Market tab.',
     caption: 'Verified listings',
-    image: '/hero-insight.png',
+    image: '/hero-insight.webp',
   },
 ];
 

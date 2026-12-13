@@ -1,4 +1,4 @@
-import ayahImage from '../../assets/ayah.png';
+const AYAH_AVATAR_SRC = '/ayah.webp';
 
 type Props = {
   size?: 'md' | 'lg';
@@ -13,8 +13,12 @@ const SIZE_CLASS = {
 export function AyahAvatar({ size = 'lg', className = '' }: Props) {
   return (
     <img
-      src={ayahImage}
+      src={AYAH_AVATAR_SRC}
       alt="Ayah"
+      width={56}
+      height={56}
+      decoding="async"
+      loading="lazy"
       className={`shrink-0 rounded-full object-cover shadow-md ring-2 ring-white ${SIZE_CLASS[size]} ${className}`}
     />
   );

@@ -4,6 +4,12 @@
   "description": "Clinician workspace for Anixi Health — appointments, patient charts, and Ayah.",
   "icons": [
     {
+      "src": "anixi-app-icon.webp",
+      "type": "image/webp",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    },
+    {
       "src": "anixi.png",
       "type": "image/png",
       "sizes": "512x512",
